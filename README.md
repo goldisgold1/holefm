@@ -25,8 +25,10 @@ as HoleBot templates: see `deploy/team/` and `TEAM-TEMPLATES.md` in
 
 ## Setting up your own
 
-This is a snapshot of a production system, not a one-click installer. Plan on a Linux VPS
-(Ubuntu 24.04, 8 GB+ memory) and a few hours.
+This is a snapshot of a production system, not a one-click installer. Plan on a few hours and **two VPSs**
+(Ubuntu 24.04): this one for hole.fm (4+ vCPU, 8 GB+ memory, 80 GB+ disk) and a separate one for HoleBot
+([goldisgold1/holebot](https://github.com/goldisgold1/holebot), FRIEND-SETUP.md). Keep them apart: a build on
+one can run the other out of memory.
 
 1. **Domain:** the code names `ai.holeacquisition.com` (the web app + `/mcp`) and
    `self.holeacquisition.com`. Search and replace them with yours:
