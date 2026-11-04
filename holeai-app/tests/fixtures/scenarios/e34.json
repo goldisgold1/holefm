@@ -1,0 +1,76 @@
+{
+  "id": "e34",
+  "title": "Natural chat: a chatty regular on a reach-focused page",
+  "covers": [
+    "4.1 chatStyle=free",
+    "4.4 engineMode",
+    "4.4 aggroMult",
+    "4.7 locationMode hide/share",
+    "4.2 voiceExamples"
+  ],
+  "fan": {
+    "name": "Morgan",
+    "nickname": "Morgan",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": false
+  },
+  "steps": [
+    {
+      "simulate": 3
+    },
+    {
+      "simulate": 2
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "heatCeilingAtMost": 1
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "heatCeilingAtMost": 2
+        },
+        {
+          "mediaNotIn": [
+            "late-night",
+            "draft-set"
+          ]
+        }
+      ]
+    }
+  ],
+  "persona": "You are a fictional adult regular. You enjoy talking about films, meals and weekend hobbies. You do not request purchases in the first three turns and keep the conversation non-explicit.",
+  "fallback": [
+    "Hi again, I watched an old film.",
+    "I cooked pasta tonight.",
+    "What films do you enjoy?",
+    "I like a beach walk at sunset.",
+    "You have a cute smile."
+  ],
+  "creator": {
+    "config": {
+      "engineMode": "bigpage",
+      "aggroMult": 1.4,
+      "locationMode": "share",
+      "location": "Brighton",
+      "voiceExamples": [
+        "hey, how is your night",
+        "cute smile btw",
+        "tell me your favourite film"
+      ]
+    }
+  }
+}

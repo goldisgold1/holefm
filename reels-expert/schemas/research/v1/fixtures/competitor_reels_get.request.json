@@ -1,0 +1,9 @@
+{
+  "schema_version": "research.v1",
+  "tool": "competitor_reels_get",
+  "creator_id": "ig-handle:creator_one",
+  "recent_count": 10,
+  "older_strong_count": 3,
+  "include_carousels": true,
+  "force_refresh": false
+}

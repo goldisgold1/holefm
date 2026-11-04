@@ -1,0 +1,12 @@
+{
+  "connected_app_contracts_sha256": "60d12454d0c256c545fecb3e32f571d43c874e9e83da718a9eb8c62998f9b7f6",
+  "native_sources": {
+    "core/business_state.py": "f94593533a6ecb2670c34c7ffefcee539aac1ab4bb6a011b98c02ca83f4516d1",
+    "core/production_qa.py": "384cbdd68661e59b1aebd661bfc29f2714bf5bbeded825a34719c7101edd6631",
+    "core/production_router.py": "4559caae07cd6dbdea5e3458f462d7304382377057fe73415de342c8b752cb0c",
+    "scripts/c5_wan_prepare_references.py": "62255446a6ab154b645a77e149653f98de13114e36ee14377a5cb7cbd3beb2ab",
+    "scripts/c5_wan_segment_plan.py": "f5c1210d9aeb0a3c43042d82e84005f2181394883d876fa86cd3d154b9a4e8e2",
+    "scripts/c5_wan_segment_runner.py": "e7bf3f03ed71ed21302d3ed685ad28e63e6aa9b96e5af84f3a588ace6e8bb583"
+  },
+  "schema": "native-c5-wan-app-plan-sources.v1"
+}

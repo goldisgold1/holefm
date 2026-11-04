@@ -1,0 +1,63 @@
+/* Pre-redesign styles, migrated to HoleAI tokens by scripts/holeai-css-codemod.mjs. holeai.css overrides this layer. */
+@layer legacy {.morning-routine {
+  --morning-bg: var(--panel); --morning-line: var(--line); --morning-text: var(--text);
+  --morning-muted: var(--muted); --morning-accent: var(--accent, var(--accent));
+  color: var(--morning-text); background: var(--morning-bg); border: 1px solid var(--morning-line);
+  border-radius: 14px; min-width: 0; max-width: 100%; overflow: hidden;
+}
+.morning-routine.is-hud {
+  --morning-bg: var(--hud-panel); --morning-line: var(--hud-line); --morning-text: var(--hud-text);
+  --morning-muted: var(--hud-muted); font-size: 12px; margin-top: 8px; -webkit-app-region: no-drag;
+}
+.morning-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--morning-line); }
+.morning-heading > strong { flex: 1; }
+.morning-heading > span { color: var(--morning-muted); font-size: 12px; }
+.morning-heading input[type=date] { width: 150px; flex: 0 0 auto; }
+.morning-scroll { padding: 0 16px 12px; }
+.is-hud .morning-scroll { max-height: min(510px, 65vh); overflow: auto; }
+.morning-routine button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: inherit; background: transparent; border: 1px solid var(--morning-line); border-radius: 8px; padding: 6px 9px; cursor: pointer; flex-shrink: 0; }
+.morning-routine button:hover { background: color-mix(in srgb, var(--morning-accent) 12%, transparent); }
+.morning-routine button:focus-visible { outline: 2px solid var(--morning-accent); outline-offset: 2px; }
+.morning-routine button:disabled { opacity: .5; cursor: default; }
+.morning-why { padding: 14px 0; border-bottom: 1px solid var(--morning-line); }
+.morning-why > small { letter-spacing: .12em; color: var(--morning-accent); font-weight: 700; }
+.morning-why ol { list-style: decimal; padding-left: 20px; margin: 8px 0 0; display: grid; gap: 5px; }
+.morning-why li { line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.morning-item { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--morning-line); }
+.morning-item-copy { flex: 1 1 130px; min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.morning-item-copy > strong { white-space: normal; }
+.morning-item-copy small, .morning-payout { color: var(--morning-muted); font-size: 11px; }
+.morning-item.is-done .morning-item-copy > strong { text-decoration: line-through; opacity: .6; }
+.morning-routine .morning-check { border-radius: 50%; width: 22px; height: 22px; padding: 0; color: var(--morning-accent); border-color: var(--morning-muted); }
+.morning-routine .is-done .morning-check { border-color: var(--morning-accent); background: color-mix(in srgb, var(--morning-accent) 16%, transparent); }
+.morning-routine .morning-resistance { font-size: 11px; color: var(--morning-muted); border: 0; }
+.morning-note { font-size: 11px; color: var(--morning-muted); line-height: 1.5; margin: 12px 0; }
+.morning-feedback { color: var(--morning-accent); padding: 8px 0; }
+.morning-error { color: var(--red, var(--danger)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.morning-manage { border-top: 1px solid var(--morning-line); padding-top: 16px; margin-top: 18px; }
+.morning-manage > header, .morning-definition { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.morning-manage > header > strong, .morning-definition > span { flex: 1; min-width: 0; }
+.morning-definition > span { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.morning-definition small { font-size: 11px; color: var(--morning-muted); }
+.morning-editor { display: grid; gap: 12px; padding: 14px; margin: 12px 0; background: color-mix(in srgb, var(--morning-accent) 5%, transparent); border: 1px solid var(--morning-line); border-radius: 10px; }
+.morning-editor label { display: grid; gap: 6px; }
+.morning-editor input, .morning-editor textarea, .morning-heading input { background: var(--morning-bg); border: 1px solid var(--morning-line); border-radius: 7px; color: inherit; padding: 8px; min-width: 0; max-width: 100%; }
+.morning-editor small, .morning-editor legend { color: var(--morning-muted); font-size: 11px; }
+.morning-editor fieldset { border: 0; padding: 0; min-width: 0; }
+.morning-days, .morning-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+.morning-days button[aria-pressed=true] { border-color: var(--morning-accent); color: var(--morning-accent); }
+.morning-editor .morning-active { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 480px) { .morning-resistance span { display: none; } }
+.hud-week-progress { color: var(--hud-muted); font-weight: 500; white-space: normal; }
+.hud-identity-detail { border-bottom: 1px solid var(--hud-line); }
+.hud-identity-detail > summary { display: grid; grid-template-columns: 14px minmax(0, 1.8fr) minmax(60px, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; list-style: none; cursor: pointer; }
+.hud-identity-detail > summary::-webkit-details-marker { display: none; }
+.hud-identity-detail > summary:focus-visible { outline: 1px solid var(--hud-muted); outline-offset: -1px; }
+.hud-identity-detail[open] .hud-identity-chevron { transform: rotate(90deg); }
+.hud-identity-inputs { margin: 0 0 12px 24px; padding: 0 12px; border-left: 2px solid var(--hud-line-bright); }
+.hud-identity-inputs p { color: var(--hud-muted); font-size: 11px; margin: 7px 0; white-space: normal; overflow-wrap: anywhere; }
+.hud-identity-input { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding: 8px 0; border-bottom: 1px solid var(--hud-line); font-size: 11px; }
+.hud-identity-input > div { flex: 1 1 180px; display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.hud-identity-input small, .hud-identity-input > span { color: var(--hud-muted); font-size: 10px; }
+}
+

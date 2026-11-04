@@ -1,0 +1,40 @@
+{
+  "schema": "personal-actual-package-verification.v1",
+  "at": "2026-10-17T03:57:50.365739+00:00",
+  "platform": "win32",
+  "tests_run": 14,
+  "passed": 14,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [],
+  "success": true,
+  "elapsed_seconds": 17.937,
+  "evidence": [
+    "actual assembled imported-package/module-path binding",
+    "tamper blocks before bearer use/forwarding",
+    "actual prepared current main and native broker",
+    "personal four-tool visibility and old-grant challenge",
+    "composed authorizer retained at mocked inherited-FD boundary"
+  ],
+  "linux_kernel_sandbox_verified": false,
+  "listener_or_network_attempted": false,
+  "provider_calls": 0,
+  "live_files_or_security_settings_changed": false,
+  "frozen_dependencies": {
+    "task_bridge_candidate": {
+      "manifest_sha256": "adac7a62edf5e0639a408e00e7063d30ba903a5d50f5dff9dbe0bde12ceb6331",
+      "files": 20
+    },
+    "task_bridge_transport_candidate": {
+      "manifest_sha256": "b3f0897bed33f660299a7cd8f4c965284575380ada38b089ed39e53f6e6e9b30",
+      "files": 26
+    },
+    "personal_runtime_candidate": {
+      "manifest_sha256": "786bbc8ae0a8d18c98bf25b2cbd53cadeef88cbef24b7bf0771e4e687b3a757d",
+      "files": 22
+    }
+  },
+  "source_overlay_sha256": "d5341df1d37c9df026cc42c4ffb1bb9b1eeac16b62783218e23301bc2f9f5397",
+  "file_manifest_sha256": "faba7774669266e48b293b7eacea518d83ac7c9c87af0c52eaa08361bc3b37ec",
+  "deployed": false
+}

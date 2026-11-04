@@ -1,0 +1,24 @@
+{
+  "schema": "native-studio-offline-tests.v1",
+  "utc": "2026-10-17T04:36:59.358289+00:00",
+  "platform": "Windows",
+  "success": true,
+  "node_native_recipe_tests": {
+    "tests": 13,
+    "pass": 13,
+    "fail": 0,
+    "skipped": 0
+  },
+  "python_original_authority_journal_core_tests": {
+    "run": 10,
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "actual_native_constructor_called": false,
+  "network_provider_calls": 0,
+  "real_data_grants_schema_config_changed": false,
+  "source_manifest_sha256": "a166bee45b84a4d6e6b20040b6501510308808aef4e99ea7c999d96cc52b6e25",
+  "active": false
+}

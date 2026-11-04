@@ -1,0 +1,17 @@
+{
+  "schema": "oauth-discovery-runtime-pins.v1",
+  "files": {
+    "__main__.py": "b017d1624b5d524b80bf4d435edb0b74da9535445bd43b4d059dd07416dadd61",
+    "http_server.py": "6da756720890892433ac88610f2c2ba5e5d99132f86d451d7a7840b332cfb98a",
+    "catalog.py": "ea68578fc7d8c9b6b3f7fbec3bc3eaca06bb9553ef556e14f9712bf9596f4abc",
+    "security.py": "6e324a01f17c82d82ad31009b7252f8095b00c9453498d10b324c1feffa14dbc",
+    "oauth.py": "27328107c6ad938d0fccfac53307bce65a03b4bf8be49f8575212fed63c719f2",
+    "grant_reader.py": "7eef69e9d2e15567e71958ab6071cf02656ff05bd9ee620d502284a8edaea653",
+    "backend.py": "b45122c7b26301df8d63f9f801af4f99cf4083a857cc756e787a076ab5f49ce9",
+    "extended.py": "86d54a30cc2c9cead454eda21cb39eeb55c6c0718932300d985fb826372b5d7a",
+    "extended_backend.py": "aa5120acdecc2ca88031ffaa5cc06c27884ab52622f17f19a9f0116d90b169ce",
+    "write_transport.py": "b4a5781cd79e5bbc4487e5ed740f10f5ee7092926663e86b60424542210b3b51",
+    "scope_discovery.py": "5dfa99498f126e1dc48bae181313e984f616ee0add4f7bee0b2b9bf328d3e3f5",
+    "v8_discovery_ceiling.json": "0110bd1ef965629b4e1928ab8fa5f19e91da5d816a40ccad8db2584c089aaf45"
+  }
+}

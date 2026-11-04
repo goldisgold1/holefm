@@ -1,0 +1,441 @@
+[
+  {
+    "name": "marketing_task_link_context",
+    "description": "Check the canonical existing Marketing item and its existing link in your own Self OS before Add to Self. Reads never import, sync or create tasks.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,199}$",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "task_id"
+      ],
+      "additionalProperties": false
+    },
+    "securitySchemes": [
+      {
+        "type": "oauth2",
+        "scopes": [
+          "marketing.read",
+          "self.read"
+        ]
+      }
+    ],
+    "_meta": {
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "marketing.read",
+            "self.read"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "marketing_task_add_to_self",
+    "description": "Use native Add to Self for one existing Marketing task. Return an existing active or archived link unchanged. Preserve its source ID; never create a second planning item or a Calendar block.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,199}$",
+          "maxLength": 200
+        },
+        "expected_source_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "expected_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+          "maxLength": 96
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "task_id",
+        "expected_source_revision",
+        "expected_revision",
+        "request_id",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "securitySchemes": [
+      {
+        "type": "oauth2",
+        "scopes": [
+          "marketing.read",
+          "self.read",
+          "self.tasks.write"
+        ]
+      }
+    ],
+    "_meta": {
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "marketing.read",
+            "self.read",
+            "self.tasks.write"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "self_linked_task_context",
+    "description": "Read the existing Marketing-linked task in your own Self workspace, its native revision and permitted planning fields. Another person's private workspace is unavailable.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "self_task_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,199}$",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "self_task_id"
+      ],
+      "additionalProperties": false
+    },
+    "securitySchemes": [
+      {
+        "type": "oauth2",
+        "scopes": [
+          "marketing.read",
+          "self.read"
+        ]
+      }
+    ],
+    "_meta": {
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "marketing.read",
+            "self.read"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "self_linked_task_plan",
+    "description": "After Add to Self, plan that existing War Map task by date. Change deadline/planned week without forced time blocks. Shared assignment requires the separately approved Company scope and native owner/admin rights; no Marketing-first rewrite or private-workspace transfer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "self_task_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,199}$",
+          "maxLength": 200
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "deadline": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "plannedWeekStart": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "expected_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+          "maxLength": 96
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "self_task_id",
+        "patch",
+        "expected_revision",
+        "request_id",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "securitySchemes": [
+      {
+        "type": "oauth2",
+        "scopes": [
+          "marketing.read",
+          "self.read",
+          "self.tasks.write"
+        ]
+      }
+    ],
+    "_meta": {
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "marketing.read",
+            "self.read",
+            "self.tasks.write"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "self_company_task_context",
+    "description": "Read an existing native shared Company task in your own authorized workspace and its source link before a shared planning edit. Never opens another member's private workspace.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "self_task_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,199}$",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "self_task_id"
+      ],
+      "additionalProperties": false
+    },
+    "securitySchemes": [
+      {
+        "type": "oauth2",
+        "scopes": [
+          "marketing.read",
+          "self.read",
+          "self.company.read"
+        ]
+      }
+    ],
+    "_meta": {
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "marketing.read",
+            "self.read",
+            "self.company.read"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "self_company_task_plan",
+    "description": "Change date planning or one verified assignee on an existing native shared Marketing-linked Company task. Requires current native owner/admin authority and explicit Company write consent. Preserves source IDs, manual fields and native Company events; no private-to-shared conversion or Calendar time block.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "self_task_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,199}$",
+          "maxLength": 200
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "deadline": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "plannedWeekStart": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "assignee_member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,199}$",
+              "maxLength": 200
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "expected_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+          "maxLength": 96
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "self_task_id",
+        "patch",
+        "expected_revision",
+        "request_id",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "securitySchemes": [
+      {
+        "type": "oauth2",
+        "scopes": [
+          "marketing.read",
+          "self.read",
+          "self.company.read",
+          "self.company.tasks.write"
+        ]
+      }
+    ],
+    "_meta": {
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "marketing.read",
+            "self.read",
+            "self.company.read",
+            "self.company.tasks.write"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "self_company_assignees",
+    "description": "Discover current same-organization assignees by verified native membership/device and Marketing team identities. No caller tenant, user, device or workspace selector exists.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "securitySchemes": [
+      {
+        "type": "oauth2",
+        "scopes": [
+          "marketing.read",
+          "self.read",
+          "self.company.read"
+        ]
+      }
+    ],
+    "_meta": {
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "marketing.read",
+            "self.read",
+            "self.company.read"
+          ]
+        }
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  }
+]

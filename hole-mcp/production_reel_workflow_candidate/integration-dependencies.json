@@ -1,0 +1,124 @@
+{
+  "schema": "reels-native-workflow-dependencies.v1",
+  "files": {
+    "generation_candidate/contract.json": {
+      "sha256": "12cfb31214afc0f1cf9c99543b4034e7c08a11fd85cd5f774be320f902a5f614",
+      "bytes": 26338
+    },
+    "generation_candidate/batch_mcp/assets.py": {
+      "sha256": "d34aba9dcce8a8f8dbf3be3d3a812577298d3ec3d04b15919f709937a3419a19",
+      "bytes": 3948
+    },
+    "generation_candidate/batch_mcp/contracts.py": {
+      "sha256": "6f796817362a3a305ac477d8d7521661fe54cbb03682f63ecb425f7ffecd34f3",
+      "bytes": 4178
+    },
+    "generation_candidate/batch_mcp/engine.py": {
+      "sha256": "fecd77110e2bca7b454d52e8ad73b1b06f4641c38da2051657c8e19d7601afbb",
+      "bytes": 55577
+    },
+    "generation_candidate/batch_mcp/validation.py": {
+      "sha256": "e5b27e3ee9e4709eb757c8b38ad36a46f63a96654268dd6a9290abb4765009d5",
+      "bytes": 13481
+    },
+    "generation_candidate/batch_mcp/tools.py": {
+      "sha256": "1e879b7a724c2644754d8706b4adc05c56315798db7b46cbd940bbb972d5b99c",
+      "bytes": 12992
+    },
+    "production_media_candidate/media_pipeline/download.py": {
+      "sha256": "b1c3e37c68b6a1c5b92ba2b096b050e9f98709aaafd7e0401619649350b5b09c",
+      "bytes": 10402
+    },
+    "production_media_candidate/media_pipeline/policy.py": {
+      "sha256": "5ecc9d1b67040f3782a1c623f6a17a26c28885ad58ad85da0b71e2b7fd0b4906",
+      "bytes": 5490
+    },
+    "production_approval_candidate/access.py": {
+      "sha256": "a0a71200d8d134b02e09c5d5adc9f21dd6a0b07d32aa60a69cf6cbfec19f2817",
+      "bytes": 4333
+    },
+    "production_approval_candidate/contracts.py": {
+      "sha256": "320cfa472ccb44c062e3189064af1c10f9a822b972fb073249b4e26e159abcbb",
+      "bytes": 6736
+    },
+    "production_approval_candidate/service.py": {
+      "sha256": "7abcab81b71df0b06f666680e9d15e6e5ecb34e89c3a64814af1638aedbe7f60",
+      "bytes": 14954
+    },
+    "production_approval_candidate/store.py": {
+      "sha256": "898072ad05eb870d3bf2b62957b556208fc5ea00a8a78eacd63a7b5a4b34609a",
+      "bytes": 9106
+    },
+    "production_approval_candidate/http_component.py": {
+      "sha256": "605ecf40859ed71e407d900049b26dd07a012a7c63e3b2f3c827d3c244fb502a",
+      "bytes": 7993
+    },
+    "production_access_candidate/access.py": {
+      "sha256": "43f5ad5ea966b8faa007f9fa8fdebb2839b8b091ba2b42364099fbf0a32a29ea",
+      "bytes": 12379
+    },
+    "production_access_candidate/test_access.py": {
+      "sha256": "13b0252fa849f277c5c4c613331362b94386cac72c8d2a0da9f9ad026fbd0b14",
+      "bytes": 10772
+    },
+    "production_bootstrap_candidate/browser.py": {
+      "sha256": "10dd0c9bf40886b8564d8271043f27663584787e3c3ba1b21274b67342e323bd",
+      "bytes": 14251
+    },
+    "production_authoring_candidate/review.py": {
+      "sha256": "b026ab01522d6e0cdc9f313f35d632cf5dffe69ea91beaa98c3c86afd4eb9017",
+      "bytes": 10406
+    },
+    "production_authoring_candidate/authoring.py": {
+      "sha256": "2aca29423f87f4dd825927f12ac613180c249b35a76b4a0f6ea51449c6f01208",
+      "bytes": 18606
+    },
+    "production_delivery_candidate/delivery.py": {
+      "sha256": "d53009f300a25fcad993402ec5c1b51b52ddcc3a0d80f6f90ff23294a5fa3eff",
+      "bytes": 13309
+    },
+    "production_gateway_candidate/gateway.py": {
+      "sha256": "71f7d0cee390a166260b2764179d1fc7a70949c4214b917fb25c3192e9b680f1",
+      "bytes": 9018
+    },
+    "full_shared_patch/connector/hole_mcp/security.py": {
+      "sha256": "6e324a01f17c82d82ad31009b7252f8095b00c9453498d10b324c1feffa14dbc",
+      "bytes": 5407
+    },
+    "production_workflow_gateway_candidate/inspection.py": {
+      "sha256": "c3b13363693d508043e9fa970a12a83d74521a158975fc171638ecc5a169b2e1",
+      "bytes": 11975
+    },
+    "production_workflow_gateway_candidate/originals.py": {
+      "sha256": "97a9e4254453316afa98886717fadc296cfd490b78bad0742f507624bbdd028b",
+      "bytes": 9219
+    },
+    "production_workflow_gateway_candidate/projector.py": {
+      "sha256": "cebcd5c62e327de668126a5f63188170a59cdd11d368dfd57a71f3de64688f92",
+      "bytes": 13824
+    },
+    "production_workflow_gateway_candidate/storage.py": {
+      "sha256": "9b9942e4dfe5182216ddfb5e45b69af0caeadb7588b7aa5712dc6ff0ff5ee0b1",
+      "bytes": 1663
+    },
+    "production_workflow_gateway_candidate/validation.py": {
+      "sha256": "44a68e1d56bc3ca4c3aa8698b7315655081adadfedaf515ef6f38ff92cd2f25c",
+      "bytes": 8153
+    },
+    "production_workflow_review_candidate/review.py": {
+      "sha256": "940abb92b6563925835aa9960f95f42a2f87cc8a71588ded1f7c18513595ec67",
+      "bytes": 19622
+    },
+    "production_workflow_upload_candidate/receipts.py": {
+      "sha256": "a092794519615344a8c5df59c32b507cc490d382d409cbf3071420674c74af71",
+      "bytes": 6411
+    },
+    "production_plan_authoring_candidate/service.py": {
+      "sha256": "aba93c8db247c6b92befe8377ca4d0996faf4d5969bb5be5c9e9c7e1ba4fb467",
+      "bytes": 21632
+    }
+  },
+  "peer_status": "observed explicit reviewed source bytes at freeze; peer change requires composition re-verification, never blind live hash refresh",
+  "native_runtime_source": "native-source-manifest.json, currently held older desktop four-Marketing-file baseline",
+  "activation": false
+}

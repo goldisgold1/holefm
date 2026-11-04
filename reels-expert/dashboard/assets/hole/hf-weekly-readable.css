@@ -1,0 +1,45 @@
+/* Weekly work = Self's War map week (owner 2026-10-21: "the same version as the war maps weekly with the checkbox and
+   everything"). 7 bounded day columns (scroll sideways when narrow), compact rows: checkbox · title · owner, grip on hover.
+   Overrides hf-weekly-planning.js's own styles. */
+.hf-wp .hf-wp-who{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:-6px 0 8px}
+.hf-wp .hf-wp-done-count{font-size:12px;color:var(--mut,#9da5ad)}
+.hf-wp .hf-wp-done-count b{color:var(--txt,#e1e4e8);font-variant-numeric:tabular-nums}
+.hf-wp .hf-wp-who-seg{display:inline-flex;gap:3px;flex-wrap:wrap}
+.hf-wp .hf-wp-who-seg button{padding:5px 10px;border:1px solid var(--hl,#40454a);border-radius:7px;background:transparent;color:var(--mut,#9da5ad);font:600 11px/1.2 var(--sans,sans-serif);cursor:pointer;min-height:28px}
+.hf-wp .hf-wp-who-seg button[aria-pressed=true]{background:var(--violet,#a78bfa);border-color:var(--violet,#a78bfa);color:#0e0e10}
+.hf-wp .hf-wp-who-seg button:focus-visible{outline:2px solid var(--violet,#a78bfa);outline-offset:2px}
+.hf-wp .hf-wp-grid{display:grid;grid-template-columns:repeat(7,minmax(132px,1fr));gap:6px;overflow-x:auto;align-items:stretch;scrollbar-width:thin}
+.hf-wp .hf-wp-grid .hf-wp-day{display:flex;flex-direction:column;min-width:0;height:300px;padding:7px;border-radius:9px;transition:border-color .15s,background .15s}
+.hf-wp .hf-wp-day.is-today{border-color:var(--violet,#a78bfa)}
+.hf-wp .hf-wp-day.is-drop,.hf-wp .hf-wp-inbox.is-drop>summary{border-color:var(--violet,#a78bfa);background:color-mix(in srgb,var(--violet,#a78bfa) 10%,transparent)}
+.hf-wp .hf-wp-day-head{padding-bottom:6px;margin-bottom:4px}
+.hf-wp .hf-wp-day-head h3{font-size:11.5px}
+.hf-wp .hf-wp-day-head h3 span{display:inline;margin-left:6px;color:var(--violet,#a78bfa);font-size:10.5px;font-weight:700}
+.hf-wp .hf-wp-day-tasks{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.hf-wp .hf-wp-task{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start;gap:4px;margin:0;padding:6px 14px 7px 4px;border:0;border-left:2px solid var(--violet,#a78bfa);border-bottom:1px solid var(--hl,#40454a);border-radius:0;background:transparent}
+.hf-wp .hf-wp-task:last-child{border-bottom:0}
+.hf-wp .hf-wp-task[draggable=true]{cursor:grab}
+.hf-wp .hf-wp-task.is-dragging{opacity:.4}
+.hf-wp .hf-wp-task.is-done{border-left-color:var(--good,#85d9a2)}
+.hf-wp .hf-wp-task.is-blocked{border-left-color:var(--warn,#ffcf83)}
+.hf-wp .hf-wp-task.is-cancelled{display:none}
+.hf-wp .hf-wp-check{display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:5px;background:none;color:var(--txt,#e1e4e8);cursor:pointer}
+.hf-wp .hf-wp-check:not(:disabled):hover,.hf-wp .hf-wp-check:focus-visible{background:var(--soft,rgba(49,54,59,.5));outline:1px solid var(--hl,#40454a)}
+.hf-wp .hf-wp-check[aria-pressed=true]{color:var(--good,#85d9a2)}
+.hf-wp .hf-wp-check:disabled{opacity:.4;cursor:default}
+.hf-wp .hf-wp-task-copy{grid-column:2;gap:2px}
+.hf-wp .hf-wp-task button[data-wp-open]{min-height:0;font-size:11.5px;line-height:1.3;font-weight:600}
+.hf-wp .hf-wp-task-title{-webkit-line-clamp:3}
+.hf-wp .hf-wp-task.is-done .hf-wp-task-title{text-decoration:line-through;color:var(--mut,#9da5ad)}
+.hf-wp .hf-wp-task-copy .hf-wp-task-meta{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hf-wp .hf-wp-task-account,.hf-wp .hf-wp-task-info .hf-wp-task-kind,.hf-wp .hf-wp-task button.hf-wp-move{display:none}
+.hf-wp .hf-wp-task-info,.hf-wp .hf-wp-task-warning{grid-column:2;font-size:10px}
+.hf-wp .hf-wp-task-info:empty{display:none}
+.hf-wp .hf-wp-task-warning{-webkit-line-clamp:1;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.hf-wp .hf-wp-grip{position:absolute;right:2px;top:8px;color:var(--mut,#9da5ad);opacity:0;transition:opacity .15s}
+.hf-wp .hf-wp-task:hover .hf-wp-grip,.hf-wp .hf-wp-task:focus-within .hf-wp-grip{opacity:1}
+.hf-wp .hf-wp-day>button[data-wp-action=add]{min-height:26px;padding:2px 8px;font-size:11px;margin-top:4px}
+.hf-wp .hf-wp-day .hf-wp-empty{font-size:10.5px;margin:6px 0}
+.hf-wp .hf-wp-scroll-hint{display:none}
+@media (max-width:900px){.hf-wp .hf-wp-scroll-hint{display:block;margin:4px 0 6px;font-size:12px;color:var(--mut,#9da5ad)}}
+@media (pointer:coarse){.hf-wp .hf-wp-task button.hf-wp-move{display:grid;position:absolute;right:0;top:0;width:36px;min-height:36px}.hf-wp .hf-wp-task{padding-right:38px}.hf-wp .hf-wp-check{width:32px;height:32px}.hf-wp .hf-wp-task{grid-template-columns:32px minmax(0,1fr)}}

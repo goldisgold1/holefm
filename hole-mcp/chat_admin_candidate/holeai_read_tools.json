@@ -1,0 +1,684 @@
+{
+  "chatting_my_profile": {
+    "scope": "chatting.read",
+    "description": "Read this signed-in account’s native public profile and current permissions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_control_status": {
+    "scope": "chatting.admin.read",
+    "description": "Read saved global stop, creator pause and provider/live-send switches. Does not change a bot or query a provider.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ownerOnly": true
+  },
+  "chatting_provider_settings_masked": {
+    "scope": "chatting.admin.read",
+    "description": "Read only safe saved provider model/routes, enabled state and spend limits; credential values and environment are unavailable.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "ownerOnly": true
+  },
+  "chatting_connections_masked": {
+    "scope": "chatting.settings.read",
+    "description": "Read native connection labels and saved-key presence for the owner workspace or the member’s own permitted connections. No values, last characters, decryption or environment read.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_agency_preferences": {
+    "scope": "chatting.settings.read",
+    "description": "Read saved agency preferences through native agency-settings permission.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_sensitive_words": {
+    "scope": "chatting.settings.read",
+    "description": "Read bounded saved sensitive-word rules through native agency-settings permission.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_creator_settings": {
+    "scope": "chatting.settings.read",
+    "description": "Read the known native creator AI/persona/selling configuration, revision and pause state. Unknown extension fields and secrets are omitted.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [
+        "creator_id"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_saved_platform_status": {
+    "scope": "chatting.integrations.read",
+    "description": "Read saved Stacked or Telegram switch/link/poll observations for one granted creator. No credential status test, provider identity call or refresh.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "platform": {
+          "enum": [
+            "stacked",
+            "telegram"
+          ]
+        }
+      },
+      "required": [
+        "creator_id",
+        "platform"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_saved_outbox": {
+    "scope": "chatting.outreach.read",
+    "description": "Read bounded saved Stacked or Telegram outbound queue records and content for one granted creator, without sending or marking anything read.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "platform": {
+          "enum": [
+            "stacked",
+            "telegram"
+          ]
+        }
+      },
+      "required": [
+        "creator_id",
+        "platform"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_saved_mass_activity": {
+    "scope": "chatting.outreach.read",
+    "description": "Read saved mass-action audit records and Telegram mass outbound queue. Native AI outreach drafts are transient and Stacked mass listings require a provider; neither is invented from this local read.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [
+        "creator_id"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_conversation_state": {
+    "scope": "chatting.history.read",
+    "description": "Read recorded fan, funnel ledger, AI notes and control state for one granted creator/conversation. Does not recompute a decision or create a context.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "conversation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        }
+      },
+      "required": [
+        "creator_id",
+        "conversation_id"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_conversation_records": {
+    "scope": "chatting.history.read",
+    "description": "Read bounded saved jobs, memory, feedback or saved summary for a granted conversation. No inference, draft, mark-read or session creation.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "conversation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "view": {
+          "enum": [
+            "jobs",
+            "memory",
+            "feedback",
+            "summary"
+          ]
+        }
+      },
+      "required": [
+        "creator_id",
+        "conversation_id",
+        "view"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_conversation_facts": {
+    "scope": "chatting.crm.read",
+    "description": "Read native factsFor for a granted fan conversation, including told/off state, from saved persona/life/fan data.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "conversation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        }
+      },
+      "required": [
+        "creator_id",
+        "conversation_id"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_quiet_fans": {
+    "scope": "chatting.crm.read",
+    "description": "Read the native quietFans projection for one granted creator. It never drafts or contacts a fan.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [
+        "creator_id"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_learning_report": {
+    "scope": "chatting.analytics.read",
+    "description": "Read native saved-data learning counts/rates for one granted creator. Oversized source sets fail explicitly; missing provider revenue stays unknown.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "default": 30
+        }
+      },
+      "required": [
+        "creator_id"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_learning_cycle_saved": {
+    "scope": "chatting.analytics.read",
+    "description": "Read creator-scoped saved learning queue or workspace cycle-run metadata. Does not run learning, adopt prompts or fill a missing cache.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "view": {
+          "enum": [
+            "queue",
+            "run_metadata"
+          ]
+        }
+      },
+      "required": [
+        "creator_id",
+        "view"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_team_directory": {
+    "scope": "chatting.team.read",
+    "description": "Read native employeeOf team fields; creator assignments/names are restricted to this grant. Passwords and invite tokens never leave the store.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_team_metrics": {
+    "scope": "chatting.team.read",
+    "description": "Read native team metrics over granted creators only; source caps fail explicitly. Does not touch a shift.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "window": {
+          "enum": [
+            "today",
+            "yesterday",
+            "week",
+            "month"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_team_shifts": {
+    "scope": "chatting.team.read",
+    "description": "Read saved team shifts using the native shifts projection without touchShift or presence updates.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_audit_log": {
+    "scope": "chatting.audit.read",
+    "description": "Read bounded saved audit metadata for one granted creator; secret fields, freeform error bodies and unknown extension fields are omitted.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [
+        "creator_id"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": true
+  },
+  "chatting_prompt_overrides_saved": {
+    "scope": "chatting.admin.read",
+    "description": "Read saved native prompt overrides and experiment text. Default registry and ephemeral last prompt are explicitly unavailable in this isolated reader.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ownerOnly": true
+  },
+  "chatting_saved_lists": {
+    "scope": "chatting.crm.read",
+    "description": "Read the saved local fan-list definitions for one granted creator. Does not call Stacked list membership APIs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [
+        "creator_id"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  },
+  "chatting_creator_voice_candidates": {
+    "scope": "chatting.settings.read",
+    "description": "Read saved voice-candidate review items only, without learning or accepting/rejecting a candidate.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "creator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9_.:@-]{1,160}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      "required": [
+        "creator_id"
+      ],
+      "additionalProperties": false
+    },
+    "ownerOnly": false
+  }
+}

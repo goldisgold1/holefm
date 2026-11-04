@@ -1,0 +1,105 @@
+test_actual_core_exact_approval_submit_saved_id_download_and_original_bytes (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_actual_core_exact_approval_submit_saved_id_download_and_original_bytes) ... ok
+test_changed_native_revision_denies_after_preflight (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_changed_native_revision_denies_after_preflight) ... ok
+test_changed_request_candidate_settings_or_negative_prompt_denied (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_changed_request_candidate_settings_or_negative_prompt_denied) ... ok
+test_cross_client_different_create_keys_share_canonical_fence (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_cross_client_different_create_keys_share_canonical_fence) ... ok
+test_current_quote_overrun_or_expiry_blocks_before_paid_intent (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_current_quote_overrun_or_expiry_blocks_before_paid_intent) ... ok
+test_default_provider_disabled_and_no_quote_or_dispatch (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_default_provider_disabled_and_no_quote_or_dispatch) ... ok
+test_dependency_requires_hash_accepted_parent_before_video_prepare (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_dependency_requires_hash_accepted_parent_before_video_prepare) ... ok
+test_download_retry_never_generates_again (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_download_retry_never_generates_again) ... ok
+test_exact_operator_pricing_ceiling_read_and_immutable_provenance (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_exact_operator_pricing_ceiling_read_and_immutable_provenance) ... ok
+test_independent_authorized_ecs_obey_shared_pool_and_wallet_before_post (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_independent_authorized_ecs_obey_shared_pool_and_wallet_before_post) ... ok
+test_kling_mc_uses_exact_native_builder_element_marker_and_byte_hashes (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_kling_mc_uses_exact_native_builder_element_marker_and_byte_hashes) ... ok
+test_local_interrupted_render_is_held_no_auto_retry_or_paid_dispatch (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_local_interrupted_render_is_held_no_auto_retry_or_paid_dispatch) ... ok
+test_local_rv_denies_stale_master_wrong_owner_and_caption_control_injection (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_local_rv_denies_stale_master_wrong_owner_and_caption_control_injection) ... ok
+test_local_rv_real_ass_fixed_native_edit_axes_hashes_and_repeat_no_work (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_local_rv_real_ass_fixed_native_edit_axes_hashes_and_repeat_no_work) ... ok
+test_lost_paid_reply_restart_and_repeated_worker_never_resubmit (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_lost_paid_reply_restart_and_repeated_worker_never_resubmit) ... ok
+test_native_hash_bound_qa_evidence_and_real_output_contract_gate (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_native_hash_bound_qa_evidence_and_real_output_contract_gate) ... ok
+test_native_wan_payload_exact_defaults_and_public_receipt_redacts_urls (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_native_wan_payload_exact_defaults_and_public_receipt_redacts_urls) ... ok
+test_native_wan_reference_caps_and_input_output_billing_gate (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_native_wan_reference_caps_and_input_output_billing_gate) ... ok
+test_no_approval_and_unjournaled_submit_never_sends (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_no_approval_and_unjournaled_submit_never_sends) ... ok
+test_only_saved_provider_ids_and_matching_result_id_can_be_polled (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_only_saved_provider_ids_and_matching_result_id_can_be_polled) ... ok
+test_original_input_byte_change_blocks_without_network (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_original_input_byte_change_blocks_without_network) ... ok
+test_owned_plan_bridge_never_promotes_legacy_or_missing_human_facts (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_owned_plan_bridge_never_promotes_legacy_or_missing_human_facts) ... ok
+test_owner_order_hash_upload_receipt_expiry_denied (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_owner_order_hash_upload_receipt_expiry_denied) ... ok
+test_pause_cancel_prevent_new_post_and_not_provider_cancel (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_pause_cancel_prevent_new_post_and_not_provider_cancel) ... ok
+test_price_receipt_cannot_cross_owner_currency_or_payload (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_price_receipt_cannot_cross_owner_currency_or_payload) ... ok
+test_qa_missing_evidence_never_passes_and_release_stays_blocked (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_qa_missing_evidence_never_passes_and_release_stays_blocked) ... ok
+test_rv_store_never_creates_schema_and_requires_outer_shared_admission (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_rv_store_never_creates_schema_and_requires_outer_shared_admission) ... ok
+test_saved_routes_not_relabelled_to_fit_frozen_core (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_saved_routes_not_relabelled_to_fit_frozen_core) ... ok
+test_seedance_storyboard_uses_real_static_native_validator (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_seedance_storyboard_uses_real_static_native_validator) ... ok
+test_sources_are_exact_ast_fragments_without_effectful_native_imports (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_sources_are_exact_ast_fragments_without_effectful_native_imports) ... ok
+test_whole_source_pin_changed_or_missing_blocks (production_reel_workflow_candidate.test_workflow.WorkflowTests.test_whole_source_pin_changed_or_missing_blocks) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 19.296s
+
+OK
+test_browser_acceptance_is_current_exact_snapshot_not_agent_approved_flag (production_reel_workflow_candidate.test_projection.ProjectionTests.test_browser_acceptance_is_current_exact_snapshot_not_agent_approved_flag) ... ok
+test_current_owned_native_route_test_gate_and_explicit_frame_compile_to_core (production_reel_workflow_candidate.test_projection.ProjectionTests.test_current_owned_native_route_test_gate_and_explicit_frame_compile_to_core) ... ok
+test_saved_storyboard_order_is_exact_native_handoff_not_recommendation (production_reel_workflow_candidate.test_projection.ProjectionTests.test_saved_storyboard_order_is_exact_native_handoff_not_recommendation) ... ok
+test_test_stage_gate_and_ec_revision_source_changes_block (production_reel_workflow_candidate.test_projection.ProjectionTests.test_test_stage_gate_and_ec_revision_source_changes_block) ... ok
+test_unresolved_native_duration_or_identity_reference_never_becomes_video (production_reel_workflow_candidate.test_projection.ProjectionTests.test_unresolved_native_duration_or_identity_reference_never_becomes_video) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.526s
+
+OK
+test_actual_native_preflight_then_exact_split_core_submit_query_collect (production_reel_workflow_candidate.test_kling.KlingTests.test_actual_native_preflight_then_exact_split_core_submit_query_collect) ... ok
+test_binary_and_packet_tampering_block (production_reel_workflow_candidate.test_kling.KlingTests.test_binary_and_packet_tampering_block) ... ok
+test_current_native_registry_query_journal_then_owned_kling_projection (production_reel_workflow_candidate.test_kling.KlingTests.test_current_native_registry_query_journal_then_owned_kling_projection) ... ok
+test_element_journal_offline_provision_owner_and_source_hash_bound (production_reel_workflow_candidate.test_kling.KlingTests.test_element_journal_offline_provision_owner_and_source_hash_bound) ... ok
+test_native_lost_reply_retains_core_ambiguous_one_attempt (production_reel_workflow_candidate.test_kling.KlingTests.test_native_lost_reply_retains_core_ambiguous_one_attempt) ... ok
+test_observation_age_does_not_strand_paid_collection_but_fresh_preflight_stays_mandatory (production_reel_workflow_candidate.test_kling.KlingTests.test_observation_age_does_not_strand_paid_collection_but_fresh_preflight_stays_mandatory) ... ok
+test_wrong_live_saved_element_never_reaches_paid_command (production_reel_workflow_candidate.test_kling.KlingTests.test_wrong_live_saved_element_never_reaches_paid_command) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.319s
+
+OK
+test_actual_native_create_and_record_info_methods_under_durable_core_intent (production_reel_workflow_candidate.test_kie.KieTests.test_actual_native_create_and_record_info_methods_under_durable_core_intent) ... ok
+test_native_lost_reply_never_retries_paid_post (production_reel_workflow_candidate.test_kie.KieTests.test_native_lost_reply_never_retries_paid_post) ... ok
+test_other_base_implicit_policy_or_fake_native_class_cannot_dispatch (production_reel_workflow_candidate.test_kie.KieTests.test_other_base_implicit_policy_or_fake_native_class_cannot_dispatch) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.409s
+
+OK
+test_actual_owned_projection_browser_source_original_bytes_pil_probe_and_native_payload (production_reel_workflow_candidate.test_facts.FactsTests.test_actual_owned_projection_browser_source_original_bytes_pil_probe_and_native_payload) ... ok
+test_current_original_hash_upload_expiry_and_browser_source_all_required (production_reel_workflow_candidate.test_facts.FactsTests.test_current_original_hash_upload_expiry_and_browser_source_all_required) ... ok
+test_no_probe_metadata_shortcut_or_missing_upload_factory (production_reel_workflow_candidate.test_facts.FactsTests.test_no_probe_metadata_shortcut_or_missing_upload_factory) ... ok
+test_resolved_input_reorder_or_substitution_and_disabled_factory_reject (production_reel_workflow_candidate.test_facts.FactsTests.test_resolved_input_reorder_or_substitution_and_disabled_factory_reject) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.977s
+
+OK
+test_disabled_closed_parameters_boolean_revisions_and_safe_errors (production_reel_workflow_candidate.test_tools.ToolTests.test_disabled_closed_parameters_boolean_revisions_and_safe_errors) ... ok
+test_exact_five_closed_schemas_scopes_and_local_effect_annotations (production_reel_workflow_candidate.test_tools.ToolTests.test_exact_five_closed_schemas_scopes_and_local_effect_annotations) ... ok
+test_fixed_ffmpeg_pins_binary_and_only_initiates_once_no_real_process (production_reel_workflow_candidate.test_tools.ToolTests.test_fixed_ffmpeg_pins_binary_and_only_initiates_once_no_real_process) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.270s
+
+OK
+test_closed_cues_saved_draft_is_not_edit_or_human_proof (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_closed_cues_saved_draft_is_not_edit_or_human_proof) ... ok
+test_csrf_null_foreign_origin_and_wrong_session_never_authorise_edit (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_csrf_null_foreign_origin_and_wrong_session_never_authorise_edit) ... ok
+test_escaped_cue_text_and_exact_treatments_displayed (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_escaped_cue_text_and_exact_treatments_displayed) ... ok
+test_master_preview_is_read_only_bound_to_cookie_original_grant_and_hash (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_master_preview_is_read_only_bound_to_cookie_original_grant_and_hash) ... ok
+test_new_cue_revision_supersedes_old_browser_edit_receipt (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_new_cue_revision_supersedes_old_browser_edit_receipt) ... ok
+test_pack_requires_all_probes_and_native_observation_evidence_before_final_review (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_pack_requires_all_probes_and_native_observation_evidence_before_final_review) ... ok
+test_parallel_grant_and_master_source_change_fail_closed (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_parallel_grant_and_master_source_change_fail_closed) ... ok
+test_replayed_decision_revocation_and_original_grant_replacement (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_replayed_decision_revocation_and_original_grant_replacement) ... ok
+test_separate_actual_browser_approval_then_three_local_edits_no_paid_call (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_separate_actual_browser_approval_then_three_local_edits_no_paid_call) ... ok
+test_stale_saved_status_checks_are_read_only_even_for_valid_changed_review_view (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_stale_saved_status_checks_are_read_only_even_for_valid_changed_review_view) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 103.656s
+
+OK
+test_changed_pack_observation_or_revoked_edit_invalidates_final_browser_receipt (production_reel_workflow_candidate.test_release.ReleaseTests.test_changed_pack_observation_or_revoked_edit_invalidates_final_browser_receipt) ... ok
+test_exact_rv_pack_preview_then_genuine_final_browser_receipt_and_core_release (production_reel_workflow_candidate.test_release.ReleaseTests.test_exact_rv_pack_preview_then_genuine_final_browser_receipt_and_core_release) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 81.733s
+
+OK

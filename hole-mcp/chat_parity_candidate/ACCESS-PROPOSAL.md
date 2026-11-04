@@ -1,0 +1,13 @@
+# Inactive access and deployment proposal
+
+No action is requested automatically. The parent will handle deployment/security approval.
+
+Configuration proposal: `chat_parity.enabled=false` and an exact six-name approved tool list. Read scopes proposed are `chatting.history.read` and `chatting.crm.read` (existing inactive readers also use them). New separate mutation scopes are `chatting.drafts.reject.write` and `chatting.fans.notes.write`. The `.write` suffix matches the existing native OAuth consent page's write-access label. No scopes, stored grants, native user roles or memberships are changed. Proposed principals/clients must list exact tenant, subject, native role, already permitted creator IDs, tool names and scopes; no None/wildcard tool list is accepted.
+
+Data scope: only existing saved HoleAI records for explicitly assigned creators in the authenticated subject's approved tenant. The existing OAuth grant journal is read-only. Native user/session/creator assignments are fresh. Fan notes can affect matching saved local conversations for that fan; they do not write provider fan records, send messages or reveal another person's Self workspace. Draft rejection affects only a completed ready job in a review-mode conversation; it does not cancel running/queued delivery or spend.
+
+Prepared integration consists of this isolated module and catalog bridge. It needs a reviewed existing private-worker original-token adapter, fixed operator-owned path bindings, exact source preflight and source-only Linux tests. The existing worker accepts only Marketing/Self; this candidate does not silently add a Chatting socket, OS permission, service account or database ACL. Any such runtime permission/socket/service change must be proposed exactly and approved before activation. The current desktop AppContainer network restriction blocks SSH; no workaround, network/security change or credential action is authorized here.
+
+After separate approval: prepare a new connector release with rollback, wire only the six fixed names through private IPC, retain audience/issuer/Origin/SSO and execution checks, re-run role/scope/tenant and native-source tests, then restart only services actually required by that wiring. Do not advertise live availability until harmless read and explicitly authorized fixture or live mutation verification succeed through the registered connector. OAuth consent remains per person. Existing v8 grant/description repair must remain intact; adding these tools is a separate eligibility expansion.
+
+No paid media/model calls, sends, publication, broad admin/security/users/credential operations, automatic tenant enrollment or existing grant edits are included.

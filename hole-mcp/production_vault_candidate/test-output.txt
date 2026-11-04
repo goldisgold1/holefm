@@ -1,0 +1,30 @@
+Γ£ö native audited snapshot pins and cold loader capture only 17 non-await saved handlers (1.7718ms)
+Γ£ö all 23 closed schemas/default-disabled definitions have truthful destructive annotations (120.5228ms)
+Γ£ö read-only own metadata list/detail and settings cause no native DB/file/provider writes (239.2103ms)
+Γ£ö native collection create/rename/collect/delete preserves unrelated assets and exact retry (686.5962ms)
+Γ£ö native characters enforce own image refs and patch/manual preservation; no invented archive (554.2877ms)
+Γ£ö native prompt upsert and settings merge preserve manual fields; global seeded ID collision blocked (509.2788ms)
+Γ£ö stored job detail never refreshes/submits and sanitizes all URLs/secrets/diagnostics (190.2116ms)
+Γ£ö native saved job delete without media retains originals and does not cancel provider (262.553ms)
+Γ£ö destructive native asset and job-with-media delete exact owned files, never foreign ones (308.7285ms)
+Γ£ö stale revision and original grant revoke before commit roll back native changes and queued file intents (190.9504ms)
+Γ£ö actual signed grant/client/session/native mode and cross-owner revocation are checked afresh (154.2006ms)
+Γ£ö missing native write admission is blocked and immutable replay tamper is rejected (239.5113ms)
+Γ£ö original reader hashes exact authorized image/video/audio bytes, preserves MIME, iterator closes (1294.7658ms)
+Γ£ö original reader rejects foreign owner, changed metadata/bytes and size bounds (263.1793ms)
+∩╣ú actual hardlinked original is rejected (0.0708ms) # AppContainer disallows creating hardlinks; execute actual inode case on Linux
+∩╣ú actual symbolic-linked original cannot escape media root (0.0359ms) # AppContainer disallows creating symlinks; execute actual no-follow case on Linux
+Γ£ö member COO with native Generate can edit only own rows; two signed identities deny cross-owner CRUD (412.7082ms)
+Γ£ö unknown saved fields, provider keys and unbounded parameters never escape fixed projections (152.3575ms)
+Γ£ö native asset paging defaults to twenty and caps at fifty instead of native route default two hundred (226.3943ms)
+Γ£ö post-commit original grant revocation yields only honest phase and no revoked result body (230.1843ms)
+Γ£ö two real SQLite writer processes concurrently replay one exact native request with one audit effect (872.6568ms)
+Γ£ö original stream revocation closes before yielding further original bytes (327.9109ms)
+Γä╣ tests 22
+Γä╣ suites 0
+Γä╣ pass 20
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 2
+Γä╣ todo 0
+Γä╣ duration_ms 7823.912

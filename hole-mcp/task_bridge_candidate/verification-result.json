@@ -1,0 +1,129 @@
+{
+  "schema": "native-task-bridge-local-verification.v1",
+  "at": "2026-10-17T03:06:51.918966+00:00",
+  "platform": "win32",
+  "tests_run": 27,
+  "passed": 27,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [],
+  "success": true,
+  "elapsed_seconds": 36.047,
+  "timings": [
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.AccessTests.test_callback_identity_cannot_select_parallel_grant",
+      "seconds": 0.109
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.AccessTests.test_disabled_by_default",
+      "seconds": 0.094
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.AccessTests.test_exact_client_redirect_and_revocation_checked",
+      "seconds": 0.172
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.AccessTests.test_logout_disabled_and_session_owner_changed",
+      "seconds": 0.093
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.AccessTests.test_no_original_request_or_forged_principal",
+      "seconds": 0.094
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.AccessTests.test_real_signed_original_sso_grant_and_no_secret_wire",
+      "seconds": 0.094
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.AccessTests.test_wrong_signature_issuer_audience_tenant_rejected",
+      "seconds": 0.078
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.ConsentTests.test_company_flag_and_exact_allowlist_bound_metadata",
+      "seconds": 0.125
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.ConsentTests.test_disabled_composition_does_not_open_missing_store_or_process",
+      "seconds": 0.125
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.ConsentTests.test_metadata_eligible_does_not_expand_actual_execution_scope",
+      "seconds": 0.391
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.ConsentTests.test_revoked_grant_cannot_get_reviewed_metadata",
+      "seconds": 0.14
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.ContractTests.test_all_descriptors_closed_scoped_annotated",
+      "seconds": 0.0
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.ContractTests.test_disabled_catalog_preserves_existing_catalog",
+      "seconds": 0.0
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.ContractTests.test_selector_unknown_patch_overflow_rejected",
+      "seconds": 0.0
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.NativePortTests.test_actual_eleanor_connection_cannot_read_vincent_private_task",
+      "seconds": 7.469
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.NativePortTests.test_native_marketing_add_then_self_plan_full_private_pipe",
+      "seconds": 8.469
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.NativePortTests.test_pinned_stdio_cannot_substitute_entrypoint",
+      "seconds": 3.484
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.NativePortTests.test_real_grant_revocation_during_commit_rolls_back",
+      "seconds": 5.906
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.NativePortTests.test_repeat_add_reuses_and_bad_revision_rejects_plan",
+      "seconds": 8.0
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.SourceTests.test_actual_native_projection_is_pure_stable_and_source_linked",
+      "seconds": 0.11
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.SourceTests.test_disabled_removed_member_not_assignee",
+      "seconds": 0.14
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.SourceTests.test_duplicate_team_identity_denied",
+      "seconds": 0.11
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.SourceTests.test_manual_native_owner_alias_remains_null_not_invented",
+      "seconds": 0.093
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.SourceTests.test_native_user_projection_excludes_secrets_and_ambiguous_login",
+      "seconds": 0.11
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.SourceTests.test_per_task_revision_ignores_unrelated_task_but_tracks_native_edits",
+      "seconds": 0.14
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.SourceTests.test_source_pin_drift_disabled_fails_closed",
+      "seconds": 0.094
+    },
+    {
+      "test": "task_bridge_candidate.tests.test_task_bridge.SourceTests.test_wrong_owner_and_unknown_id_do_not_reveal_task",
+      "seconds": 0.078
+    }
+  ],
+  "native_fixture": "actual native WorkPlanning.view, PlanningService.saveTask, Self database/store/Company events with synthetic disposable state",
+  "network_attempted": false,
+  "provider_calls": 0,
+  "live_business_changes": false,
+  "grants_created_or_expanded": false,
+  "deployed": false,
+  "output_sha256": "fd7b4979dbc98dcc007a48e67ff9192622ab873abf060fe88bb69b0763b8fbbc"
+}

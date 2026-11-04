@@ -1,0 +1,22 @@
+test_actual_linux_parent_death_kills_fixed_native_child (test_linux_guard.GuardTests.test_actual_linux_parent_death_kills_fixed_native_child) ... skipped 'Actual Linux PDEATHSIG requires Linux; no kernel fallback'
+test_guard_rejects_nonlinux_and_wrong_worker_without_exec (test_linux_guard.GuardTests.test_guard_rejects_nonlinux_and_wrong_worker_without_exec) ... ok
+test_guard_sets_sigkill_then_rechecks_parent_before_exact_exec (test_linux_guard.GuardTests.test_guard_sets_sigkill_then_rechecks_parent_before_exact_exec) ... ok
+test_actual_original_video_bytes_cross_typed_stream_and_full_transport_sha (test_port.Tests.test_actual_original_video_bytes_cross_typed_stream_and_full_transport_sha) ... ok
+test_actual_workflow_signed_original_request_native_child_read_write_and_exact_retry (test_port.Tests.test_actual_workflow_signed_original_request_native_child_read_write_and_exact_retry) ... ok
+test_current_proof_binds_original_scope_and_exact_grant_client (test_port.Tests.test_current_proof_binds_original_scope_and_exact_grant_client) ... ok
+test_explicit_disabled_flags_no_child_or_original_access (test_port.Tests.test_explicit_disabled_flags_no_child_or_original_access) ... ok
+test_missing_admission_and_old_signed_scope_never_reach_child (test_port.Tests.test_missing_admission_and_old_signed_scope_never_reach_child) ... ok
+test_native_before_commit_revocation_rolls_back_with_python_admission_held (test_port.Tests.test_native_before_commit_revocation_rolls_back_with_python_admission_held) ... ok
+test_no_bearer_grant_path_session_or_credentials_reach_native_child (test_port.Tests.test_no_bearer_grant_path_session_or_credentials_reach_native_child) ... ok
+test_original_early_close_drops_process_without_writes (test_port.Tests.test_original_early_close_drops_process_without_writes) ... ok
+test_original_revocation_stops_before_next_chunk_and_closes_process (test_port.Tests.test_original_revocation_stops_before_next_chunk_and_closes_process) ... ok
+test_post_commit_revoke_keeps_honest_phase_from_real_native_child (test_port.Tests.test_post_commit_revoke_keeps_honest_phase_from_real_native_child) ... ok
+test_real_writer_never_uses_windows_noop_parent_death_fallback (test_port.Tests.test_real_writer_never_uses_windows_noop_parent_death_fallback) ... ok
+test_runtime_pin_drift_and_missing_admission_block_before_native_process (test_port.Tests.test_runtime_pin_drift_and_missing_admission_block_before_native_process) ... ok
+test_second_signed_eleanor_native_child_owns_only_her_vault (test_port.Tests.test_second_signed_eleanor_native_child_owns_only_her_vault) ... ok
+test_stale_revision_is_native_fault_not_new_metadata (test_port.Tests.test_stale_revision_is_native_fault_not_new_metadata) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 27.681s
+
+OK (skipped=1)

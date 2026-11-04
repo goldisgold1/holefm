@@ -1,0 +1,12 @@
+{
+  "schema_version": "research.v1",
+  "tool": "comment_sample_get",
+  "creator_id": "ig-handle:creator_one",
+  "content_ids": [
+    "ig:ABC123",
+    "ig:DEF456"
+  ],
+  "target_sample_size": 30,
+  "include_public_profile_clues": true,
+  "force_refresh": false
+}

@@ -1,0 +1,67 @@
+{
+  "name": "holefm-desktop",
+  "productName": "hole.fm",
+  "version": "1.2.4",
+  "private": true,
+  "description": "hole.fm desktop: Chatting, Generate, Marketing and Self Transcendence, each in its own window with its own icon.",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node build-calendar.cjs && electron-builder --win nsis",
+    "smoke": "electron . --smoke",
+    "geometry": "esbuild ../../../../Codex/2026-06-11/files-mentioned-by-the-user-unrelenting/outputs/transcendence-os/src/main/hud-window-geometry.ts --bundle --platform=node --format=cjs --outfile=hud-geometry.cjs"
+  },
+  "build": {
+    "appId": "fm.hole.desktop",
+    "productName": "hole.fm",
+    "files": [
+      "main.cjs",
+      "modes.cjs",
+      "hud.cjs",
+      "hud-geometry.cjs",
+      "preload.cjs",
+      "migrate.cjs",
+      "calendar-agent.cjs",
+      "calendar-worker.cjs",
+      "build/icons/**",
+      "god-mode.cjs",
+      "reels-hud.cjs",
+      "activity-watcher.cjs",
+      "activity-blocker.cjs"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "hole.fm",
+      "createDesktopShortcut": true
+    },
+    "extraResources": [
+      {
+        "from": "build/icons",
+        "to": "icons",
+        "filter": ["*.ico"]
+      },
+      {
+        "from": "activity-watcher.ps1",
+        "to": "activity-watcher.ps1"
+      },
+      {
+        "from": "close-blocked-activity.ps1",
+        "to": "close-blocked-activity.ps1"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^44.7.0",
+    "electron-builder": "^26.15.3"
+  }
+}

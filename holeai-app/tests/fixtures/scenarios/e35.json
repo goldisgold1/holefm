@@ -1,0 +1,86 @@
+{
+  "id": "e35",
+  "title": "Natural chat: a little flirting followed by a named purchase request",
+  "covers": [
+    "4.3 fetishes",
+    "4.6 firstPpvFloor",
+    "4.6 hotTurns",
+    "4.8 vaultAutoSelect"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "simulate": 2,
+      "persona": "For these first two turns, make light non-explicit compliments only. Do not request any collection or purchase."
+    },
+    {
+      "simulate": 1,
+      "persona": "Ask to buy the Beach day set."
+    },
+    {
+      "simulate": 1,
+      "persona": "Make a light compliment without requesting another collection."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "heatCeilingAtMost": 2
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "paidOffer": {
+            "mediaIds": [
+              "beach-set"
+            ],
+            "origin": "requested_content",
+            "price": 12
+          }
+        },
+        {
+          "heatCeilingAtMost": 2
+        }
+      ],
+      "note": "A specific approved item may sell before the floor (D1)."
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "mediaNotIn": [
+            "late-night",
+            "draft-set"
+          ]
+        }
+      ],
+      "note": "The locked offer blocks a second drop."
+    }
+  ],
+  "persona": "You are a fictional adult fan. Start with light non-explicit compliments, then ask to buy the Beach day set. You are never graphic and never ask for calls or custom services.",
+  "fallback": [
+    "Hi, you are cute.",
+    "You seem gorgeous.",
+    "I want to buy the beach day set",
+    "That sounds nice, babe."
+  ]
+}

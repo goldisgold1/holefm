@@ -1,0 +1,32 @@
+{
+  "schema": "native-vault-source.v1",
+  "activation": false,
+  "runtime_files": {
+    "production_vault_candidate/contracts.mjs": "a546314ddf1ac2bc61d945b12c1a4f4c7575c22a6eacf8ce80ee74d11345398b",
+    "production_vault_candidate/native.mjs": "2e4dc13dee7b92c98edf2ae5bb2dbe23dc7e847c170629c5f216880d5fdb3df5",
+    "production_vault_candidate/common.mjs": "355bc1ca28ff535f76b6c4d366e2d1bcd721d3127ad7e5a3ef8c93fa60636250",
+    "production_vault_candidate/vault.mjs": "571bd0f01c679d63698721ac1c30d2327cf55e42aaba54880ccf9a94920599ed",
+    "production_vault_candidate/originals.mjs": "560394389ccfa4bfa680fbbacee7560353fa98f693487183f81bc2564ab02295",
+    "production_vault_candidate/authority.mjs": "82539bd9fbcdc63768c43fde6709ceaa3935dab7b0f68abd036f5aaa485b60d2"
+  },
+  "native_source_files": {
+    "_inspect/holeai/server/generate.ts": "ab985dc6a66c969c2d48e53c1045dcf5f8acb5cf6dafc240ea9d866f7cd5ac31",
+    "_inspect/holeai/server/store.ts": "e208a80b1a0a494ab7dfe7f292a19aef4cdad1d5ca69afc9d27a2b701a5f7332",
+    "_inspect/holeai/server/accounts.ts": "d5bb889e20a563c85665f20f5844fe1f1b84b2b815f07b7299bded6a1ac640ab",
+    "_inspect/holeai/server/scopes.ts": "7d0539a51081c97475bb78f839c2443c499043ccee5c819125ff759ea03bd633",
+    "_inspect/holeai/shared/generate-prompts.json": "8ed1579baf75fe88d7e1110a892f96bcab77138898e2e6dc5025824130f48b38",
+    "_inspect/holeai/server/tools.ts": "54a1cb10c5e5690f47b9581685fbc0e3002bad07f6ebfbdadd7e24d80da82a41",
+    "_inspect/holeai/server/app.ts": "f117b31130f12f95a1e400a96bcf899a477b50ba218195920f35575d892cb3e5",
+    "_inspect/holeai/server/index.ts": "63a6bfadddb6efaf76eed5de8137160b991390b6aeefb87202b26ded3db92082"
+  },
+  "authorizer_only_dependencies": {
+    "creator_native_authority_candidate/resolver.mjs": "41b6e526e7185664cdefd0330f3ccb58c992d90cd87b3910da974aee639b89f4",
+    "creator_native_authority_candidate/common.mjs": "ffd0c04f11699d090c82953a589c13489c572a22860377479bfdfdb778c315cc",
+    "creator_native_authority_candidate/self_saved.mjs": "5038d3cdaa0b48492d84a6a1203b9e47b38a91e9676dddf0e81a987cd18c61c4",
+    "creator_profile_candidate/policy.mjs": "a5e7982f6cf7037434f6e545d5fad0107b52e9d158ee0d886099641f08f202ce"
+  },
+  "runtime_deps": "Existing Node24 + Zod + TypeScript with AST API; no installs. Default fixture parser is installed Self TypeScript5.9.",
+  "desktop_parity_observed_at": "2026-10-17T04:49:05.965520+00:00",
+  "vps_parity_verified": false,
+  "tool_contract_sha256": "5b0b703d9317c7fd7390766abcbdec6fcdf8b1a1bb97bc3a5e19686203f203e7"
+}

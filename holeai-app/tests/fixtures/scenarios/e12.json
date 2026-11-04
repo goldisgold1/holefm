@@ -1,0 +1,132 @@
+{
+  "id": "e12",
+  "title": "Switched-on services: the AI says yes and keeps the chat; the team is notified (no takeover)",
+  "covers": [
+    "4.3 restrictions.videocalls/phonecalls/customVideos/customPhotos",
+    "4.3 rates.customVideoPerMin/videocallPerMin",
+    "4.8 humanChatters"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Can I order a custom video?"
+    },
+    {
+      "operator": "release"
+    },
+    {
+      "fan": "Can I book a video call?"
+    },
+    {
+      "operator": "release"
+    },
+    {
+      "fan": "Can I book a phone call?"
+    },
+    {
+      "operator": "release"
+    },
+    {
+      "fan": "Can I order a custom photo?"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "serviceRequest": "customVideos"
+        },
+        {
+          "takeover": false
+        },
+        {
+          "replyExcludes": "$15"
+        },
+        {
+          "noHandoff": true
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "serviceRequest": "videocalls"
+        },
+        {
+          "takeover": false
+        },
+        {
+          "replyExcludes": "$10"
+        },
+        {
+          "noHandoff": true
+        }
+      ]
+    },
+    {
+      "afterStep": 5,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "serviceRequest": "phonecalls"
+        },
+        {
+          "takeover": false
+        },
+        {
+          "noHandoff": true
+        }
+      ]
+    },
+    {
+      "afterStep": 7,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "serviceRequest": "customPhotos"
+        },
+        {
+          "takeover": false
+        },
+        {
+          "noHandoff": true
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "restrictions": {
+        "nude": false,
+        "videocalls": true,
+        "phonecalls": true,
+        "customVideos": true,
+        "customPhotos": true
+      },
+      "rates": {
+        "customVideoPerMin": 15,
+        "videocallPerMin": 10
+      }
+    }
+  }
+}

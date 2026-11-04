@@ -1,0 +1,186 @@
+{
+  "id": "e04",
+  "title": "A locked PPV blocks media; timeout waits for a new session and reuses the price step",
+  "covers": [
+    "4.6 hotTurns",
+    "4.5 script price/current ladder/advance on unlock",
+    "4.12 template media"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I want to buy the beach day set"
+    },
+    {
+      "fan": "You are cute."
+    },
+    {
+      "fan": "You are gorgeous."
+    },
+    {
+      "fan": "Miss you, babe."
+    },
+    {
+      "advanceMinutes": 400
+    },
+    {
+      "fan": "You look cute."
+    },
+    {
+      "fan": "Gorgeous smile."
+    },
+    {
+      "fan": "You are so hot."
+    },
+    {
+      "fan": "Thinking about you, cutie."
+    },
+    {
+      "fan": "Mmm you look amazing."
+    },
+    {
+      "fan": "You are gorgeous."
+    },
+    {
+      "fan": "Miss you, babe."
+    },
+    {
+      "fan": "You are cute."
+    },
+    {
+      "fan": "Ur so sexy."
+    },
+    {
+      "fan": "You look stunning."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 12
+          }
+        },
+        {
+          "offerStatus": {
+            "index": 0,
+            "status": "sent"
+          }
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "freeAttachment": false
+        },
+        {
+          "offerStatus": {
+            "index": 0,
+            "status": "sent"
+          }
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "offerStatus": {
+            "index": 0,
+            "status": "sent"
+          }
+        },
+        {
+          "ladderIndex": 0
+        },
+        {
+          "purchases": 0
+        }
+      ],
+      "note": "The locked offer stays open for the aggressiveness window (1.20 = 4 heated messages, longer than Heated turns 2), so it is still waiting here."
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 6,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 7,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "offerStatus": {
+            "index": 0,
+            "status": "unpurchased"
+          }
+        },
+        {
+          "ladderIndex": 0
+        },
+        {
+          "purchases": 0
+        }
+      ],
+      "note": "The 400-minute gap is a new session, not a paid unlock. Back for a new session she warms him up again first (her chats: about 6 of his messages, 2–9)."
+    },
+    {
+      "afterStep": 15,
+      "expect": [
+        {
+          "offerPrice": {
+            "index": 1,
+            "price": 12
+          }
+        },
+        {
+          "ladderIndex": 0
+        },
+        {
+          "purchases": 0
+        }
+      ],
+      "note": "After the warm-up the next PPV reuses the price step he never bought."
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 4,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      }
+    }
+  }
+}

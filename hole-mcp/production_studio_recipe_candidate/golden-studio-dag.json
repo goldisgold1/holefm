@@ -1,0 +1,115 @@
+{
+  "fixture_only": true,
+  "human_approval": false,
+  "plan": {
+    "effect_counters": {
+      "native_writes": 0,
+      "provider_model_reads": 0,
+      "provider_refreshes": 0,
+      "provider_submissions": 0,
+      "uploads": 0
+    },
+    "effective_settings": {
+      "cloneVideo": {
+        "keepSound": true,
+        "motionPrompt": "Recreate the selected source motion with the created character. Preserve the original camera rhythm, body motion, pose timing, framing, and social reel realism. {{notes}}",
+        "orientation": "video",
+        "stillBackbone": "gpt2",
+        "stillPrompt": "Swap the face, hair, body and skin tone of {{refs}} into {{source}}, and keep the setting, facial expression, pose and lighting of {{source}}.",
+        "videoModel": "standard"
+      },
+      "faceSwap": {
+        "backbone": "NB2.1",
+        "prompt": "Insert the woman from {{refs}} into the scene from {{source}}. Preserve her exact face, identity, hair, body and likeness from {{refs}}. Match the body pose, posture, limb placement, hand position, body angle, camera angle, framing, expression, crop, and composition of {{source}} as closely as possible. Copy the outfit exactly from {{source}} including garment type, cut, fit, length, fabric, and visible folds. Preserve the background from {{source}} exactly. The result should look like a real photo naturally captured in the original scene, with realistic anatomy and accurate body proportions. Don't keep the face of {{source}}. Keep effects and lighting of {{source}} identical. Keep expressions identical as {{source}}. Remove any text overlays. {{notes}}"
+      },
+      "promptLibrary": {
+        "backbone": "NBP",
+        "suffix": "The woman is the one in {{refs}}: keep her exact face, hair and body. {{notes}}"
+      },
+      "singleImage": {
+        "backbone": "NB2.1",
+        "prompt": "Create a new photorealistic image that keeps the face identity, hair and body proportions of the woman in {{refs}}, using {{source}} only as visual direction: a similar pose, outfit style, framing, background, lighting, camera angle and social-media aesthetic, not an exact copy. {{notes}}"
+      }
+    },
+    "jobs": [
+      {
+        "approval_requirement": {
+          "separate_exact_paid_confirmation": true,
+          "verified_ceiling_required": true
+        },
+        "character_ids": [],
+        "dependencies": [],
+        "input": {
+          "duration": 5,
+          "video": {
+            "native_asset_id": "source-video",
+            "sha256": "0cab1c9617404faf2b24e221e189ca5945813e14d3f766345b09ca13bbe28ffc"
+          }
+        },
+        "input_asset_ids": [
+          "source-video"
+        ],
+        "job_digest": "5876dd2f82fbdad6e4c2fea0c09f30bf810608bbebaa47635825932c5b761dfd",
+        "key": "studio_job_001",
+        "label": "Synthetic",
+        "model_id": "fixture/video",
+        "model_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "duration": {
+              "maximum": 10,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "video": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video",
+            "duration"
+          ],
+          "type": "object"
+        },
+        "native_kind": "playground",
+        "output_kind": "video",
+        "price": {
+          "base_price": "0.5",
+          "catalog_cached_at": 1700000000000,
+          "currency": null,
+          "model_digest": "c2e306fb8672db2c876d1af69a30783de882cc71689df5cea7154d37df6ea688",
+          "source": "native_cached_WsModel.basePrice",
+          "unit": null
+        },
+        "prompt": ""
+      }
+    ],
+    "legacy_hazards": [
+      "native_refresh_automatically_submits_saved_next_without_qa_or_exact_step_approval",
+      "native_retry_has_no_durable_paid_intent_or_uncertain_request_fence",
+      "native_basePrice_has_no_verified_currency_or_charge_basis"
+    ],
+    "native_parse_calls": 1,
+    "native_plan_id": "native-plan",
+    "native_revision": "a3f336875ddb875f169a660daf4f2fef5b4ae56f8e38b48841fec6f3cce328b4",
+    "owned_assets": [
+      {
+        "bytes": 5,
+        "kind": "video",
+        "mime": "video/mp4",
+        "native_asset_id": "source-video",
+        "sha256": "0cab1c9617404faf2b24e221e189ca5945813e14d3f766345b09ca13bbe28ffc"
+      }
+    ],
+    "plan_digest": "e6eebe7f93d1cf8a92d2c91362f6af4b9d5be6d85223d271d611166cd84322fd",
+    "request_digest": "599086d2b671092eae6c24ec40b5efad4545335ea114104fe052f57d0de2469f",
+    "saved_catalog": {
+      "cached_at": 1700000000000,
+      "digest": "099ae02eccc8916c0e2783134cda766d93c568f958c131c6ce4a7c651dc9bf9c",
+      "provider_observed_at": null
+    },
+    "schema": "native-studio-job-dag.v1",
+    "source_digest": "4bc812714513645f2d56b5056dfee904eac94196b30c435d6913b9f423e63899"
+  }
+}

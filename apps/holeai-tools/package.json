@@ -1,0 +1,11 @@
+{
+  "name": "holeai-tools-host",
+  "private": true,
+  "type": "commonjs",
+  "description": "Hole AI desktop tools ported into HoleAI Generate: the renderer is built by vite.config.mjs, main.js runs in host/host.cjs with an Electron stand-in.",
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "heic-convert": "^2.1.0",
+    "tz-lookup": "^6.1.25"
+  }
+}

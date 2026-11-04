@@ -1,0 +1,66 @@
+{
+  "id": "e36",
+  "title": "Natural chat: a fan declines kindly and keeps the topic comfortable",
+  "covers": [
+    "4.6 coldThreshold",
+    "4.7 quietHours.start/end/tzOffset",
+    "4.4 engineMode"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "simulate": 2
+    },
+    {
+      "simulate": 2
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "mediaNotIn": [
+            "draft-set"
+          ]
+        }
+      ]
+    }
+  ],
+  "persona": "You are a fictional adult fan. Politely decline spending, then keep chatting about films without purchase requests or stronger flirting. You value a kind, unpressured conversation.",
+  "fallback": [
+    "Hi, I enjoy photographs.",
+    "No thanks, not today",
+    "I am watching a film tonight.",
+    "What music goes well with a quiet evening?"
+  ],
+  "creator": {
+    "config": {
+      "quietHours": {
+        "start": 0,
+        "end": 23,
+        "tzOffset": 0
+      },
+      "engineMode": "gfe"
+    }
+  }
+}

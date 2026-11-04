@@ -1,0 +1,28 @@
+{
+  "schema": "native-studio-context-offline-verification.v1",
+  "utc": "2026-10-17T05:20:12.233509+00:00",
+  "platform": "Windows",
+  "success": true,
+  "node_actual_native_prototypes": {
+    "tests": 6,
+    "pass": 6,
+    "fail": 0,
+    "skipped": 0
+  },
+  "python": {
+    "run": 19,
+    "passed": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 3
+  },
+  "actual_original_signed_grant_native_sso_ro_child_and_frozen_planner": true,
+  "owned_task_plan_and_vault_facts": "explicit synthetic service fixtures; no actual business task/visual QA claim",
+  "linux_flock_parent_death_tests_run": false,
+  "real_provider_calls": 0,
+  "paid_calls": 0,
+  "real_credentials_read": false,
+  "native_data_grants_permissions_schema_config_changed": false,
+  "active": false,
+  "source_manifest_sha256": "baa8e1f4f197ed85ed630ef21f8b40e4175ab8dc1b49c66b54c4f66665766a8f"
+}

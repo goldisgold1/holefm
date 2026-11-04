@@ -1,0 +1,52 @@
+{
+  "schema": "personal-runtime-verification.v1",
+  "recorded_at_utc": "2026-10-17T03:41:29.068047+00:00",
+  "state": "local_disabled_candidate",
+  "tests_discovered": 17,
+  "tests_passed": 16,
+  "skipped_linux_only": 1,
+  "failed": 0,
+  "duration_seconds": 36.579,
+  "frozen_dependencies": {
+    "task_bridge_candidate": {
+      "manifest_sha256": "adac7a62edf5e0639a408e00e7063d30ba903a5d50f5dff9dbe0bde12ceb6331",
+      "files_unchanged": 20
+    },
+    "task_bridge_transport_candidate": {
+      "manifest_sha256": "b3f0897bed33f660299a7cd8f4c965284575380ada38b089ed39e53f6e6e9b30",
+      "files_unchanged": 26
+    }
+  },
+  "actual_current_main_and_http_components": true,
+  "actual_existing_worker_builders": true,
+  "original_grant_current_and_revocation_verified": true,
+  "native_self_readonly_registry_personal_add_plan": true,
+  "authorize_inherited_wrapper_preserved_in_fixture": true,
+  "baseline_oauth_challenge_preserved": true,
+  "new_scope_strings": [],
+  "only_new_tool_names": [
+    "marketing_task_link_context",
+    "marketing_task_add_to_self",
+    "self_linked_task_context",
+    "self_linked_task_plan"
+  ],
+  "linux_kernel_or_sandbox_verified": false,
+  "socket_calls": 0,
+  "listeners": 0,
+  "network_attempts": 0,
+  "live_deployments": 0,
+  "live_business_calls": 0,
+  "existing_config_or_unit_changes": 0,
+  "persistent_credentials_grants_or_acl_changes": 0,
+  "remaining_environment_checks": [
+    "Live current source/config/UID/socket parity",
+    "Linux inherited descriptor/kernel and service sandbox",
+    "Actual read-only registry WAL/SHM operation",
+    "Exact reviewed four-name existing profile and signed-scope consent",
+    "Registered harmless calls and explicitly authorized smoke mutation"
+  ],
+  "manifest_sha256": "786bbc8ae0a8d18c98bf25b2cbd53cadeef88cbef24b7bf0771e4e687b3a757d",
+  "source_frozen_at_utc": "2026-10-17T03:41:42.107958+00:00",
+  "prepared_runtime_pins_accepted_by_unchanged_guard": true,
+  "source_overlay_sha256": "733e38e6dc9881a5e8858105f2b279a52afce65960aebcd79d704d969b949e74"
+}

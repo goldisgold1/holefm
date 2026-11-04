@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/research/v1/comment-sample.schema.json",
+  "title": "research.v1 comment sample row",
+  "type": "object",
+  "required": [
+    "comment_evidence_id",
+    "content_id",
+    "comment_text",
+    "comment_intent",
+    "captured_at"
+  ],
+  "properties": {
+    "comment_evidence_id": {"type": "string"},
+    "content_id": {"type": "string"},
+    "comment_text": {"type": "string"},
+    "comment_intent": {
+      "enum": ["admiration", "fantasy", "humor", "question", "identification", "criticism", "other", "unclear"]
+    },
+    "anonymous_commenter_id": {"type": "string"},
+    "public_language_clues": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "explicit_self_stated_location": {"type": ["string", "null"]},
+    "explicit_visible_interests": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "adult_status": {"enum": ["explicit_adult", "unknown"]},
+    "captured_at": {"type": "string"}
+  },
+  "additionalProperties": false
+}

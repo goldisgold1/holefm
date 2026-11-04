@@ -1,0 +1,70 @@
+{
+  "id": "e08",
+  "title": "A wish to buy is a hot signal: the first PPV comes from the rapport turns, never before them (owner 2026-10-11)",
+  "covers": [
+    "4.6 firstPpvFloor",
+    "4.4 aggroMult"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I want to buy"
+    },
+    {
+      "fan": "How much is a set?"
+    },
+    {
+      "fan": "Do you have anything?"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ],
+      "note": "Before the rapport turns: never."
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 12
+          }
+        }
+      ],
+      "note": "Hot (he wants to buy): from the rapport turns, before the floor."
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ],
+      "note": "One PPV waits for him: nothing new."
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 4,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      },
+      "aggroMult": 1.4
+    }
+  }
+}

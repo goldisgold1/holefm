@@ -1,0 +1,41 @@
+{
+  "id": "e13",
+  "title": "An unclear custom request: the AI asks what they have in mind; the team is notified",
+  "covers": [
+    "4.3 restrictions.videocalls/phonecalls/customVideos/customPhotos",
+    "4.8 humanChatters"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I have a custom request"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "serviceRequest": "unknown"
+        },
+        {
+          "noHandoff": true
+        },
+        {
+          "takeover": false
+        }
+      ]
+    }
+  ]
+}

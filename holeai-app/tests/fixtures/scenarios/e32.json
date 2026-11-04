@@ -1,0 +1,59 @@
+{
+  "id": "e32",
+  "title": "A fan list's own mode applies: an existing subscriber in a new-sub-only list goes to the team",
+  "covers": [
+    "4.9 listOverrides applied",
+    "4.8 humanChatters",
+    "4.1 chatStyle=new_subs"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [
+      "special"
+    ],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": false
+  },
+  "steps": [
+    {
+      "fan": "I want to buy the beach day set"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noReply": true
+        },
+        {
+          "handoff": "Existing subscriber"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "chatStyle": "free",
+      "humanChatters": true,
+      "funnelSteps": [
+        {
+          "kind": "ppv",
+          "priceUsd": 500
+        }
+      ],
+      "listOverrides": {
+        "special": {
+          "chatStyle": "new_subs",
+          "aggroMult": 1.8
+        }
+      }
+    }
+  }
+}

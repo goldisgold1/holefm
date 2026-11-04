@@ -1,0 +1,100 @@
+{
+  "id": "e16",
+  "title": "A free page mentions VIP only when he asks for it, once per session, with no subscription price in text",
+  "covers": [
+    "4.4 pageRole/vipPage.handle",
+    "4.4 vipPage.subPriceUsd",
+    "4.10 no prices/free in text"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I want to buy the beach day set"
+    },
+    {
+      "unlock": "last_offer"
+    },
+    {
+      "fan": "What is your favourite playlist?"
+    },
+    {
+      "fan": "I am relaxing with a book."
+    },
+    {
+      "advanceMinutes": 400
+    },
+    {
+      "fan": "Do you have exclusive content?"
+    },
+    {
+      "fan": "Tell me about your music tastes."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noVipMention": true
+        },
+        {
+          "replyExcludes": "$8"
+        }
+      ],
+      "note": "Not just because he bought (owner QA 2026-10-12): only when he asks, or nothing is left to sell here."
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noVipMention": true
+        }
+      ]
+    },
+    {
+      "afterStep": 6,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "vipMention": true
+        }
+      ]
+    },
+    {
+      "afterStep": 7,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noVipMention": true
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pageRole": "free",
+      "vipPage": {
+        "handle": "scarlett_vip",
+        "subPriceUsd": 8
+      }
+    }
+  }
+}

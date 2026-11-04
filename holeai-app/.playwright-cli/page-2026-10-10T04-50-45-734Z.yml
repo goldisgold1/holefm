@@ -1,0 +1,494 @@
+- generic [ref=f1e3]:
+  - banner [ref=f1e4]:
+    - generic [ref=f1e5]:
+      - generic [ref=f1e6]: H
+      - strong [ref=f1e7]: HoleAI
+      - generic [ref=f1e8]: LOCAL WORKSPACE
+    - navigation [ref=f1e9]:
+      - button "Workspace" [ref=f1e10] [cursor=pointer]
+      - button "Playground" [ref=f1e14] [cursor=pointer]
+      - button "Connection" [ref=f1e17] [cursor=pointer]
+      - button "Activity" [ref=f1e24] [cursor=pointer]
+      - button "HTML library" [ref=f1e27] [cursor=pointer]
+    - generic [ref=f1e30]:
+      - button "Stop engine" [ref=f1e31] [cursor=pointer]
+      - button "Sign out" [ref=f1e34] [cursor=pointer]
+  - generic [ref=f1e38]:
+    - text: Saved AI settings and scripts are connected to the local engine.
+    - generic [ref=f1e40]: "Model: Euryale v2.3 70B · Stacked pending · $0.0000 used"
+  - iframe [active] [ref=f1e42]:
+    - generic [ref=f2e3]:
+      - complementary [ref=f2e4]:
+        - generic [ref=f2e5]:
+          - img "HoleAI" [ref=f2e6]
+          - generic [ref=f2e7]: HoleAI
+        - generic [ref=f2e8]: Platform
+        - button "OnlyFans OnlyFans Mode" [ref=f2e9] [cursor=pointer]:
+          - img "OnlyFans"
+          - generic [ref=f2e10]: OnlyFans Mode
+        - generic [ref=f2e13]: Creator
+        - button "Luna Rose LIVE" [ref=f2e14] [cursor=pointer]:
+          - generic [ref=f2e17]: Luna Rose
+          - generic [ref=f2e18]: LIVE
+        - button "Agency" [ref=f2e21] [cursor=pointer]
+        - navigation [ref=f2e25]:
+          - button "Dashboard" [ref=f2e26] [cursor=pointer]
+          - button "Creator Analytics" [ref=f2e30] [cursor=pointer]
+          - button "Creator Management" [ref=f2e34] [cursor=pointer]
+          - button "Employee Management" [ref=f2e38] [cursor=pointer]
+          - button "Agency Settings" [ref=f2e42] [cursor=pointer]
+          - button "Card Lab" [ref=f2e46] [cursor=pointer]
+        - button "Creator Settings" [ref=f2e50] [cursor=pointer]
+        - navigation [ref=f2e54]:
+          - button "OnlyFans Management" [ref=f2e55] [cursor=pointer]
+          - generic [ref=f2e61]:
+            - button "Messages" [ref=f2e62] [cursor=pointer]
+            - button "Home" [ref=f2e66] [cursor=pointer]
+            - button "New Post" [ref=f2e70] [cursor=pointer]
+            - button "Notifications" [ref=f2e74] [cursor=pointer]
+            - button "Vault" [ref=f2e78] [cursor=pointer]
+            - button "Queue" [ref=f2e82] [cursor=pointer]
+            - button "Collections" [ref=f2e86] [cursor=pointer]
+            - button "Statements" [ref=f2e90] [cursor=pointer]
+            - button "Statistics" [ref=f2e94] [cursor=pointer]
+            - button "Bank" [ref=f2e98] [cursor=pointer]
+            - button "My Profile" [ref=f2e102] [cursor=pointer]
+            - button "OF Settings" [ref=f2e106] [cursor=pointer]
+            - button "Release Forms" [ref=f2e110] [cursor=pointer]
+          - button "Creator AI Settings" [ref=f2e114] [cursor=pointer]
+          - button "Script Center" [ref=f2e118] [cursor=pointer]
+          - button "Fan Center" [ref=f2e122] [cursor=pointer]
+          - button "Custom Requests" [ref=f2e126] [cursor=pointer]
+          - button "Mass Messages" [ref=f2e130] [cursor=pointer]
+      - generic [ref=f2e134]:
+        - banner [ref=f2e135]:
+          - button "Toggle sidebar" [ref=f2e136] [cursor=pointer]
+          - generic [ref=f2e139]: Creator AI Settings
+          - generic "The AI is live for this creator. Working here does not turn it off — that is controlled only in her settings." [ref=f2e140]: AI live
+          - button "Switch to light mode" [ref=f2e303] [cursor=pointer]
+          - button "SFW" [ref=f2e145] [cursor=pointer]
+          - button "Reload" [ref=f2e146] [cursor=pointer]
+          - button "Log out" [ref=f2e147] [cursor=pointer]
+        - generic [ref=f2e148]:
+          - generic [ref=f2e1019]:
+            - complementary "Creator and sections" [ref=f2e1020]:
+              - generic [ref=f2e1021]:
+                - generic [ref=f2e1022]:
+                  - generic [ref=f2e1023]: Creators
+                  - generic [ref=f2e1024]: "15"
+                - textbox "Search creators" [ref=f2e1026]
+                - list "Creators" [ref=f2e1027]:
+                  - listitem [ref=f2e1028]:
+                    - button "Luna Rose 2 pages" [ref=f2e1029] [cursor=pointer]:
+                      - generic [ref=f2e1031]: Luna Rose
+                      - generic [ref=f2e1032]: 2 pages
+                    - generic [ref=f2e1034]:
+                      - button "@lunarose Free AI live" [ref=f2e1035] [cursor=pointer]:
+                        - generic [ref=f2e1036]: "@lunarose"
+                        - generic [ref=f2e1037]: Free
+                        - img "AI live" [ref=f2e1038]
+                      - button "@miavale Paid AI paused" [ref=f2e1039] [cursor=pointer]:
+                        - generic [ref=f2e1040]: "@miavale"
+                        - generic [ref=f2e1041]: Paid
+                        - img "AI paused" [ref=f2e1042]
+                  - listitem [ref=f2e1043]:
+                    - button "Ivy Blake AI paused" [ref=f2e1044] [cursor=pointer]:
+                      - generic [ref=f2e1046]: Ivy Blake
+                      - img "AI paused" [ref=f2e1047]
+                    - button "@ivyblake AI paused" [ref=f2e1048] [cursor=pointer]:
+                      - generic [ref=f2e1049]: "@ivyblake"
+                      - img "AI paused" [ref=f2e1050]
+                  - listitem [ref=f2e1051]:
+                    - button "Nova Kim AI paused" [ref=f2e1052] [cursor=pointer]:
+                      - generic [ref=f2e1054]: Nova Kim
+                      - img "AI paused" [ref=f2e1055]
+                    - button "@novakim AI paused" [ref=f2e1056] [cursor=pointer]:
+                      - generic [ref=f2e1057]: "@novakim"
+                      - img "AI paused" [ref=f2e1058]
+                  - listitem [ref=f2e1059]:
+                    - button "Sky Harper AI paused" [ref=f2e1060] [cursor=pointer]:
+                      - generic [ref=f2e1062]: Sky Harper
+                      - img "AI paused" [ref=f2e1063]
+                    - button "@skyharper AI paused" [ref=f2e1064] [cursor=pointer]:
+                      - generic [ref=f2e1065]: "@skyharper"
+                      - img "AI paused" [ref=f2e1066]
+                  - listitem [ref=f2e1067]:
+                    - button "Bella Cruz 2 pages AI live" [ref=f2e1068] [cursor=pointer]:
+                      - generic [ref=f2e1070]: Bella Cruz
+                      - generic [ref=f2e1071]: 2 pages
+                      - img "AI live" [ref=f2e1072]
+                    - generic:
+                      - generic:
+                        - button "@bellacruz Free AI live" [ref=f2e1073] [cursor=pointer]:
+                          - generic [ref=f2e1074]: "@bellacruz"
+                          - generic [ref=f2e1075]: Free
+                          - img "AI live" [ref=f2e1076]
+                        - button "@bellacruzvip Paid AI live" [ref=f2e1077] [cursor=pointer]:
+                          - generic [ref=f2e1078]: "@bellacruzvip"
+                          - generic [ref=f2e1079]: Paid
+                          - img "AI live" [ref=f2e1080]
+                  - listitem [ref=f2e1081]:
+                    - button "Chloe Rivers AI live" [ref=f2e1082] [cursor=pointer]:
+                      - generic [ref=f2e1084]: Chloe Rivers
+                      - img "AI live" [ref=f2e1085]
+                    - button "@chloerivers AI live" [ref=f2e1086] [cursor=pointer]:
+                      - generic [ref=f2e1087]: "@chloerivers"
+                      - img "AI live" [ref=f2e1088]
+                  - listitem [ref=f2e1089]:
+                    - button "Daisy Moreau AI paused" [ref=f2e1090] [cursor=pointer]:
+                      - generic [ref=f2e1092]: Daisy Moreau
+                      - img "AI paused" [ref=f2e1093]
+                    - button "@daisymoreau AI paused" [ref=f2e1094] [cursor=pointer]:
+                      - generic [ref=f2e1095]: "@daisymoreau"
+                      - img "AI paused" [ref=f2e1096]
+                  - listitem [ref=f2e1097]:
+                    - button "Eva Sinclair 2 pages AI live" [ref=f2e1098] [cursor=pointer]:
+                      - generic [ref=f2e1100]: Eva Sinclair
+                      - generic [ref=f2e1101]: 2 pages
+                      - img "AI live" [ref=f2e1102]
+                    - generic:
+                      - generic:
+                        - button "@evasinclair Free AI live" [ref=f2e1103] [cursor=pointer]:
+                          - generic [ref=f2e1104]: "@evasinclair"
+                          - generic [ref=f2e1105]: Free
+                          - img "AI live" [ref=f2e1106]
+                        - button "@evasinclairvip Paid AI paused" [ref=f2e1107] [cursor=pointer]:
+                          - generic [ref=f2e1108]: "@evasinclairvip"
+                          - generic [ref=f2e1109]: Paid
+                          - img "AI paused" [ref=f2e1110]
+                  - listitem [ref=f2e1111]:
+                    - button "Gia Romano AI paused" [ref=f2e1112] [cursor=pointer]:
+                      - generic [ref=f2e1114]: Gia Romano
+                      - img "AI paused" [ref=f2e1115]
+                    - button "@giaromano AI paused" [ref=f2e1116] [cursor=pointer]:
+                      - generic [ref=f2e1117]: "@giaromano"
+                      - img "AI paused" [ref=f2e1118]
+                  - listitem [ref=f2e1119]:
+                    - button "Hailey Brooks AI live" [ref=f2e1120] [cursor=pointer]:
+                      - generic [ref=f2e1122]: Hailey Brooks
+                      - img "AI live" [ref=f2e1123]
+                    - button "@haileybrooks AI live" [ref=f2e1124] [cursor=pointer]:
+                      - generic [ref=f2e1125]: "@haileybrooks"
+                      - img "AI live" [ref=f2e1126]
+                  - listitem [ref=f2e1127]:
+                    - button "Isla Hart AI paused" [ref=f2e1128] [cursor=pointer]:
+                      - generic [ref=f2e1130]: Isla Hart
+                      - img "AI paused" [ref=f2e1131]
+                    - button "@islahart AI paused" [ref=f2e1132] [cursor=pointer]:
+                      - generic [ref=f2e1133]: "@islahart"
+                      - img "AI paused" [ref=f2e1134]
+                  - listitem [ref=f2e1135]:
+                    - button "Jess Carter AI paused" [ref=f2e1136] [cursor=pointer]:
+                      - generic [ref=f2e1138]: Jess Carter
+                      - img "AI paused" [ref=f2e1139]
+                    - button "@jesscarter AI paused" [ref=f2e1140] [cursor=pointer]:
+                      - generic [ref=f2e1141]: "@jesscarter"
+                      - img "AI paused" [ref=f2e1142]
+                  - listitem [ref=f2e1143]:
+                    - button "Kira Tanaka AI live" [ref=f2e1144] [cursor=pointer]:
+                      - generic [ref=f2e1146]: Kira Tanaka
+                      - img "AI live" [ref=f2e1147]
+                    - button "@kiratanaka AI live" [ref=f2e1148] [cursor=pointer]:
+                      - generic [ref=f2e1149]: "@kiratanaka"
+                      - img "AI live" [ref=f2e1150]
+                  - listitem [ref=f2e1151]:
+                    - button "Lola Vega AI paused" [ref=f2e1152] [cursor=pointer]:
+                      - generic [ref=f2e1154]: Lola Vega
+                      - img "AI paused" [ref=f2e1155]
+                    - button "@lolavega AI paused" [ref=f2e1156] [cursor=pointer]:
+                      - generic [ref=f2e1157]: "@lolavega"
+                      - img "AI paused" [ref=f2e1158]
+                  - listitem [ref=f2e1159]:
+                    - button "Naomi Reed AI paused" [ref=f2e1160] [cursor=pointer]:
+                      - generic [ref=f2e1162]: Naomi Reed
+                      - img "AI paused" [ref=f2e1163]
+                    - button "@naomireed AI paused" [ref=f2e1164] [cursor=pointer]:
+                      - generic [ref=f2e1165]: "@naomireed"
+                      - img "AI paused" [ref=f2e1166]
+              - generic [ref=f2e1167]:
+                - generic [ref=f2e1168]: Sections
+                - tablist "AI settings sections" [ref=f2e1169]:
+                  - tab "AI mode" [ref=f2e1170] [cursor=pointer]
+                  - tab "Persona" [ref=f2e1174] [cursor=pointer]
+                  - tab "Content & limits" [ref=f2e1178] [cursor=pointer]
+                  - tab "Selling" [ref=f2e1182] [cursor=pointer]
+                  - tab "PPV ladder" [ref=f2e1186] [cursor=pointer]
+                  - tab "Funnel pacing" [active] [selected] [ref=f2e1190] [cursor=pointer]
+                  - tab "Chat behavior" [ref=f2e1194] [cursor=pointer]
+                  - tab "Automation" [ref=f2e1198] [cursor=pointer]
+                  - tab "Fan lists" [ref=f2e1202] [cursor=pointer]
+                  - tab "Safety" [ref=f2e1206] [cursor=pointer]
+              - region "AI status" [ref=f2e1210]:
+                - generic "Luna Rose @lunarose" [ref=f2e1211]:
+                  - generic [ref=f2e1212]: "@lunarose"
+                  - generic [ref=f2e1213]: Free page on OnlyFans
+                - generic [ref=f2e1214]:
+                  - generic [ref=f2e1215]: Live
+                  - button "Pause AI" [ref=f2e1217] [cursor=pointer]
+                - paragraph [ref=f2e1220]: Chatting and selling right now.
+            - generic [ref=f2e1221]:
+              - banner [ref=f2e1222]:
+                - generic [ref=f2e1223]:
+                  - heading "AI settings" [level=1] [ref=f2e1224]
+                  - paragraph [ref=f2e1225]: How the AI chats and sells for Luna Rose. Edits apply when you save.
+                - group "Key settings" [ref=f2e1226]:
+                  - button "AI mode Default" [ref=f2e1227] [cursor=pointer]:
+                    - generic [ref=f2e1228]: AI mode
+                    - generic [ref=f2e1231]: Default
+                  - button "Aggressiveness 1.40× · Balanced" [ref=f2e1232] [cursor=pointer]:
+                    - generic [ref=f2e1233]: Aggressiveness
+                    - generic [ref=f2e1236]: 1.40× · Balanced
+                  - button "Reply speed Natural" [ref=f2e1237] [cursor=pointer]:
+                    - generic [ref=f2e1238]: Reply speed
+                    - generic [ref=f2e1241]: Natural
+                  - button "Quiet hours 11 PM to 7 AM" [ref=f2e1242] [cursor=pointer]:
+                    - generic [ref=f2e1243]: Quiet hours
+                    - generic [ref=f2e1246]: 11 PM to 7 AM
+                  - button "PPV ladder 5 steps $12 to $60" [ref=f2e1247] [cursor=pointer]:
+                    - generic [ref=f2e1248]:
+                      - text: PPV ladder
+                      - generic [ref=f2e1251]: 5 steps
+                    - generic [ref=f2e1252]: $12 to $60
+              - tabpanel "Funnel pacing" [ref=f2e1516]:
+                - banner [ref=f2e1517]:
+                  - generic [ref=f2e1518]:
+                    - generic [ref=f2e1519]: 6 of 10
+                    - heading "Funnel pacing" [level=2] [ref=f2e1524]
+                    - paragraph [ref=f2e1525]: The rhythm of each chat. Empty values use the engine's tuned default.
+                    - paragraph [ref=f2e1526]:
+                      - generic [ref=f2e1529]: Luna warms a fan up for 8 messages before her first PPV, then moves up a price after 3 turns of heat.
+                    - generic [ref=f2e1530]:
+                      - generic [ref=f2e1531]:
+                        - generic [ref=f2e1532]: "8"
+                        - text: messages to first PPV
+                      - generic [ref=f2e1533]:
+                        - generic [ref=f2e1534]: "3"
+                        - text: turns to raise the price
+                      - generic [ref=f2e1535]:
+                        - generic [ref=f2e1536]: 1 of 4
+                        - text: custom
+                - generic [ref=f2e1537]:
+                  - region [ref=f2e1538]:
+                    - generic [ref=f2e1539]:
+                      - generic [ref=f2e1540]:
+                        - heading "One chat, turn by turn" [level=3] [ref=f2e1541]
+                        - paragraph [ref=f2e1542]: "The fastest path: a fan who stays warm the whole way. Drag a flag, or use the cards below."
+                      - list "Legend" [ref=f2e1543]:
+                        - listitem [ref=f2e1544]: Rapport
+                        - listitem [ref=f2e1545]: Tease
+                        - listitem [ref=f2e1546]: PPV offer
+                        - listitem [ref=f2e1547]: Heated
+                        - listitem [ref=f2e1548]: Quiet
+                    - generic [ref=f2e1549]:
+                      - generic [ref=f2e1550]:
+                        - slider "Turns before teasing" [ref=f2e1552]:
+                          - text: Tease
+                          - generic [ref=f2e1554]: "4"
+                        - slider "Messages before first PPV" [ref=f2e1556]:
+                          - text: First PPV
+                          - generic [ref=f2e1558]: "8"
+                        - slider "Turns to raise the price" [ref=f2e1560]:
+                          - text: Price up
+                          - generic [ref=f2e1562]: "3"
+                      - 'img "A chat: 4 rapport turns, first PPV after message 8, a new price every 4 turns while he stays heated." [ref=f2e1563]':
+                        - generic "Turn 1" [ref=f2e1564]
+                        - generic "Turn 2" [ref=f2e1565]
+                        - generic "Turn 3" [ref=f2e1566]
+                        - generic "Turn 4" [ref=f2e1567]
+                        - generic "Turn 5" [ref=f2e1568]
+                        - generic "Turn 6" [ref=f2e1569]
+                        - generic "Turn 7" [ref=f2e1570]
+                        - generic "Turn 8" [ref=f2e1571]
+                        - 'generic "Turn 9: offer 1" [ref=f2e1572]': $12
+                        - generic "Turn 10" [ref=f2e1574]
+                        - generic "Turn 11" [ref=f2e1575]
+                        - generic "Turn 12" [ref=f2e1576]
+                        - 'generic "Turn 13: offer 2" [ref=f2e1577]': $18
+                        - generic "Turn 14" [ref=f2e1579]
+                        - generic "Turn 15" [ref=f2e1580]
+                        - generic "Turn 16" [ref=f2e1581]
+                        - 'generic "Turn 17: offer 3" [ref=f2e1582]': $30
+                        - generic "Turn 18" [ref=f2e1584]
+                        - generic "Turn 19" [ref=f2e1585]
+                      - generic [ref=f2e1586]:
+                        - generic [ref=f2e1588]: If the fan goes quiet after the offer
+                        - slider "Cold turns before backing off" [ref=f2e1597]:
+                          - text: Backs off
+                          - generic [ref=f2e1599]: "5"
+                      - generic [aria-hidden] [ref=f2e1600]:
+                        - generic [ref=f2e1601]: "1"
+                        - generic [ref=f2e1605]: "5"
+                        - generic [ref=f2e1610]: "10"
+                        - generic [ref=f2e1615]: "15"
+                      - generic [aria-hidden] [ref=f2e1620]:
+                        - generic [ref=f2e1621]: Rapport
+                        - generic [ref=f2e1622]: Tease
+                        - generic [ref=f2e1623]: Selling, next price after 3 heated turns
+                    - generic [ref=f2e1624]:
+                      - generic [ref=f2e1625]: Your value
+                      - generic [ref=f2e1627]: Engine default
+                      - generic [ref=f2e1629]: A sketch from your four numbers, one block per turn. Real chats move at the fan’s pace.
+                  - generic [ref=f2e1630]:
+                    - group [ref=f2e1631]:
+                      - generic [ref=f2e1632]:
+                        - heading "Turns before teasing" [level=4] [ref=f2e1634]
+                        - generic [ref=f2e1635]: Engine default
+                      - paragraph [ref=f2e1636]: Rapport turns before the tease step.
+                      - generic [ref=f2e1637]:
+                        - generic [ref=f2e1638]:
+                          - 'button "Fewer: Turns before teasing" [ref=f2e1639] [cursor=pointer]'
+                          - spinbutton "Turns before teasing" [ref=f2e1642]
+                          - 'button "More: Turns before teasing" [ref=f2e1643] [cursor=pointer]'
+                        - generic [ref=f2e1646]: turns
+                      - generic [ref=f2e1651]:
+                        - generic [ref=f2e1652]: "1"
+                        - generic [ref=f2e1653]: "12"
+                      - generic [ref=f2e1654]:
+                        - generic [ref=f2e1655]: Empty, so the engine’s 4 applies
+                        - generic [ref=f2e1656]: Range 1 to 12
+                    - group [ref=f2e1657]:
+                      - generic [ref=f2e1658]:
+                        - heading "Messages before first PPV" [level=4] [ref=f2e1660]
+                        - generic [ref=f2e1661]: Custom
+                      - paragraph [ref=f2e1662]: How long she warms a fan up before the first offer.
+                      - generic [ref=f2e1663]:
+                        - generic [ref=f2e1664]:
+                          - 'button "Fewer: Messages before first PPV" [ref=f2e1665] [cursor=pointer]'
+                          - spinbutton "Messages before first PPV" [ref=f2e1668]: "8"
+                          - 'button "More: Messages before first PPV" [ref=f2e1669] [cursor=pointer]'
+                        - generic [ref=f2e1672]: messages
+                        - generic [ref=f2e1673]: 2 more than default
+                      - generic [ref=f2e1679]:
+                        - generic [ref=f2e1680]: "2"
+                        - generic [ref=f2e1681]: "20"
+                      - generic [ref=f2e1682]:
+                        - button "Use engine default (6)" [ref=f2e1683] [cursor=pointer]
+                        - generic [ref=f2e1686]: Range 2 to 20
+                    - group [ref=f2e1687]:
+                      - generic [ref=f2e1688]:
+                        - heading "Turns to raise the price" [level=4] [ref=f2e1690]
+                        - generic [ref=f2e1691]: Engine default
+                      - paragraph [ref=f2e1692]: Heated turns before the AI moves to the next step.
+                      - generic [ref=f2e1693]:
+                        - generic [ref=f2e1694]:
+                          - 'button "Fewer: Turns to raise the price" [ref=f2e1695] [cursor=pointer]'
+                          - spinbutton "Turns to raise the price" [ref=f2e1698]
+                          - 'button "More: Turns to raise the price" [ref=f2e1699] [cursor=pointer]'
+                        - generic [ref=f2e1702]: turns
+                      - generic [ref=f2e1707]:
+                        - generic [ref=f2e1708]: "1"
+                        - generic [ref=f2e1709]: "10"
+                      - generic [ref=f2e1710]:
+                        - generic [ref=f2e1711]: Empty, so the engine’s 3 applies
+                        - generic [ref=f2e1712]: Range 1 to 10
+                    - group [ref=f2e1713]:
+                      - generic [ref=f2e1714]:
+                        - heading "Cold turns before backing off" [level=4] [ref=f2e1716]
+                        - generic [ref=f2e1717]: Engine default
+                      - paragraph [ref=f2e1718]: Quiet turns before she eases up.
+                      - generic [ref=f2e1719]:
+                        - generic [ref=f2e1720]:
+                          - 'button "Fewer: Cold turns before backing off" [ref=f2e1721] [cursor=pointer]'
+                          - spinbutton "Cold turns before backing off" [ref=f2e1724]
+                          - 'button "More: Cold turns before backing off" [ref=f2e1725] [cursor=pointer]'
+                        - generic [ref=f2e1728]: turns
+                      - generic [ref=f2e1733]:
+                        - generic [ref=f2e1734]: "2"
+                        - generic [ref=f2e1735]: "15"
+                      - generic [ref=f2e1736]:
+                        - generic [ref=f2e1737]: Empty, so the engine’s 5 applies
+                        - generic [ref=f2e1738]: Range 2 to 15
+                  - generic [ref=f2e1739]:
+                    - region [ref=f2e1740]:
+                      - generic [ref=f2e1742]:
+                        - heading "Pick a tempo" [level=3] [ref=f2e1743]
+                        - paragraph [ref=f2e1744]: Sets all four at once, inside the engine’s ranges. Nothing is saved until you save.
+                      - radiogroup "Pacing presets" [ref=f2e1745]:
+                        - radio "Slow burn Tease after 7, first PPV after 10, price up after 5, backs off after 3 Slow burn rhythm Long warm-up, a late first offer, patient price steps. Eases up quickly when a fan goes quiet." [ref=f2e1746] [cursor=pointer]:
+                          - generic [ref=f2e1747]:
+                            - generic [ref=f2e1748]: Slow burn
+                            - generic "Tease after 7, first PPV after 10, price up after 5, backs off after 3" [ref=f2e1749]:
+                              - generic [ref=f2e1750]: "7"
+                              - generic [ref=f2e1751]: "10"
+                              - generic [ref=f2e1752]: "5"
+                              - generic [ref=f2e1753]: "3"
+                          - img "Slow burn rhythm" [ref=f2e1754]
+                          - generic [ref=f2e1777]: Long warm-up, a late first offer, patient price steps. Eases up quickly when a fan goes quiet.
+                        - radio "Engine default Tease after 4, first PPV after 6, price up after 3, backs off after 5 Engine default rhythm The engine's tuned numbers. Clears all four custom values." [ref=f2e1778] [cursor=pointer]:
+                          - generic [ref=f2e1779]:
+                            - generic [ref=f2e1780]: Engine default
+                            - generic "Tease after 4, first PPV after 6, price up after 3, backs off after 5" [ref=f2e1781]:
+                              - generic [ref=f2e1782]: "4"
+                              - generic [ref=f2e1783]: "6"
+                              - generic [ref=f2e1784]: "3"
+                              - generic [ref=f2e1785]: "5"
+                          - img "Engine default rhythm" [ref=f2e1786]
+                          - generic [ref=f2e1809]: The engine's tuned numbers. Clears all four custom values.
+                        - radio "Fast close Tease after 2, first PPV after 3, price up after 2, backs off after 7 Fast close rhythm Short warm-up, an early first offer, quick price steps. Keeps going through more quiet turns." [ref=f2e1810] [cursor=pointer]:
+                          - generic [ref=f2e1811]:
+                            - generic [ref=f2e1812]: Fast close
+                            - generic "Tease after 2, first PPV after 3, price up after 2, backs off after 7" [ref=f2e1813]:
+                              - generic [ref=f2e1814]: "2"
+                              - generic [ref=f2e1815]: "3"
+                              - generic [ref=f2e1816]: "2"
+                              - generic [ref=f2e1817]: "7"
+                          - img "Fast close rhythm" [ref=f2e1818]
+                          - generic [ref=f2e1841]: Short warm-up, an early first offer, quick price steps. Keeps going through more quiet turns.
+                      - generic [ref=f2e1843]:
+                        - generic [ref=f2e1847]: Copy from another creator
+                        - combobox "Creator to copy pacing from" [ref=f2e1849] [cursor=pointer]:
+                          - option "Choose a page" [selected]
+                          - option "Luna Rose (@miavale)"
+                          - option "Ivy Blake (@ivyblake)"
+                          - option "Nova Kim (@novakim)"
+                          - option "Sky Harper (@skyharper)"
+                          - option "Bella Cruz (@bellacruz)"
+                          - option "Bella Cruz (@bellacruzvip)"
+                          - option "Chloe Rivers (@chloerivers)"
+                          - option "Daisy Moreau (@daisymoreau)"
+                          - option "Eva Sinclair (@evasinclair)"
+                          - option "Eva Sinclair (@evasinclairvip)"
+                          - option "Gia Romano (@giaromano)"
+                          - option "Hailey Brooks (@haileybrooks)"
+                          - option "Isla Hart (@islahart)"
+                          - option "Jess Carter (@jesscarter)"
+                          - option "Kira Tanaka (@kiratanaka)"
+                          - option "Lola Vega (@lolavega)"
+                          - option "Naomi Reed (@naomireed)"
+                    - region [ref=f2e1850]:
+                      - heading "What a fan gets" [level=3] [ref=f2e1851]
+                      - list [ref=f2e1852]:
+                        - listitem [ref=f2e1853]:
+                          - paragraph [ref=f2e1857]:
+                            - generic [ref=f2e1858]: First PPV after message 8 at the earliest.
+                            - text: 2 messages later than the engine default.
+                        - listitem [ref=f2e1859]:
+                          - paragraph [ref=f2e1863]:
+                            - generic [ref=f2e1864]: If the fan stays heated, her offers climb $12, $18, $30 and up.
+                            - text: Her top step ($60) can come at message 25 at the earliest.
+                            - button "PPV ladder" [ref=f2e1865] [cursor=pointer]
+                        - listitem [ref=f2e1866]:
+                          - paragraph [ref=f2e1870]:
+                            - generic [ref=f2e1871]: She eases up after 5 turns of silence.
+                        - listitem [ref=f2e1872]:
+                          - paragraph [ref=f2e1876]:
+                            - text: Pacing sets when she sells. How hard she sells is aggressiveness, now 1.40× Balanced.
+                            - button "Selling" [ref=f2e1877] [cursor=pointer]
+                - navigation "Previous and next section" [ref=f2e1878]:
+                  - button "Previous PPV ladder" [ref=f2e1879] [cursor=pointer]:
+                    - generic [ref=f2e1882]:
+                      - generic [ref=f2e1883]: Previous
+                      - generic [ref=f2e1884]: PPV ladder
+                  - button "Next Chat behavior" [ref=f2e1885] [cursor=pointer]:
+                    - generic [ref=f2e1886]:
+                      - generic [ref=f2e1887]: Next
+                      - generic [ref=f2e1888]: Chat behavior
+          - generic "Compare layouts" [ref=f2e1010]:
+            - generic [ref=f2e1011]: Console rail + pages
+            - radiogroup "Layout" [ref=f2e1012]:
+              - radio "Now" [ref=f2e1013] [cursor=pointer]
+              - radio "A" [ref=f2e1014] [cursor=pointer]
+              - radio "B" [ref=f2e1015] [cursor=pointer]
+              - radio "C" [ref=f2e1016] [cursor=pointer]
+              - radio "D" [ref=f2e1017] [cursor=pointer]
+              - radio "E" [checked] [ref=f2e1018] [cursor=pointer]

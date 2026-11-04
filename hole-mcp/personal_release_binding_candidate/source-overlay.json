@@ -1,0 +1,34 @@
+{
+  "schema": "personal-actual-package-source-overlay.v1",
+  "activation": false,
+  "baseline_main_sha256": "17c0cb750a022eaa4d34c41316c20fee3ce6e9288046d2e5e3035dffc83e4dee",
+  "prepared_main_sha256": "b017d1624b5d524b80bf4d435edb0b74da9535445bd43b4d059dd07416dadd61",
+  "prepared_runtime_manifest_sha256": "363e59752eb44b1e9142c2c27019cfcaa5590f883a7d5177fd0223d2e1df49e6",
+  "actual_package_pins_sha256": "cc674fd12bd4bfdd84b009b90bce377dcb12675a428a8e4b75cef3c37fa2ddbd",
+  "actual_runtime_pins_sha256": "c1f159ce72a5b6ef82458e6b8d760350961fa56d1dafc1e6b011cfd5fe922d34",
+  "source_install_mapping": {
+    "personal_release_binding_candidate/current-main-prepared.py": "hole_mcp/__main__.py",
+    "personal_release_binding_candidate/current-runtime-pins-prepared.json": "hole_mcp/oauth_discovery_sources.json"
+  },
+  "actual_package_files": 21,
+  "runtime_files": 58,
+  "reference_package_paths_authorize_loaded_code": false,
+  "frozen_dependencies": {
+    "task_bridge_candidate": {
+      "manifest_sha256": "adac7a62edf5e0639a408e00e7063d30ba903a5d50f5dff9dbe0bde12ceb6331",
+      "files": 20
+    },
+    "task_bridge_transport_candidate": {
+      "manifest_sha256": "b3f0897bed33f660299a7cd8f4c965284575380ada38b089ed39e53f6e6e9b30",
+      "files": 26
+    },
+    "personal_runtime_candidate": {
+      "manifest_sha256": "786bbc8ae0a8d18c98bf25b2cbd53cadeef88cbef24b7bf0771e4e687b3a757d",
+      "files": 22
+    }
+  },
+  "new_tools_or_scopes": [],
+  "new_credentials_acls_network_or_live_config_changes": false,
+  "current_host_verified": false,
+  "recipe": "personal_release_binding_candidate/ASSEMBLY.md"
+}

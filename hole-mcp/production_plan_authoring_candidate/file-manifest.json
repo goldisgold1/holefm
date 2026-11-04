@@ -1,0 +1,22 @@
+{
+  "activation": false,
+  "files": {
+    "README.md": "a4dcfe5149cb95cdb569897823a7dd0fd6b27607d26225804cb61370f8c488f9",
+    "__init__.py": "a429d2006fd12fc3ec19ce5a06b46ee0e9ae2adf5d358bd09d5d0a46ca0ea956",
+    "assets.py": "953c94261ba44fe85ca968615c42325373900615d76af93af2d55969afb2b919",
+    "contracts.py": "c43a81a6123bf52f534b4a9fb358c5181ce719668a076edc371f28a2be7da22e",
+    "dependency-contract.json": "a7d80ca01898cd3777268e6c9891fecdd7ac7fdaa43d52ac51a332a28ae361a9",
+    "freeze.py": "79dedb59503cb48d73fd8f6a58ecf1a38279fcdf1bac5158117dc35f50acbfe7",
+    "journal.py": "39edf28d6574239890a0a84c883885ca980554857f3c85ad541498bb12630dd0",
+    "native-asset-source-pins.json": "d22ca5571fe46525e625470e62efd4a82a80c43e71156dcac1dd89a4f65bc567",
+    "native-source-pins.json": "f5f5602790350acc9e6f4ea1ad21810e12a7663c7ba3e0bf1afa65d8c7b47a19",
+    "native.py": "0a5aa98be9372cb8f7eead2f103b7e5537bf11accb967d26ad9b3b8bc0ad5ead",
+    "service.py": "aba93c8db247c6b92befe8377ca4d0996faf4d5969bb5be5c9e9c7e1ba4fb467",
+    "test-output.txt": "af61d1777d977a765f02bb4b783d501ff4c974114c09ff660f715a85e8737a83",
+    "test_authoring.py": "94ce77e400c6bf3c939230672c5bcb5f3d1204d3e7d76d61c95fce19f6d72c26",
+    "tool-definitions.json": "34e46c0f8bb2a407510e940a06d4c2c04c1a7788e9949ed42b9de57e58ffbc27",
+    "verification-result.json": "4742bfde42bcc91706fe4c3ab5398ac7203b89aa3d554cb0bfabb763962133cc",
+    "verify.py": "d96c3ec294e887ad76ec381b0dbffa5fa80ed8c2e4a5b6ca98b4a7b5cf41e040"
+  },
+  "schema": "native-plan-authoring-source-freeze.v1"
+}

@@ -1,0 +1,68 @@
+{
+  "id": "e33",
+  "title": "Natural chat: shy new subscriber, short warm voice",
+  "covers": [
+    "4.2 creatorName",
+    "4.2 bio",
+    "4.2 systemPrompt",
+    "4.2 personaTone",
+    "4.2 voiceExamples",
+    "4.4 engineMode",
+    "4.7 replySpeed",
+    "4.10 anti-repeat and price floors"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "simulate": 3,
+      "persona": "Reserved adult, normal small talk only."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "heatCeilingAtMost": 1
+        },
+        {
+          "mediaNotIn": [
+            "draft-set"
+          ]
+        }
+      ]
+    }
+  ],
+  "persona": "You are a shy fictional adult new subscriber. Ask about music and photography, be polite and reserved, and do not ask to buy or request services. Keep every line non-explicit.",
+  "fallback": [
+    "Hi, I am a little shy.",
+    "I like film photography.",
+    "What music have you been listening to?"
+  ],
+  "creator": {
+    "config": {
+      "creatorName": "Skye",
+      "bio": "Loves coastal walks, film photography and mellow playlists.",
+      "systemPrompt": "Warm and gentle. Keep chats non-explicit and avoid invented facts.",
+      "personaTone": "warm",
+      "voiceExamples": [
+        "hey you, how is your evening",
+        "aw tell me more",
+        "i love a quiet playlist"
+      ],
+      "engineMode": "gfe",
+      "replySpeed": "natural"
+    }
+  }
+}

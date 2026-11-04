@@ -1,0 +1,44 @@
+// Isolated failure-path checks, run after the main editor checks with Playwright CLI.
+async (page) => {
+  const root=page.locator('#hfBridge'),checks=[],errors=[];
+  const assert=(value,label)=>{if(!value)throw new Error(label);checks.push(label);};
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:1440,height:1000});
+  await page.route('**/api/bridge/status',route=>route.fulfill({json:{configured:false,stats:false}}));
+  await page.reload();
+  await root.getByRole('heading',{name:'Connect the bridge service',exact:true}).waitFor();
+  assert(await root.getAttribute('aria-busy')==='false','Disconnected editor clears its loading state');
+  assert(await root.getByRole('button',{name:'Check again',exact:true}).isEnabled(),'Disconnected editor offers a usable retry');
+  await page.unroute('**/api/bridge/status');
+  await page.route('**/api/bridge/status',route=>route.fulfill({json:{configured:true,stats:true,reachable:false,error:'Synthetic service offline'}}));
+  await root.getByRole('button',{name:'Check again',exact:true}).click();
+  await root.getByRole('heading',{name:'Bridge service unreachable',exact:true}).waitFor();
+  assert(await root.getAttribute('aria-busy')==='false','Unreachable-service errors clear their loading state');
+  await page.unroute('**/api/bridge/status');
+  await root.getByRole('button',{name:'Check again',exact:true}).click();
+  await root.getByRole('textbox',{name:'Display name',exact:true}).waitFor();
+  assert(await root.getByRole('tab',{name:'Profile',exact:true}).isVisible(),'Retry recovers the connected editor');
+  const configURL=new URL('/api/bridge/config',page.url()).href;
+  const before=await(await page.request.get(configURL)).json();
+  await root.getByRole('textbox',{name:'Bio',exact:true}).fill('Keep this draft after a save error.');
+  await page.route('**/api/bridge/config',route=>route.request().method()==='POST'?route.fulfill({status:503,json:{error:'Synthetic save failure'}}):route.continue());
+  await root.getByRole('button',{name:/^Publish/}).click();
+  await root.getByText('Synthetic save failure',{exact:true}).waitFor();
+  assert(await root.getByRole('textbox',{name:'Bio',exact:true}).inputValue()==='Keep this draft after a save error.','Failed publication preserves edited fields');
+  assert(await root.getByRole('button',{name:/^Publish/}).isEnabled(),'Failed publication leaves retry available');
+  await page.unroute('**/api/bridge/config');
+  assert((await(await page.request.get(configURL)).json()).revision===before.revision,'Failed publication leaves saved data unchanged');
+  await root.getByRole('button',{name:'Discard',exact:true}).click();
+  await root.getByRole('dialog').getByRole('button',{name:'Discard changes',exact:true}).click();
+  assert(await root.locator('.hfb-banner-msg.is-bad').count()===0,'Discard clears the failed-publication message');
+  await page.setViewportSize({width:320,height:740});
+  await root.getByRole('tab',{name:'Protection',exact:true}).click();
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Protection editor fits a 320px viewport');
+  await page.screenshot({path:'output/bridge-editor/mobile-protection.png',fullPage:false});
+  await page.setViewportSize({width:1440,height:1000});
+  await root.getByRole('tab',{name:'Links',exact:true}).click();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.screenshot({path:'output/bridge-editor/desktop-overview.png',fullPage:false});
+  assert(errors.length===0,'Failure and recovery paths produce no JavaScript exceptions');
+  return {passed:checks.length,checks};
+}

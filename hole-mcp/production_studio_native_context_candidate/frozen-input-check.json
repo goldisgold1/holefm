@@ -1,0 +1,19 @@
+{
+  "schema": "studio-context-prior-freezes-unchanged.v1",
+  "checks": [
+    {
+      "package": "production_studio_recipe_candidate",
+      "manifest_sha256": "4055a1fc76c786c4bec318aa77ededdcd88605d34be22d7bb68f1dd6006aae25",
+      "files": 20,
+      "unchanged": true,
+      "mismatches": []
+    },
+    {
+      "package": "production_workflow_review_candidate",
+      "manifest_sha256": "903f5f3d42261a8bd3fdf0eb50c215daa3415af6ef515782707f1cf8cc71fa5f",
+      "files": 12,
+      "unchanged": true,
+      "mismatches": []
+    }
+  ]
+}

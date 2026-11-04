@@ -1,0 +1,65 @@
+{
+  "schema_version": "research.v1",
+  "request_id": "req_example_inspect",
+  "run_id": "run_example",
+  "status": "ok",
+  "observed_at": "2026-09-11T00:00:00Z",
+  "data": {
+    "content_id": "ig:ABC123",
+    "content_type": "reel",
+    "local_media_ref": "competitors/creator_one/research/ABC123/vid.mp4",
+    "duration_seconds": 11.2,
+    "audio_present": true,
+    "transcription_requested": true,
+    "transcription_status": "completed",
+    "transcript": [
+      {
+        "start": 0.0,
+        "end": 1.9,
+        "text": "You won't believe this.",
+        "provider": "faster-whisper",
+        "confidence": 0.65
+      }
+    ],
+    "transcript_provider": "faster_whisper",
+    "storyboard_frames": [
+      {
+        "timestamp": 0.5,
+        "image_ref": "state/research/cache/ABC123/inspections/reel/frame_01.jpg"
+      },
+      {
+        "timestamp": 3.7,
+        "image_ref": "state/research/cache/ABC123/inspections/reel/frame_02.jpg"
+      }
+    ],
+    "visible_text": [
+      {
+        "timestamp": 2.1,
+        "text": "hook line",
+        "provider": "pytesseract",
+        "confidence": 0.35
+      }
+    ],
+    "caption": "Hook + proof line.",
+    "inspection_id": "e_inspect_example",
+    "media_sha256": "example-media-hash",
+    "media_size_bytes": 204800,
+    "provenance": [
+      {
+        "source": "inspection",
+        "url": "https://www.instagram.com/creator_one/reel/ABC123/",
+        "captured_at": "2026-09-11T00:00:00Z"
+      }
+    ],
+    "missing": []
+  },
+  "missing": [],
+  "warnings": [],
+  "provenance": [
+    {
+      "source": "inspection",
+      "url": "https://www.instagram.com/creator_one/reel/ABC123/",
+      "captured_at": "2026-09-11T00:00:00Z"
+    }
+  ]
+}

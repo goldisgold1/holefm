@@ -1,0 +1,12 @@
+{
+  "schema": "production-engine-v3-source-derivative.v1",
+  "frozen_source": "production_workflow_gateway_candidate/engine_v2.py",
+  "frozen_sha256": "624e74cf41e7cd220c87ed7a4616a1785b42e87940381425fe55c540ebcbd521",
+  "prepared_source": "production_release_integration_candidate/engine_v3.py",
+  "prepared_sha256": "c1f4d1a4809f130a3c527064fa9db766060328f4dc6ba4cfd52c486dc78281ed",
+  "changes": [
+    "exact versioned validator import",
+    "absolute unchanged storage import"
+  ],
+  "activation": false
+}

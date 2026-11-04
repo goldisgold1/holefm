@@ -1,0 +1,34 @@
+test_actual_factory_types_disabled_composition_and_wrong_native_root_hold (production_studio_native_context_candidate.test_context.ContextTests.test_actual_factory_types_disabled_composition_and_wrong_native_root_hold) ... ERROR
+test_actual_ro_native_saved_context_and_cold_plan_never_fetch_or_write (production_studio_native_context_candidate.test_context.ContextTests.test_actual_ro_native_saved_context_and_cold_plan_never_fetch_or_write) ... ok
+test_bound_actual_native_playground_draft_rebuilds_and_never_writes_native_manual_cache_fields (production_studio_native_context_candidate.test_context.ContextTests.test_bound_actual_native_playground_draft_rebuilds_and_never_writes_native_manual_cache_fields) ... ok
+test_catalog_descriptor_and_wrapper_are_exact_and_inactive (production_studio_native_context_candidate.test_context.ContextTests.test_catalog_descriptor_and_wrapper_are_exact_and_inactive) ... ok
+test_concrete_native_vault_identity_facade_validates_receipt_and_closes (production_studio_native_context_candidate.test_context.ContextTests.test_concrete_native_vault_identity_facade_validates_receipt_and_closes) ... ok
+test_concurrent_capture_and_bound_draft_same_request_are_single_receipts (production_studio_native_context_candidate.test_context.ContextTests.test_concurrent_capture_and_bound_draft_same_request_are_single_receipts) ... ok
+test_explicit_catalog_capture_native_price_provenance_immutable_receipt_and_retry (production_studio_native_context_candidate.test_context.ContextTests.test_explicit_catalog_capture_native_price_provenance_immutable_receipt_and_retry) ... ok
+test_factory_rejects_unverified_factories_before_any_provisioning (production_studio_native_context_candidate.test_context.ContextTests.test_factory_rejects_unverified_factories_before_any_provisioning) ... ok
+test_fixed_context_pins_and_closed_request_reject_without_native_mutation (production_studio_native_context_candidate.test_context.ContextTests.test_fixed_context_pins_and_closed_request_reject_without_native_mutation) ... ok
+test_generic_read_guard_remains_fail_closed_for_unstarted_child_no_policy_relaxation (production_studio_native_context_candidate.test_context.ContextTests.test_generic_read_guard_remains_fail_closed_for_unstarted_child_no_policy_relaxation) ... ok
+test_native_day_cache_expiry_holds_instead_of_fetch_and_hash_budget_is_checked_first (production_studio_native_context_candidate.test_context.ContextTests.test_native_day_cache_expiry_holds_instead_of_fetch_and_hash_budget_is_checked_first) ... ok
+test_native_settings_original_and_plan_drift_each_deny_bound_saved_plan (production_studio_native_context_candidate.test_context.ContextTests.test_native_settings_original_and_plan_drift_each_deny_bound_saved_plan) ... ok
+test_original_scope_grant_tool_and_native_role_revocation_deny (production_studio_native_context_candidate.test_context.ContextTests.test_original_scope_grant_tool_and_native_role_revocation_deny) ... ok
+test_orphan_frozen_draft_without_binding_is_held_and_no_implicit_schema_create (production_studio_native_context_candidate.test_context.ContextTests.test_orphan_frozen_draft_without_binding_is_held_and_no_implicit_schema_create) ... ok
+test_uncertain_capture_same_request_never_reissues_provider_read (production_studio_native_context_candidate.test_context.ContextTests.test_uncertain_capture_same_request_never_reissues_provider_read) ... ok
+test_actual_existing_shared_inode_excludes_an_independent_process (production_studio_native_context_candidate.test_linux.LinuxTests.test_actual_existing_shared_inode_excludes_an_independent_process) ... skipped 'actual Linux flock/PDEATHSIG required; no Windows kernel claim'
+test_fixed_child_guard_refuses_wrong_worker_or_parent_without_exec (production_studio_native_context_candidate.test_linux.LinuxTests.test_fixed_child_guard_refuses_wrong_worker_or_parent_without_exec) ... skipped 'actual Linux flock/PDEATHSIG required; no Windows kernel claim'
+
+======================================================================
+ERROR: test_actual_factory_types_disabled_composition_and_wrong_native_root_hold (production_studio_native_context_candidate.test_context.ContextTests.test_actual_factory_types_disabled_composition_and_wrong_native_root_hold)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Documents\Codex\2026-10-16\task-2\production_studio_native_context_candidate\test_context.py", line 220, in test_actual_factory_types_disabled_composition_and_wrong_native_root_hold
+    vault=FixedNativeVaultPort(node=shutil.which("node"),workspace_root=ROOT,native_source_root=HERE/"native_source",dependency_root=HERE,parser_root=HERE,native_database=self.auth.native,media_root=self.root/"absent-media",binding={"tenant":"main","subject":"main.v","user_id":"v"},current=lambda *args:None,check_sources=self.pins,runtime_pins={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in relative})
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Documents\Codex\2026-10-16\task-2\production_vault_transport_candidate\port.py", line 40, in __init__
+    if not required<=self.pins.keys():raise ValueError('Every fixed transport runtime must be pinned')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Every fixed transport runtime must be pinned
+
+----------------------------------------------------------------------
+Ran 17 tests in 34.549s
+
+FAILED (errors=1, skipped=2)

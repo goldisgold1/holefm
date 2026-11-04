@@ -1,0 +1,94 @@
+{
+  "schema": "reconciled-marketing-personal-verification.v1",
+  "at": "2026-10-17T05:30:13.447399+00:00",
+  "success": true,
+  "server_snapshot_at": "2026-10-17T05:13:03Z",
+  "operator_snapshot_checksums_verified": 22,
+  "current_pc_native_closure_rechecked": 107,
+  "native_source_closure_sha256": "0ffbce06178ef5407f95745822f7b1909fb0a856ab796b002c7cabcf0f8389a9",
+  "actual_merged_personal_both_owners": true,
+  "actual_imported_package_binding_verified": true,
+  "checks": [
+    {
+      "name": "native Marketing carousel/planning/owner correction/HUD",
+      "passed": 79,
+      "skipped": 0,
+      "seconds": 5.968,
+      "receipt": "native-regressions-052456.json",
+      "session_id": 43680
+    },
+    {
+      "name": "actual copied carousel frontend",
+      "passed": 4,
+      "skipped": 0,
+      "session_id": 21294
+    },
+    {
+      "name": "actual merged business_view calendar policy",
+      "passed": 5,
+      "skipped": 0,
+      "session_id": 85574,
+      "prior_fixture_setup_error": "Test initially named a nonexistent native writer; corrected test only to the actual _write_campaigns_atomic boundary."
+    },
+    {
+      "name": "actual merged source personal runtime + actual-package startup binding",
+      "passed": 30,
+      "skipped": 1,
+      "seconds": 192.665,
+      "session_id": 88219,
+      "owner": "Vincent",
+      "skip_reason": "Actual inherited Linux descriptors/sandbox unavailable on Windows"
+    },
+    {
+      "name": "actual merged source personal four-tool pipe + revocation",
+      "passed": 2,
+      "skipped": 0,
+      "seconds": 121.296,
+      "session_id": 36176,
+      "owner": "Eleanor",
+      "same_request_timeout_replays": [],
+      "prior_fixture_setup_error": "Original owner fixture granted chatting scopes outside Eleanor native modes; corrected to exact three personal scopes.",
+      "prior_transient_result": "First full Elle pipe hit task_timeout on plan under concurrent Windows tests; unchanged runtime passed subsequent full flow. No deadline or runtime guard relaxed."
+    },
+    {
+      "name": "reconciled archive assembler + actual 21 package/58 runtime pins + startup tamper",
+      "passed": 5,
+      "skipped": 0,
+      "seconds": 22.952,
+      "session_id": 19613
+    }
+  ],
+  "passed_total": 125,
+  "skipped_total": 1,
+  "first_native_run_environment_corrections": [
+    "Installed genuine IANA timezone data selected for Windows",
+    "Temporary files moved under this workspace for allowed atomic replacement",
+    "Existing dashboard API source copied for its AST regression; no app import/startup"
+  ],
+  "runtime_pin_or_native_guard_weakened": false,
+  "actual_native_package_files": 21,
+  "actual_executable_runtime_files": 58,
+  "source_pin_changes": {
+    "core/business_view.py": {
+      "previous": "4ec88c6961eedd0c5241f17446108a301214385b6383a577304210ec1d682885",
+      "reviewed_merged": "5ee468449eef19aea5eb3beba9da1d5189b31d24af4d743d1f6c90018869bb87"
+    }
+  },
+  "linux_verified": false,
+  "native_server_107_file_parity_verified_here": false,
+  "remote_executor_used": false,
+  "live_native_files_or_config_changed": false,
+  "new_persistent_grants_credentials_network_settings": false,
+  "network_or_provider_calls": 0,
+  "live_tool_registration": false,
+  "observed_test_receipt_note": "Session IDs identify completed executor test outputs. Counts are observed results, not a claim that scripts still running or Linux verification happened.",
+  "source_files": {
+    "reconcile_marketing_snapshot.py": "f85a5900f2ce3fb5d7124907ffdc4b0f6ce0a033bb36f3d4d84d3e1f7aa181c7",
+    "marketing_rebase_regressions.py": "4e81f40dbd05f600c84ed50a12444b93dac02c40bf6bf77a5a711e797fc39801",
+    "run_merged_native_tests.py": "6936422620a398cb5f1b631230b1dfc64b5e646f8764c9fd612bef3f022bbc1b",
+    "verify_merged_personal_owner.py": "c5a48b2f2977301710c7d395f19847fec5d258b2dc72f71aa09e2e87fa557e66",
+    "assemble_reconciled_personal_release.py": "e55c3648a1568e8230126d12b112dff90da2d795ffe8c785c071b543b95bfe48",
+    "test_reconciled_assembly.py": "fbadd01d37635b1b7532ff1dddf3593fafa5dea5f0b987799dfe403179a2a88a",
+    "prepare_reconciled_personal_release.py": "73ae2c8a0b64e025f4495d54e8b3a1b27d301a7e554f9e80e98b17b60e8b2525"
+  }
+}

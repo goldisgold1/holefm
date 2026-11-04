@@ -1,0 +1,27 @@
+{
+  "_comment": "Copy to local.config.json (gitignored, per-machine, NEVER deployed/synced). Deep-merged over config.json. Run /onboard to fill these interactively.",
+
+  "operator": "gf",
+  "_operator_note": "Who is on THIS machine ('nate' / 'gf'). Used for attribution in logs/history. Purely local.",
+
+  "funnels": { "scheduler_enabled": false },
+  "_scheduler_note": "Leave FALSE on the second machine. Only ONE place should run the daily funnel/rediagnose cadence (the VPS owns it) — two machines scanning at once fight over the same AdsPower profiles.",
+
+  "sync": { "push_scope": "market" },
+  "_sync_note": "'market' on the girlfriend's machine: she PULLS everything (sees all stats on her dashboard) but never PUSHES the funnel/revenue stats back — those are owned by the operator's machine + the VPS, so her copy can never overwrite a fresh number. 'full' (the operator + VPS) pushes everything.",
+
+  "assets": {
+    "avatar_library": "C:/Users/YOU/Desktop/AI OFM/Final Avatares",
+    "outfit_references": "C:/Users/YOU/Desktop/AI OFM/Outfit",
+    "holeai_dir": "C:/Users/YOU/Documents/Hole AI",
+    "holeai_automation_root": "C:/Users/YOU/AppData/Roaming/hole-ai-desktop/automation",
+    "default_teeth_reference": "C:/path/to/a/teeth-smile-reference.jpg",
+    "model_identity_set": "C:/path/to/her/canonical/face/images"
+  },
+  "browser_lanes": {
+    "instagram_cookie_file": "secrets/instagram_cookie.txt",
+    "holeai_inbox_folder": "C:/Users/YOU/Desktop/Incoming",
+    "holeai_review_folder": "C:/Users/YOU/Desktop/Human Reviews"
+  },
+  "orchestration": { "run_budget_cap_usd": 5.0 }
+}

@@ -1,0 +1,97 @@
+- iframe [active] [ref=e14]:
+  - generic [ref=f1e1]:
+    - generic [ref=f1e3]:
+      - complementary [ref=f1e4]:
+        - generic [ref=f1e5]:
+          - img "HoleAI" [ref=f1e6]
+          - generic [ref=f1e7]: HoleAI
+        - generic [ref=f1e8]: Platform
+        - button "OnlyFans OnlyFans Mode" [ref=f1e9] [cursor=pointer]:
+          - img "OnlyFans"
+          - generic [ref=f1e10]: OnlyFans Mode
+        - generic [ref=f1e13]: Creator
+        - button "Luna Rose LIVE" [ref=f1e14] [cursor=pointer]:
+          - generic [ref=f1e17]: Luna Rose
+          - generic [ref=f1e18]: LIVE
+        - button "Agency" [ref=f1e21] [cursor=pointer]
+        - navigation [ref=f1e25]:
+          - button "Dashboard" [ref=f1e26] [cursor=pointer]
+          - button "Creator Analytics" [ref=f1e30] [cursor=pointer]
+          - button "Creator Management" [ref=f1e34] [cursor=pointer]
+          - button "Employee Management" [ref=f1e38] [cursor=pointer]
+          - button "Agency Settings" [ref=f1e42] [cursor=pointer]
+          - button "Card Lab" [ref=f1e46] [cursor=pointer]
+          - button "Playground" [active] [ref=f1e50] [cursor=pointer]
+          - button "Model connection" [ref=f1e54] [cursor=pointer]
+          - button "Engine activity" [ref=f1e58] [cursor=pointer]
+          - button "Saved HTMLs" [ref=f1e62] [cursor=pointer]
+        - button "Creator Settings" [ref=f1e66] [cursor=pointer]
+        - navigation [ref=f1e70]:
+          - button "OnlyFans Management" [ref=f1e71] [cursor=pointer]
+          - generic [ref=f1e77]:
+            - button "Messages" [ref=f1e78] [cursor=pointer]
+            - button "Home" [ref=f1e82] [cursor=pointer]
+            - button "New Post" [ref=f1e86] [cursor=pointer]
+            - button "Notifications" [ref=f1e90] [cursor=pointer]
+            - button "Vault" [ref=f1e94] [cursor=pointer]
+            - button "Queue" [ref=f1e98] [cursor=pointer]
+            - button "Collections" [ref=f1e102] [cursor=pointer]
+            - button "Statements" [ref=f1e106] [cursor=pointer]
+            - button "Statistics" [ref=f1e110] [cursor=pointer]
+            - button "Bank" [ref=f1e114] [cursor=pointer]
+            - button "My Profile" [ref=f1e118] [cursor=pointer]
+            - button "OF Settings" [ref=f1e122] [cursor=pointer]
+            - button "Release Forms" [ref=f1e126] [cursor=pointer]
+          - button "Creator AI Settings" [ref=f1e130] [cursor=pointer]
+          - button "Script Center" [ref=f1e134] [cursor=pointer]
+          - button "Fan Center" [ref=f1e138] [cursor=pointer]
+          - button "Custom Requests" [ref=f1e142] [cursor=pointer]
+          - button "Mass Messages" [ref=f1e146] [cursor=pointer]
+      - banner [ref=f1e151]:
+        - button "Toggle sidebar" [ref=f1e152] [cursor=pointer]
+        - generic [ref=f1e155]: Playground
+        - generic "Euryale model usage and reservations" [ref=f1e156]: $0.0000
+        - button "Stop AI" [ref=f1e157] [cursor=pointer]
+        - generic "The AI is live for this creator. Working here does not turn it off — that is controlled only in her settings." [ref=f1e158]: AI live
+        - button "Switch to light mode" [ref=f1e160] [cursor=pointer]
+        - button "SFW" [ref=f1e163] [cursor=pointer]
+        - button "Reload" [ref=f1e164] [cursor=pointer]
+        - button "Log out" [ref=f1e165] [cursor=pointer]
+    - main [ref=f1e956]:
+      - complementary [ref=f1e957]:
+        - generic [ref=f1e958]: PLAYGROUND
+        - heading "Chatbot playground" [level=2] [ref=f1e959]
+        - paragraph [ref=f1e960]: Fictional fans. Real saved settings.
+        - generic [ref=f1e961]:
+          - text: Creator
+          - combobox "Playground creator" [ref=f1e962]:
+            - option "Bella Cruz · onlyfans"
+            - option "Bella Cruz · onlyfans"
+            - option "Chloe Rivers · onlyfans"
+            - option "Daisy Moreau · onlyfans"
+            - option "Eva Sinclair · onlyfans"
+            - option "Eva Sinclair · onlyfans"
+            - option "Gia Romano · onlyfans"
+            - option "Hailey Brooks · onlyfans"
+            - option "Ivy Blake · onlyfans"
+            - option "Luna · onlyfans"
+            - option "Mia · onlyfans" [selected]
+            - option "Nova Kim · onlyfans"
+            - option "Sky Harper · onlyfans"
+            - option "Aria Stone · fanvue"
+            - option "Isla Hart · onlyfans"
+            - option "Jess Carter · onlyfans"
+            - option "Kira Tanaka · onlyfans"
+            - option "Lola Vega · onlyfans"
+            - option "Naomi Reed · onlyfans"
+            - option "Maya Quinn · fanvue"
+        - button "New conversation" [ref=f1e963] [cursor=pointer]
+        - generic [ref=f1e966]:
+          - strong [ref=f1e967]: Adult conversation workspace
+          - generic [ref=f1e968]: Test profiles are fictional adults. Consent and eligibility remain visible.
+          - generic [ref=f1e969]: Euryale v2.3 70B
+      - generic [ref=f1e970]:
+        - heading "Test your chatbot" [level=1] [ref=f1e973]
+        - paragraph [ref=f1e974]: Create a conversation to try persona, memory, script priority and funnel pacing.
+        - button "Create a test conversation" [ref=f1e975] [cursor=pointer]
+        - generic [ref=f1e976]: Edit Creator AI Settings and Script Center in the sidebar.

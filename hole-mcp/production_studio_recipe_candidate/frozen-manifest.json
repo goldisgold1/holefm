@@ -1,0 +1,26 @@
+{
+  "schema": "native-studio-frozen.v1",
+  "active": false,
+  "files": {
+    "__init__.py": "101796893417609725e7f6bfdea1b5aef821e766d76ce6e12f116f4d32d2f23b",
+    "contract.json": "42a386466b17fe07a34d046dffb2077c49f4c77b9c4f253a116ff4ad549db828",
+    "freeze.py": "b4c06782ef09809ed2efa830553f7f0f9c297209883d8291664e09d440c9fdd5",
+    "golden-studio-dag.json": "63b079fb1137fde2529893e04e3a81f8b382a57b78d8056b55474244f17d950a",
+    "native_source/generate-prompts.json": "8ed1579baf75fe88d7e1110a892f96bcab77138898e2e6dc5025824130f48b38",
+    "native_source/generate.ts": "ab985dc6a66c969c2d48e53c1045dcf5f8acb5cf6dafc240ea9d866f7cd5ac31",
+    "native_source/wavespeed.ts": "3cf010d5ce78559d70c3157561d5a3a08c779933a7ad83f91c33663890c6e039",
+    "planner.mjs": "638cc0aaafcb480dab27e1b4dbb66cebf2b5bde200e23e1027f37427ab103e1a",
+    "prepare.py": "da78c91300055e6cb0728bc2dbbc7f881e32ff8bfa3551bcb86e30e2c1822f6e",
+    "README.md": "bd5a877f35702916c1bebebcf1f9698df9690dc79e86b60132481b0ed3794981",
+    "service.py": "b0bc69a292f54c256ac10128b9d9cb1624de14452d266f76a3ef47f8256fdd6a",
+    "source-manifest.json": "a166bee45b84a4d6e6b20040b6501510308808aef4e99ea7c999d96cc52b6e25",
+    "source-only-dependencies.json": "741fa0582377f3fd332cfc22a3e1b9bba4b6db31cb28ed35899a0efe91a81af9",
+    "test_planner.mjs": "9a1eda803b30b5140a629258ceaad7905f87c4d0693551365bc8cafcaf0e99e1",
+    "test_service.py": "e4131d3b946c2fc14172b995e0c82d51f9394ab884e6cb3016567fe7b127586b",
+    "verification/windows-final-node-test-output.tap": "8836bcbde6cab190275481451ba879d2f06784ef89c6bc699893566f2f70db4e",
+    "verification/windows-final-python-test-output.txt": "6cece41691075c06feff1ecd58d81a3ab4f1a6865fe3b20789e6219077e31bb2",
+    "verification/windows-final-verification-result.json": "4b0d2ea1d6e64cc37a3f1856383a042dd71b304afa16c8ebd3d9652741da0abd",
+    "verify.py": "0d980d00c22c9c4d3c54f1e55dead85d48655d87e6d6aa6efd81f0eb9d6fb01f",
+    "worker.mjs": "7074ab2b63935deb712dbe71897f8e5617f096d38166ccf2f9d291c2e0646f37"
+  }
+}

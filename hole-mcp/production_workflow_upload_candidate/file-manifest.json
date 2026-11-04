@@ -1,0 +1,30 @@
+{
+  "activation": false,
+  "files": {
+    "ASSEMBLY.md": "3db9e8046a386209f6ff69309defe00daff0010034e4040873c81a1ca97c6399",
+    "README.md": "60b90763f27536ea7a53e7d269a886a1500a645177072a097b813f200f811e04",
+    "__init__.py": "4d033b096ed50fa44f642de9cf6d0fa6b5fe80cd8c0a1cf8d497137cc87f5e49",
+    "child_exec.py": "ede12354022cb65f4c80e73c5cc868d15a4c9394c6c35138918f9fa85c4dc165",
+    "consent.py": "727642d2e7a98a5b27ce5de5cf5c90ec3ffadf0042432524de9badd2b3ddc66d",
+    "contracts.py": "2374f4bca7c0450b09d4c99c79fc0ddda7cbeffa9045146ee338b7c25242727b",
+    "fixture_parent.py": "b6c327e2ebf86985f444bd9b321dd2079863aacdd02d5ea5dfe2e858ee6431c0",
+    "fixture_worker.mjs": "35df82cae7d7ec64dc9f208b8829920b4d1945cb2140df4263d5f5e9d0727067",
+    "freeze.py": "4ded8eca766f9161b0b89a0493e50754742683c80c67ea365a86a56abd4c7adc",
+    "integration-contract.json": "28f40df4f9b7336a09b803fcad948d9bd60a7255b15bea97ab935337f8b46191",
+    "native_upload.mjs": "592ee31e3df125bcb3db2d195133f6c93f6308a9bfe69cef60d4fdd8678d1e15",
+    "operator-defaults.json": "77e54a4fd5508978a0f2e267c93fe16ae55bccfb6631ee8a48bb0155f178fd0a",
+    "originals.py": "de36f6b70a322ee8eb0c598848fed441352cd3f06f6699a7cdeff24b729dcde5",
+    "receipts.py": "a092794519615344a8c5df59c32b507cc490d382d409cbf3071420674c74af71",
+    "runtime-pins.json": "19681847f053de43005128ac7f0a41e98caf72b38c79b053d093e7b745c3579d",
+    "runtime.py": "a938ffdd1a9d495a2d94c6119f12344a7f9ca4b60b5677d9965d5cc429364148",
+    "runtime_worker.mjs": "51c36ace0284bb17c1c5187046386f1685d8cef151e5bdcd32ee606e2788578e",
+    "sources.py": "5bf013248a7041d27ccf94f816c676b1a46a6a73c4ba5272e39d597727e0c3cb",
+    "test-output.txt": "19cfa2f3861559a82ad0c088e804ad032528acdcc194f2d7b10a46accac7931c",
+    "test_linux.py": "fbdcd6753b61086e9696ef46a607a1c63b1a7c93185162a9a94c1f3c042159ba",
+    "test_output.py": "4471140991a15214852f4193ec95024294328dc56c69c9e91f86290eb1811545",
+    "test_upload.py": "8863be2b0343b61e9990112db120c02f36060557c751d371e3cd0a64d7afe98f",
+    "verification-result.json": "8885fa6c36ce62a65916d57d46ea244e4e1a9eeec070f481e0c26fdc150adeb7",
+    "verify.py": "ffde7fd95b7673542d0606279553d6b91294fc5fc7d8d33ce5c9fc8f4a8f5bf7"
+  },
+  "schema": "workflow-upload-source-freeze.v1"
+}

@@ -1,0 +1,54 @@
+{
+  "schema": "native-vault-desktop-parity.v1",
+  "observed_at_utc": "2026-10-17T04:49:05.965520+00:00",
+  "source_snapshot": "_inspect/holeai",
+  "desktop_source": "C:\\Users\\Administrator\\Documents\\New project\\creator-chatbot",
+  "sources": {
+    "server/generate.ts": {
+      "snapshot_sha256": "ab985dc6a66c969c2d48e53c1045dcf5f8acb5cf6dafc240ea9d866f7cd5ac31",
+      "desktop_sha256": "ab985dc6a66c969c2d48e53c1045dcf5f8acb5cf6dafc240ea9d866f7cd5ac31",
+      "equal": true
+    },
+    "server/store.ts": {
+      "snapshot_sha256": "e208a80b1a0a494ab7dfe7f292a19aef4cdad1d5ca69afc9d27a2b701a5f7332",
+      "desktop_sha256": "e208a80b1a0a494ab7dfe7f292a19aef4cdad1d5ca69afc9d27a2b701a5f7332",
+      "equal": true
+    },
+    "server/accounts.ts": {
+      "snapshot_sha256": "d5bb889e20a563c85665f20f5844fe1f1b84b2b815f07b7299bded6a1ac640ab",
+      "desktop_sha256": "d5bb889e20a563c85665f20f5844fe1f1b84b2b815f07b7299bded6a1ac640ab",
+      "equal": true
+    },
+    "server/scopes.ts": {
+      "snapshot_sha256": "7d0539a51081c97475bb78f839c2443c499043ccee5c819125ff759ea03bd633",
+      "desktop_sha256": "7d0539a51081c97475bb78f839c2443c499043ccee5c819125ff759ea03bd633",
+      "equal": true
+    },
+    "server/tools.ts": {
+      "snapshot_sha256": "54a1cb10c5e5690f47b9581685fbc0e3002bad07f6ebfbdadd7e24d80da82a41",
+      "desktop_sha256": "54a1cb10c5e5690f47b9581685fbc0e3002bad07f6ebfbdadd7e24d80da82a41",
+      "equal": true
+    },
+    "server/app.ts": {
+      "snapshot_sha256": "f117b31130f12f95a1e400a96bcf899a477b50ba218195920f35575d892cb3e5",
+      "desktop_sha256": "f117b31130f12f95a1e400a96bcf899a477b50ba218195920f35575d892cb3e5",
+      "equal": true
+    },
+    "server/index.ts": {
+      "snapshot_sha256": "63a6bfadddb6efaf76eed5de8137160b991390b6aeefb87202b26ded3db92082",
+      "desktop_sha256": "63a6bfadddb6efaf76eed5de8137160b991390b6aeefb87202b26ded3db92082",
+      "equal": true
+    },
+    "shared/generate-prompts.json": {
+      "snapshot_sha256": "8ed1579baf75fe88d7e1110a892f96bcab77138898e2e6dc5025824130f48b38",
+      "desktop_sha256": "8ed1579baf75fe88d7e1110a892f96bcab77138898e2e6dc5025824130f48b38",
+      "equal": true
+    }
+  },
+  "vps_current_parity_verified": false,
+  "tools_host_source": {
+    "host.cjs": "d81c652c4061857dc0dd9cd1d2e1337814f7670f214d8681db42637252e282c7",
+    "electron-shim.cjs": "f63ff52c0c580c7b4aeafaa5d4284090a7cb520a42e5b3198aaf7a8c8e8bb0a7"
+  },
+  "data_or_config_read": false
+}

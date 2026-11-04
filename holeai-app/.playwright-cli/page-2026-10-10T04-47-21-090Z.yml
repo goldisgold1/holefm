@@ -1,0 +1,570 @@
+- generic [ref=f1e3]:
+  - banner [ref=f1e4]:
+    - generic [ref=f1e5]:
+      - generic [ref=f1e6]: H
+      - strong [ref=f1e7]: HoleAI
+      - generic [ref=f1e8]: LOCAL WORKSPACE
+    - navigation [ref=f1e9]:
+      - button "Workspace" [ref=f1e10] [cursor=pointer]
+      - button "Playground" [ref=f1e14] [cursor=pointer]
+      - button "Connection" [ref=f1e17] [cursor=pointer]
+      - button "Activity" [ref=f1e24] [cursor=pointer]
+      - button "HTML library" [ref=f1e27] [cursor=pointer]
+    - generic [ref=f1e30]:
+      - button "Stop engine" [ref=f1e31] [cursor=pointer]
+      - button "Sign out" [ref=f1e34] [cursor=pointer]
+  - generic [ref=f1e38]:
+    - text: Saved AI settings and scripts are connected to the local engine.
+    - generic [ref=f1e40]: "Model: Euryale v2.3 70B · Stacked pending · $0.0000 used"
+  - iframe [active] [ref=f1e42]:
+    - generic [ref=f2e3]:
+      - complementary [ref=f2e4]:
+        - generic [ref=f2e5]:
+          - img "HoleAI" [ref=f2e6]
+          - generic [ref=f2e7]: HoleAI
+        - generic [ref=f2e8]: Platform
+        - button "OnlyFans OnlyFans Mode" [ref=f2e9] [cursor=pointer]:
+          - img "OnlyFans"
+          - generic [ref=f2e10]: OnlyFans Mode
+        - generic [ref=f2e13]: Creator
+        - button "Luna Rose LIVE" [ref=f2e14] [cursor=pointer]:
+          - generic [ref=f2e17]: Luna Rose
+          - generic [ref=f2e18]: LIVE
+        - button "Agency" [ref=f2e21] [cursor=pointer]
+        - navigation [ref=f2e25]:
+          - button "Dashboard" [ref=f2e26] [cursor=pointer]
+          - button "Creator Analytics" [ref=f2e30] [cursor=pointer]
+          - button "Creator Management" [ref=f2e34] [cursor=pointer]
+          - button "Employee Management" [ref=f2e38] [cursor=pointer]
+          - button "Agency Settings" [ref=f2e42] [cursor=pointer]
+          - button "Card Lab" [ref=f2e46] [cursor=pointer]
+        - button "Creator Settings" [ref=f2e50] [cursor=pointer]
+        - navigation [ref=f2e54]:
+          - button "OnlyFans Management" [ref=f2e55] [cursor=pointer]
+          - generic [ref=f2e61]:
+            - button "Messages" [ref=f2e62] [cursor=pointer]
+            - button "Home" [ref=f2e66] [cursor=pointer]
+            - button "New Post" [ref=f2e70] [cursor=pointer]
+            - button "Notifications" [ref=f2e74] [cursor=pointer]
+            - button "Vault" [ref=f2e78] [cursor=pointer]
+            - button "Queue" [ref=f2e82] [cursor=pointer]
+            - button "Collections" [ref=f2e86] [cursor=pointer]
+            - button "Statements" [ref=f2e90] [cursor=pointer]
+            - button "Statistics" [ref=f2e94] [cursor=pointer]
+            - button "Bank" [ref=f2e98] [cursor=pointer]
+            - button "My Profile" [ref=f2e102] [cursor=pointer]
+            - button "OF Settings" [ref=f2e106] [cursor=pointer]
+            - button "Release Forms" [ref=f2e110] [cursor=pointer]
+          - button "Creator AI Settings" [active] [ref=f2e114] [cursor=pointer]
+          - button "Script Center" [ref=f2e118] [cursor=pointer]
+          - button "Fan Center" [ref=f2e122] [cursor=pointer]
+          - button "Custom Requests" [ref=f2e126] [cursor=pointer]
+          - button "Mass Messages" [ref=f2e130] [cursor=pointer]
+      - generic [ref=f2e134]:
+        - banner [ref=f2e135]:
+          - button "Toggle sidebar" [ref=f2e136] [cursor=pointer]
+          - generic [ref=f2e139]: Creator AI Settings
+          - generic "The AI is live for this creator. Working here does not turn it off — that is controlled only in her settings." [ref=f2e140]: AI live
+          - button "Switch to light mode" [ref=f2e303] [cursor=pointer]
+          - button "SFW" [ref=f2e145] [cursor=pointer]
+          - button "Reload" [ref=f2e146] [cursor=pointer]
+          - button "Log out" [ref=f2e147] [cursor=pointer]
+        - generic [ref=f2e148]:
+          - generic [ref=f2e306]:
+            - generic [ref=f2e308]:
+              - banner [ref=f2e309]:
+                - generic [ref=f2e310]:
+                  - heading "AI settings" [level=1] [ref=f2e311]
+                  - paragraph [ref=f2e312]: How the AI chats and sells for Luna Rose. Edits apply when you save.
+                - generic [ref=f2e313]:
+                  - generic [ref=f2e314]: Linked pages
+                  - radiogroup "Linked page" [ref=f2e315]:
+                    - radio "@lunarose Free" [checked] [ref=f2e316] [cursor=pointer]:
+                      - text: "@lunarose"
+                      - generic [ref=f2e317]: Free
+                    - radio "@miavale Paid" [ref=f2e318] [cursor=pointer]:
+                      - text: "@miavale"
+                      - generic [ref=f2e319]: Paid
+              - region "AI status" [ref=f2e320]:
+                - generic [ref=f2e321]:
+                  - generic [ref=f2e324]:
+                    - heading "Luna Rose" [level=2] [ref=f2e325]
+                    - generic [ref=f2e326]: "@lunarose · Free page · OnlyFans"
+                  - generic [ref=f2e327]:
+                    - generic [ref=f2e328]: AI is live
+                    - button "Pause AI" [ref=f2e330] [cursor=pointer]
+                - paragraph [ref=f2e333]: The AI is chatting and selling on @lunarose right now. Pausing takes effect at once and doesn't wait for Save.
+                - generic [ref=f2e334]:
+                  - button [ref=f2e335] [cursor=pointer]:
+                    - generic [ref=f2e336]: AI mode
+                    - text: Default
+                  - button [ref=f2e339] [cursor=pointer]:
+                    - generic [ref=f2e340]: Aggressiveness
+                    - text: 1.40× · Balanced
+                  - button [ref=f2e343] [cursor=pointer]:
+                    - generic [ref=f2e344]: Reply speed
+                    - text: Natural
+                  - button [ref=f2e347] [cursor=pointer]:
+                    - generic [ref=f2e348]: Quiet hours
+                    - text: 11 PM to 7 AM
+                  - button [ref=f2e351] [cursor=pointer]:
+                    - generic [ref=f2e352]: PPV ladder
+                    - text: 5 steps, $12 to $60
+            - generic [ref=f2e357]:
+              - navigation "AI settings sections" [ref=f2e358]:
+                - button "AI mode" [ref=f2e359] [cursor=pointer]
+                - button "Persona" [ref=f2e362] [cursor=pointer]
+                - button "Content & limits" [ref=f2e365] [cursor=pointer]
+                - button "Selling" [ref=f2e368] [cursor=pointer]
+                - button "PPV ladder" [ref=f2e371] [cursor=pointer]
+                - button "Funnel pacing" [ref=f2e374] [cursor=pointer]
+                - button "Chat behavior" [ref=f2e377] [cursor=pointer]
+                - button "Automation" [ref=f2e380] [cursor=pointer]
+                - button "Fan lists" [ref=f2e383] [cursor=pointer]
+                - button "Safety" [ref=f2e386] [cursor=pointer]
+              - generic [ref=f2e389]:
+                - region [ref=f2e390]:
+                  - generic [ref=f2e395]:
+                    - heading "AI mode" [level=2] [ref=f2e396]
+                    - paragraph [ref=f2e397]: Who the AI talks to, and when it passes a fan to your team.
+                  - radiogroup "AI mode" [ref=f2e398]:
+                    - radio "Default Chats with every fan and sells naturally." [checked] [ref=f2e399] [cursor=pointer]:
+                      - generic [ref=f2e405]: Default
+                      - generic [ref=f2e406]: Chats with every fan and sells naturally.
+                    - radio "New-sub only Works new subscribers toward a first purchase, then hands them to a chatter." [ref=f2e407] [cursor=pointer]:
+                      - generic [ref=f2e413]: New-sub only
+                      - generic [ref=f2e414]: Works new subscribers toward a first purchase, then hands them to a chatter.
+                    - radio "Coming soon Relationship prep Builds rapport with new subscribers, then hands them to a chatter after a purchase or a set number of messages." [disabled] [ref=f2e415]:
+                      - generic [ref=f2e416]: Coming soon
+                      - generic [ref=f2e423]: Relationship prep
+                      - generic [ref=f2e424]: Builds rapport with new subscribers, then hands them to a chatter after a purchase or a set number of messages.
+                - region [ref=f2e425]:
+                  - generic [ref=f2e430]:
+                    - heading "Persona" [level=2] [ref=f2e431]
+                    - paragraph [ref=f2e432]: Who she is and how she texts. The AI writes every message in this voice.
+                  - generic [ref=f2e433]:
+                    - generic [ref=f2e434]:
+                      - generic [ref=f2e436]:
+                        - generic [ref=f2e437]: Creator name
+                        - generic [ref=f2e438]: The name she uses for herself in chats.
+                      - textbox "Luna" [ref=f2e440]
+                    - generic [ref=f2e441]:
+                      - generic [ref=f2e443]:
+                        - generic [ref=f2e444]: Bio
+                        - generic [ref=f2e445]: "Backstory the AI can draw on: where she lives, what she does, what she's into."
+                      - textbox [ref=f2e446]: 24, lives in Miami. Pilates most mornings, the beach most afternoons. Studying interior design part time and always rearranging her apartment.
+                    - generic [ref=f2e447]:
+                      - generic [ref=f2e449]:
+                        - generic [ref=f2e450]: Persona prompt
+                        - generic [ref=f2e451]: Her personality and tone, in plain words.
+                      - textbox "e.g. Playful, flirty girl next door from Miami. Loves the gym and beach days, and teases her fans." [ref=f2e452]: Playful, flirty girl next door. Teases before she gives anything away, remembers small details about each fan and asks about them later. Short messages, lowercase, the odd emoji. Warm, never needy.
+                      - generic [ref=f2e453]: 197 characters
+                    - generic [ref=f2e454]:
+                      - generic [ref=f2e456]:
+                        - generic [ref=f2e457]: Voice examples
+                        - generic [ref=f2e458]: Real messages she'd send, one per bubble. The AI uses them as examples of her voice.
+                      - generic [ref=f2e459]:
+                        - generic [ref=f2e460]:
+                          - button "Remove this line" [ref=f2e461] [cursor=pointer]
+                          - textbox "Voice example 1" [ref=f2e464]: hey you 🥰 what are you up to tonight
+                        - generic [ref=f2e465]:
+                          - button "Remove this line" [ref=f2e466] [cursor=pointer]
+                          - textbox "Voice example 2" [ref=f2e469]: mmm you have no idea what I just shot…
+                        - generic [ref=f2e470]:
+                          - button "Remove this line" [ref=f2e471] [cursor=pointer]
+                          - textbox "Voice example 3" [ref=f2e474]: ok wait tell me more, now I'm curious 👀
+                        - textbox "Add a voice example" [ref=f2e476]:
+                          - /placeholder: Type a line she'd send, then press Enter
+                - region [ref=f2e477]:
+                  - generic [ref=f2e482]:
+                    - heading "Content & limits" [level=2] [ref=f2e483]
+                    - paragraph [ref=f2e484]: What she sells and what's off the table. The AI never offers anything switched off.
+                  - generic [ref=f2e485]:
+                    - generic [ref=f2e486]:
+                      - generic [ref=f2e488]:
+                        - generic [ref=f2e489]: Nudity
+                        - generic [ref=f2e490]: What her content can show.
+                      - radiogroup "Nudity" [ref=f2e492]:
+                        - radio "Nude" [checked] [ref=f2e493] [cursor=pointer]
+                        - radio "Non-nude only" [ref=f2e494] [cursor=pointer]
+                    - generic [ref=f2e495]:
+                      - generic [ref=f2e497]:
+                        - generic [ref=f2e498]: What she offers
+                        - generic [ref=f2e499]: Click to switch each one on or off.
+                      - generic [ref=f2e500]:
+                        - button "Nudes" [pressed] [ref=f2e501] [cursor=pointer]
+                        - button "Video calls" [ref=f2e507] [cursor=pointer]
+                        - button "Phone calls" [ref=f2e511] [cursor=pointer]
+                        - button "Custom videos" [pressed] [ref=f2e515] [cursor=pointer]
+                        - button "Custom photos" [pressed] [ref=f2e521] [cursor=pointer]
+                    - generic [ref=f2e527]:
+                      - generic [ref=f2e529]:
+                        - generic [ref=f2e530]: Video call rate
+                        - generic [ref=f2e531]: What she charges per minute of a video call.
+                      - generic [ref=f2e533]:
+                        - generic [ref=f2e534]: $
+                        - spinbutton "Video call rate in dollars per minute" [ref=f2e535]
+                        - generic [ref=f2e536]: /min
+                    - generic [ref=f2e537]:
+                      - generic [ref=f2e539]:
+                        - generic [ref=f2e540]: Custom video rate
+                        - generic [ref=f2e541]: What she charges per minute of custom video.
+                      - generic [ref=f2e543]:
+                        - generic [ref=f2e544]: $
+                        - spinbutton "Custom video rate in dollars per minute" [ref=f2e545]: "15"
+                        - generic [ref=f2e546]: /min
+                    - generic [ref=f2e547]:
+                      - generic [ref=f2e549]:
+                        - generic [ref=f2e550]: Fetishes & kinks
+                        - generic [ref=f2e551]: Themes she's happy to play into. Press Enter after each one.
+                      - generic [ref=f2e552]:
+                        - generic [ref=f2e553]:
+                          - text: Feet
+                          - button "Remove Feet" [ref=f2e554] [cursor=pointer]
+                        - generic [ref=f2e557]:
+                          - text: Lingerie
+                          - button "Remove Lingerie" [ref=f2e558] [cursor=pointer]
+                        - generic [ref=f2e561]:
+                          - text: Roleplay
+                          - button "Remove Roleplay" [ref=f2e562] [cursor=pointer]
+                        - generic [ref=f2e565]:
+                          - text: Praise
+                          - button "Remove Praise" [ref=f2e566] [cursor=pointer]
+                        - textbox "Add a fetish or kink" [ref=f2e569]:
+                          - /placeholder: Add another
+                - region [ref=f2e570]:
+                  - generic [ref=f2e575]:
+                    - heading "Selling" [level=2] [ref=f2e576]
+                    - paragraph [ref=f2e577]: How hard the AI sells, and where it sends fans next.
+                  - generic [ref=f2e578]:
+                    - generic [ref=f2e579]:
+                      - generic [ref=f2e581]:
+                        - generic [ref=f2e582]: Aggressiveness
+                        - generic [ref=f2e583]: How hard the AI pushes toward the next sale.
+                      - generic [ref=f2e584]:
+                        - generic [ref=f2e586]:
+                          - generic [ref=f2e587]: 1.40×
+                          - generic [ref=f2e588]: Balanced
+                        - slider "Aggressiveness" [ref=f2e589] [cursor=pointer]: "1.4"
+                        - generic [aria-hidden] [ref=f2e590]:
+                          - generic [ref=f2e591]: Relaxed 1.0×
+                          - generic [ref=f2e592]: 1.5×
+                          - generic [ref=f2e593]: 2.0×
+                          - generic [ref=f2e594]: Max 2.5×
+                    - generic [ref=f2e595]:
+                      - generic [ref=f2e597]:
+                        - generic [ref=f2e598]: Page size
+                        - generic [ref=f2e599]: Big pages sell for reach. Small pages sell through a girlfriend experience.
+                      - radiogroup "Page size" [ref=f2e601]:
+                        - radio "Small page (GFE)" [checked] [ref=f2e602] [cursor=pointer]
+                        - radio "Big page" [ref=f2e603] [cursor=pointer]
+                    - generic [ref=f2e604]:
+                      - generic [ref=f2e606]:
+                        - generic [ref=f2e607]: Page role
+                        - generic [ref=f2e608]: Whether this page upsells fans to a VIP page.
+                      - radiogroup "Page role" [ref=f2e610]:
+                        - radio "Standalone" [ref=f2e611] [cursor=pointer]
+                        - radio "Free page" [checked] [ref=f2e612] [cursor=pointer]
+                        - radio "VIP page" [ref=f2e613] [cursor=pointer]
+                    - generic [ref=f2e614]:
+                      - generic [ref=f2e616]:
+                        - generic [ref=f2e617]: VIP page
+                        - generic [ref=f2e618]: The page this one sends fans to, and its subscription price.
+                      - generic [ref=f2e619]:
+                        - textbox "VIP page handle" [ref=f2e620]:
+                          - /placeholder: "@herVIP"
+                          - text: "@miavale"
+                        - generic [ref=f2e621]:
+                          - generic [ref=f2e622]: $
+                          - spinbutton "VIP subscription price in dollars" [ref=f2e623]: "14.99"
+                          - generic [ref=f2e624]: /mo
+                - region [ref=f2e625]:
+                  - generic [ref=f2e630]:
+                    - heading "PPV ladder" [level=2] [ref=f2e631]
+                    - paragraph [ref=f2e632]: The prices the AI works up through, one step after another.
+                  - generic [ref=f2e633]:
+                    - generic [ref=f2e634]:
+                      - generic [ref=f2e635]:
+                        - button "Remove step 1" [ref=f2e637] [cursor=pointer]
+                        - generic [ref=f2e640]:
+                          - generic [ref=f2e641]: $
+                          - spinbutton "Step 1 price in dollars" [ref=f2e642]: "12"
+                        - generic [ref=f2e643]: Step 1
+                      - generic [ref=f2e644]:
+                        - button "Remove step 2" [ref=f2e646] [cursor=pointer]
+                        - generic [ref=f2e649]:
+                          - generic [ref=f2e650]: $
+                          - spinbutton "Step 2 price in dollars" [ref=f2e651]: "18"
+                        - generic [ref=f2e652]: Step 2
+                      - generic [ref=f2e653]:
+                        - button "Remove step 3" [ref=f2e655] [cursor=pointer]
+                        - generic [ref=f2e658]:
+                          - generic [ref=f2e659]: $
+                          - spinbutton "Step 3 price in dollars" [ref=f2e660]: "30"
+                        - generic [ref=f2e661]: Step 3
+                      - generic [ref=f2e662]:
+                        - button "Remove step 4" [ref=f2e664] [cursor=pointer]
+                        - generic [ref=f2e667]:
+                          - generic [ref=f2e668]: $
+                          - spinbutton "Step 4 price in dollars" [ref=f2e669]: "45"
+                        - generic [ref=f2e670]: Step 4
+                      - generic [ref=f2e671]:
+                        - button "Remove step 5" [ref=f2e673] [cursor=pointer]
+                        - generic [ref=f2e676]:
+                          - generic [ref=f2e677]: $
+                          - spinbutton "Step 5 price in dollars" [ref=f2e678]: "60"
+                        - generic [ref=f2e679]: Step 5
+                      - button "Add step" [ref=f2e680] [cursor=pointer]
+                    - generic [ref=f2e683]:
+                      - generic [ref=f2e684]: Minimum $5 a step. The AI offers them in this order.
+                      - button "Use the default ladder" [ref=f2e685] [cursor=pointer]
+                - region [ref=f2e688]:
+                  - generic [ref=f2e693]:
+                    - heading "Funnel pacing" [level=2] [ref=f2e694]
+                    - paragraph [ref=f2e695]: The rhythm of each chat. Empty values use the engine's tuned default.
+                  - generic [ref=f2e696]:
+                    - generic [ref=f2e697]:
+                      - generic [ref=f2e699]:
+                        - generic [ref=f2e700]: Messages before first PPV
+                        - generic [ref=f2e701]: How long she warms a fan up before the first offer.
+                      - generic [ref=f2e703]:
+                        - generic [ref=f2e704]:
+                          - 'button "Fewer: Messages before first PPV" [ref=f2e705] [cursor=pointer]'
+                          - spinbutton "Messages before first PPV" [ref=f2e708]: "8"
+                          - 'button "More: Messages before first PPV" [ref=f2e709] [cursor=pointer]'
+                        - generic [ref=f2e712]:
+                          - button "Use default (6)" [ref=f2e713] [cursor=pointer]
+                          - generic [ref=f2e714]: Range 2 to 20
+                    - generic [ref=f2e715]:
+                      - generic [ref=f2e717]:
+                        - generic [ref=f2e718]: Turns to raise the price
+                        - generic [ref=f2e719]: Heated turns before the AI moves to the next step.
+                      - generic [ref=f2e721]:
+                        - generic [ref=f2e722]:
+                          - 'button "Fewer: Turns to raise the price" [ref=f2e723] [cursor=pointer]'
+                          - spinbutton "Turns to raise the price" [ref=f2e726]
+                          - 'button "More: Turns to raise the price" [ref=f2e727] [cursor=pointer]'
+                        - generic [ref=f2e730]:
+                          - text: Engine default
+                          - generic [ref=f2e731]: Range 1 to 10
+                    - generic [ref=f2e732]:
+                      - generic [ref=f2e734]:
+                        - generic [ref=f2e735]: Turns before teasing
+                        - generic [ref=f2e736]: Rapport turns before the tease step.
+                      - generic [ref=f2e738]:
+                        - generic [ref=f2e739]:
+                          - 'button "Fewer: Turns before teasing" [ref=f2e740] [cursor=pointer]'
+                          - spinbutton "Turns before teasing" [ref=f2e743]
+                          - 'button "More: Turns before teasing" [ref=f2e744] [cursor=pointer]'
+                        - generic [ref=f2e747]:
+                          - text: Engine default
+                          - generic [ref=f2e748]: Range 1 to 12
+                    - generic [ref=f2e749]:
+                      - generic [ref=f2e751]:
+                        - generic [ref=f2e752]: Cold turns before backing off
+                        - generic [ref=f2e753]: Quiet turns before she eases up.
+                      - generic [ref=f2e755]:
+                        - generic [ref=f2e756]:
+                          - 'button "Fewer: Cold turns before backing off" [ref=f2e757] [cursor=pointer]'
+                          - spinbutton "Cold turns before backing off" [ref=f2e760]
+                          - 'button "More: Cold turns before backing off" [ref=f2e761] [cursor=pointer]'
+                        - generic [ref=f2e764]:
+                          - text: Engine default
+                          - generic [ref=f2e765]: Range 2 to 15
+                - region [ref=f2e766]:
+                  - generic [ref=f2e771]:
+                    - heading "Chat behavior" [level=2] [ref=f2e772]
+                    - paragraph [ref=f2e773]: How fast she replies, when she slows down, and what she says about where she is.
+                  - radiogroup "Reply speed" [ref=f2e774]:
+                    - radio "Natural Paces replies like a person with a life. Hardest to spot." [checked] [ref=f2e775] [cursor=pointer]:
+                      - generic [ref=f2e779]:
+                        - text: Natural
+                        - generic [ref=f2e780]: Paces replies like a person with a life. Hardest to spot.
+                    - radio "Quick Replies sooner. Some fans will notice the speed." [ref=f2e781] [cursor=pointer]:
+                      - generic [ref=f2e785]:
+                        - text: Quick
+                        - generic [ref=f2e786]: Replies sooner. Some fans will notice the speed.
+                    - radio "Instant Replies right away. The strongest sign of a bot." [ref=f2e787] [cursor=pointer]:
+                      - generic [ref=f2e791]:
+                        - text: Instant
+                        - generic [ref=f2e792]: Replies right away. The strongest sign of a bot.
+                  - generic [ref=f2e793]:
+                    - generic [ref=f2e794]:
+                      - generic [ref=f2e799]:
+                        - generic [ref=f2e800]: Quiet hours
+                        - generic [ref=f2e801]: She replies more slowly in this window, like she's asleep or away. She never stops replying.
+                      - button "Quiet hours" [pressed] [ref=f2e803] [cursor=pointer]
+                    - generic [ref=f2e805]:
+                      - generic [ref=f2e832]:
+                        - generic [ref=f2e833]: 12 AM
+                        - generic [ref=f2e834]: 6 AM
+                        - generic [ref=f2e835]: 12 PM
+                        - generic [ref=f2e836]: 6 PM
+                        - generic [ref=f2e837]: 12 AM
+                      - generic [ref=f2e838]:
+                        - generic [ref=f2e839]:
+                          - generic [ref=f2e840]: From
+                          - combobox "Quiet hours start" [ref=f2e842] [cursor=pointer]:
+                            - option "Not set"
+                            - option "12 AM"
+                            - option "1 AM"
+                            - option "2 AM"
+                            - option "3 AM"
+                            - option "4 AM"
+                            - option "5 AM"
+                            - option "6 AM"
+                            - option "7 AM"
+                            - option "8 AM"
+                            - option "9 AM"
+                            - option "10 AM"
+                            - option "11 AM"
+                            - option "12 PM"
+                            - option "1 PM"
+                            - option "2 PM"
+                            - option "3 PM"
+                            - option "4 PM"
+                            - option "5 PM"
+                            - option "6 PM"
+                            - option "7 PM"
+                            - option "8 PM"
+                            - option "9 PM"
+                            - option "10 PM"
+                            - option "11 PM" [selected]
+                        - generic [ref=f2e843]:
+                          - generic [ref=f2e844]: To
+                          - combobox "Quiet hours end" [ref=f2e846] [cursor=pointer]:
+                            - option "Not set"
+                            - option "12 AM"
+                            - option "1 AM"
+                            - option "2 AM"
+                            - option "3 AM"
+                            - option "4 AM"
+                            - option "5 AM"
+                            - option "6 AM"
+                            - option "7 AM" [selected]
+                            - option "8 AM"
+                            - option "9 AM"
+                            - option "10 AM"
+                            - option "11 AM"
+                            - option "12 PM"
+                            - option "1 PM"
+                            - option "2 PM"
+                            - option "3 PM"
+                            - option "4 PM"
+                            - option "5 PM"
+                            - option "6 PM"
+                            - option "7 PM"
+                            - option "8 PM"
+                            - option "9 PM"
+                            - option "10 PM"
+                            - option "11 PM"
+                        - generic [ref=f2e847]:
+                          - generic [ref=f2e848]: Her time zone
+                          - generic [ref=f2e849]:
+                            - generic [ref=f2e850]: UTC
+                            - spinbutton "Hours from UTC" [ref=f2e851]: "-5"
+                    - generic [ref=f2e852]:
+                      - generic [ref=f2e857]:
+                        - generic [ref=f2e858]: Location
+                        - generic [ref=f2e859]: What she tells fans about where she is.
+                      - radiogroup "Location" [ref=f2e861]:
+                        - radio "Hide it" [ref=f2e862] [cursor=pointer]
+                        - radio "Match the fan's" [checked] [ref=f2e863] [cursor=pointer]
+                        - radio "Share hers" [ref=f2e864] [cursor=pointer]
+                    - generic [ref=f2e865]:
+                      - generic [ref=f2e867]:
+                        - generic [ref=f2e868]: City
+                        - generic [ref=f2e869]: The place she mentions.
+                      - textbox "e.g. Miami, FL" [ref=f2e871]: Miami, FL
+                - region [ref=f2e872]:
+                  - generic [ref=f2e877]:
+                    - heading "Automation" [level=2] [ref=f2e878]
+                    - paragraph [ref=f2e879]: What the AI does on its own, and when it hands a fan to a person.
+                  - generic [ref=f2e880]:
+                    - generic [ref=f2e881]:
+                      - generic [ref=f2e886]:
+                        - generic [ref=f2e887]: Mass messages
+                        - generic [ref=f2e888]: Let the AI send scheduled mass messages to her fans.
+                      - button "Mass messages" [pressed] [ref=f2e890] [cursor=pointer]
+                    - generic [ref=f2e892]:
+                      - generic [ref=f2e897]:
+                        - generic [ref=f2e898]: Nudges
+                        - generic [ref=f2e899]: Let the AI follow up with fans who've gone quiet.
+                      - button "Nudges" [pressed] [ref=f2e901] [cursor=pointer]
+                    - generic [ref=f2e903]:
+                      - generic [ref=f2e908]:
+                        - generic [ref=f2e909]: Vault auto-select
+                        - generic [ref=f2e910]: Let the AI choose which vault content to send.
+                      - button "Vault auto-select" [pressed] [ref=f2e912] [cursor=pointer]
+                    - generic [ref=f2e914]:
+                      - generic [ref=f2e919]:
+                        - generic [ref=f2e920]: Human chatters available
+                        - generic [ref=f2e921]: "On: offers of $500 or more and new-sub hand-offs go to a person. Off: the AI handles everything itself, so no fan waits. Safety stops apply either way."
+                      - button "Human chatters available" [pressed] [ref=f2e923] [cursor=pointer]
+                - region [ref=f2e925]:
+                  - generic [ref=f2e926]:
+                    - generic [ref=f2e930]:
+                      - heading "Fan lists" [level=2] [ref=f2e931]
+                      - paragraph [ref=f2e932]: Give a list its own mode or aggressiveness. Fans in it use these instead of the page settings; everyone else is unaffected.
+                    - generic [ref=f2e933]: Rolling out
+                  - generic [ref=f2e936]:
+                    - generic [ref=f2e937]:
+                      - generic [ref=f2e938]: List
+                      - generic [ref=f2e939]: AI mode
+                      - generic [ref=f2e940]: Aggressiveness
+                    - generic [ref=f2e941]:
+                      - generic "Whales" [ref=f2e942]: 3 fans
+                      - combobox "AI mode for Whales" [ref=f2e946] [cursor=pointer]:
+                        - option "Same as page" [selected]
+                        - option "Default"
+                        - option "New-sub only"
+                        - option "Relationship prep"
+                      - spinbutton "Aggressiveness for Whales" [ref=f2e948]: "1.8"
+                      - button "Clear Whales overrides" [ref=f2e949] [cursor=pointer]
+                    - generic [ref=f2e952]:
+                      - generic "Regulars" [ref=f2e953]: 3 fans
+                      - combobox "AI mode for Regulars" [ref=f2e957] [cursor=pointer]:
+                        - option "Same as page" [selected]
+                        - option "Default"
+                        - option "New-sub only"
+                        - option "Relationship prep"
+                      - spinbutton "Aggressiveness for Regulars" [ref=f2e959]
+                    - generic [ref=f2e960]:
+                      - generic "Fans" [ref=f2e961]: 1,240 fans
+                      - combobox "AI mode for Fans" [ref=f2e965] [cursor=pointer]:
+                        - option "Same as page" [selected]
+                        - option "Default"
+                        - option "New-sub only"
+                        - option "Relationship prep"
+                      - spinbutton "Aggressiveness for Fans" [ref=f2e967]
+                    - generic [ref=f2e968]:
+                      - generic "Following" [ref=f2e969]: 380 fans
+                      - combobox "AI mode for Following" [ref=f2e973] [cursor=pointer]:
+                        - option "Same as page" [selected]
+                        - option "Default"
+                        - option "New-sub only"
+                        - option "Relationship prep"
+                      - spinbutton "Aggressiveness for Following" [ref=f2e975]
+                - region [ref=f2e976]:
+                  - generic [ref=f2e977]:
+                    - generic [ref=f2e981]:
+                      - heading "Safety" [level=2] [ref=f2e982]
+                      - paragraph [ref=f2e983]: Protections built into the engine. They're on for every creator and can't be changed here.
+                    - generic [ref=f2e984]: Always on
+                  - list [ref=f2e988]:
+                    - listitem [ref=f2e989]: Hands off to a person at once on any sign of a minor or self-harm
+                    - listitem [ref=f2e992]: Never states a price or says "free" in a message. The engine owns pricing.
+                    - listitem [ref=f2e995]: Never admits to being an AI or a bot
+                    - listitem [ref=f2e998]: No off-platform payments, contact details or media links
+                    - listitem [ref=f2e1001]: Sends offers of $500 or more to a human closer
+                    - listitem [ref=f2e1004]: Steps back the moment a person replies to that fan
+                    - listitem [ref=f2e1007]: Anti-repeat checks and price floors are enforced in code
+          - generic "Compare layouts" [ref=f2e1010]:
+            - generic [ref=f2e1011]: Current layout
+            - radiogroup "Layout" [ref=f2e1012]:
+              - radio "Now" [checked] [ref=f2e1013] [cursor=pointer]
+              - radio "A" [ref=f2e1014] [cursor=pointer]
+              - radio "B" [ref=f2e1015] [cursor=pointer]
+              - radio "C" [ref=f2e1016] [cursor=pointer]
+              - radio "D" [ref=f2e1017] [cursor=pointer]
+              - radio "E" [ref=f2e1018] [cursor=pointer]

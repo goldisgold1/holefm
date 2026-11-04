@@ -1,0 +1,38 @@
+test_browser_acceptance_is_current_exact_snapshot_not_agent_approved_flag (production_reel_workflow_candidate.test_projection.ProjectionTests.test_browser_acceptance_is_current_exact_snapshot_not_agent_approved_flag) ... ok
+test_current_owned_native_route_test_gate_and_explicit_frame_compile_to_core (production_reel_workflow_candidate.test_projection.ProjectionTests.test_current_owned_native_route_test_gate_and_explicit_frame_compile_to_core) ... ok
+test_native_compiler_source_version_is_inside_the_frozen_core_gates (production_reel_workflow_candidate.test_projection.ProjectionTests.test_native_compiler_source_version_is_inside_the_frozen_core_gates) ... ok
+test_saved_storyboard_order_is_exact_native_handoff_not_recommendation (production_reel_workflow_candidate.test_projection.ProjectionTests.test_saved_storyboard_order_is_exact_native_handoff_not_recommendation) ... ok
+test_test_stage_gate_and_ec_revision_source_changes_block (production_reel_workflow_candidate.test_projection.ProjectionTests.test_test_stage_gate_and_ec_revision_source_changes_block) ... ok
+test_unresolved_native_duration_or_identity_reference_never_becomes_video (production_reel_workflow_candidate.test_projection.ProjectionTests.test_unresolved_native_duration_or_identity_reference_never_becomes_video) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.249s
+
+OK
+test_actual_owned_projection_browser_source_original_bytes_pil_probe_and_native_payload (production_reel_workflow_candidate.test_facts.FactsTests.test_actual_owned_projection_browser_source_original_bytes_pil_probe_and_native_payload) ... ok
+test_current_original_hash_upload_expiry_and_browser_source_all_required (production_reel_workflow_candidate.test_facts.FactsTests.test_current_original_hash_upload_expiry_and_browser_source_all_required) ... ok
+test_no_probe_metadata_shortcut_or_missing_upload_factory (production_reel_workflow_candidate.test_facts.FactsTests.test_no_probe_metadata_shortcut_or_missing_upload_factory) ... ok
+test_resolved_input_reorder_or_substitution_and_disabled_factory_reject (production_reel_workflow_candidate.test_facts.FactsTests.test_resolved_input_reorder_or_substitution_and_disabled_factory_reject) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.768s
+
+OK
+test_actual_native_preflight_then_exact_split_core_submit_query_collect (production_reel_workflow_candidate.test_kling.KlingTests.test_actual_native_preflight_then_exact_split_core_submit_query_collect) ... ok
+test_binary_and_packet_tampering_block (production_reel_workflow_candidate.test_kling.KlingTests.test_binary_and_packet_tampering_block) ... ok
+test_current_native_registry_query_journal_then_owned_kling_projection (production_reel_workflow_candidate.test_kling.KlingTests.test_current_native_registry_query_journal_then_owned_kling_projection) ... ok
+test_element_journal_offline_provision_owner_and_source_hash_bound (production_reel_workflow_candidate.test_kling.KlingTests.test_element_journal_offline_provision_owner_and_source_hash_bound) ... ok
+test_native_lost_reply_retains_core_ambiguous_one_attempt (production_reel_workflow_candidate.test_kling.KlingTests.test_native_lost_reply_retains_core_ambiguous_one_attempt) ... ok
+test_observation_age_does_not_strand_paid_collection_but_fresh_preflight_stays_mandatory (production_reel_workflow_candidate.test_kling.KlingTests.test_observation_age_does_not_strand_paid_collection_but_fresh_preflight_stays_mandatory) ... ok
+test_wrong_live_saved_element_never_reaches_paid_command (production_reel_workflow_candidate.test_kling.KlingTests.test_wrong_live_saved_element_never_reaches_paid_command) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.332s
+
+OK
+test_master_preview_is_read_only_bound_to_cookie_original_grant_and_hash (production_reel_workflow_candidate.test_rv_review.RVReviewTests.test_master_preview_is_read_only_bound_to_cookie_original_grant_and_hash) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 12.167s
+
+OK

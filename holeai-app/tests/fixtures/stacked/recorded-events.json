@@ -1,0 +1,285 @@
+{
+  "provenance": {
+    "source": "https://api.stacked.com/external-service/openapi.json",
+    "version": "1.0.0-beta",
+    "recordedAt": "2026-10-10",
+    "sha256": "641dce259c5d3a7396e173d321e102ff8723642a3c456885fc7119f235a7f841",
+    "note": "Public contract examples only; no authenticated API calls or private data."
+  },
+  "examples": {
+    "asset.ready": {
+      "createdAt": "2026-09-08T15:04:05Z",
+      "data": {
+        "assetPublicId": "V1StGXR8_Z5jdHi6B-myT",
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "mediaType": "audio",
+        "state": "ready"
+      },
+      "id": "asset.ready:V1StGXR8_Z5jdHi6B-myT",
+      "type": "asset.ready"
+    },
+    "follower.created": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "followEventId": "184223",
+        "source": "organic",
+        "userId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d"
+      },
+      "id": "follower.created:184223",
+      "type": "follower.created"
+    },
+    "mass_message.cancelled": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "massMessageId": "V1StGXR8_Z5jdHi6B-myT",
+        "state": "canceled"
+      },
+      "id": "mass_message.cancelled:V1StGXR8_Z5jdHi6B-myT",
+      "type": "mass_message.cancelled"
+    },
+    "mass_message.completed": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "failedCount": 2,
+        "massMessageId": "V1StGXR8_Z5jdHi6B-myT",
+        "recipientCount": 120,
+        "sentCount": 118,
+        "state": "completed"
+      },
+      "id": "mass_message.completed:V1StGXR8_Z5jdHi6B-myT",
+      "type": "mass_message.completed"
+    },
+    "mass_message.failed": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "massMessageId": "V1StGXR8_Z5jdHi6B-myT",
+        "state": "failed"
+      },
+      "id": "mass_message.failed:V1StGXR8_Z5jdHi6B-myT",
+      "type": "mass_message.failed"
+    },
+    "message.created": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "channel": {
+          "channelUrl": "sendbird_group_channel_12345_abcdef",
+          "customType": "DIRECT",
+          "name": "Direct message"
+        },
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "message": {
+          "createdAt": 1787756645000,
+          "customType": "",
+          "messageId": 238303376,
+          "text": "Hello!",
+          "type": "MESG",
+          "userId": "member_123"
+        },
+        "sender": {
+          "nickname": "Alex",
+          "profileUrl": "https://cdn.example.com/avatar.jpg",
+          "userId": "member_123"
+        }
+      },
+      "id": "3b7d1f0e9c2a4d5b8e6f7a1c2d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f6",
+      "type": "message.created"
+    },
+    "message.deleted": {
+      "createdAt": "2026-08-26T15:06:05Z",
+      "data": {
+        "channel": {
+          "channelUrl": "sendbird_group_channel_12345_abcdef",
+          "customType": "DIRECT",
+          "name": "Direct message"
+        },
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "message": {
+          "createdAt": 1787756645000,
+          "customType": "",
+          "messageId": 238303376,
+          "text": "Deleted message",
+          "type": "MESG",
+          "userId": "member_123"
+        },
+        "sender": {
+          "nickname": "Alex",
+          "profileUrl": "https://cdn.example.com/avatar.jpg",
+          "userId": "member_123"
+        }
+      },
+      "id": "5d9f3a2b1e4c6f7d0a8b9c3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f60718",
+      "type": "message.deleted"
+    },
+    "message.updated": {
+      "createdAt": "2026-08-26T15:05:05Z",
+      "data": {
+        "channel": {
+          "channelUrl": "sendbird_group_channel_12345_abcdef",
+          "customType": "DIRECT",
+          "name": "Direct message"
+        },
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "message": {
+          "createdAt": 1787756645000,
+          "customType": "",
+          "messageId": 238303376,
+          "text": "Updated message",
+          "type": "MESG",
+          "userId": "member_123"
+        },
+        "sender": {
+          "nickname": "Alex",
+          "profileUrl": "https://cdn.example.com/avatar.jpg",
+          "userId": "member_123"
+        }
+      },
+      "id": "4c8e2f1a0d3b5e6c9f7a8b2d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f607",
+      "type": "message.updated"
+    },
+    "payment.failed": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "buyerUserId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "currency": "usd",
+        "paidUnitAmount": 1099,
+        "status": "failed",
+        "transactionId": "pi_3Q2W3E4R5T6Y7U8J:000001",
+        "type": "membership"
+      },
+      "id": "payment.failed:pi_3Q2W3E4R5T6Y7U8J:000001",
+      "type": "payment.failed"
+    },
+    "payment.refunded": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "buyerUserId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "currency": "usd",
+        "paidUnitAmount": 500,
+        "postPublicId": "Zx9Qk2a",
+        "refundedUnitAmount": 500,
+        "status": "refunded",
+        "transactionId": "pi_3Q2W3E4R5T6Y7U8I:000001",
+        "type": "post"
+      },
+      "id": "payment.refunded:pi_3Q2W3E4R5T6Y7U8I:000001:500",
+      "type": "payment.refunded"
+    },
+    "payment.succeeded": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "buyerUserId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "currency": "usd",
+        "paidUnitAmount": 1099,
+        "status": "succeeded",
+        "transactionId": "pi_3Q2W3E4R5T6Y7U8I:000001",
+        "type": "membership"
+      },
+      "id": "payment.succeeded:pi_3Q2W3E4R5T6Y7U8I:000001",
+      "type": "payment.succeeded"
+    },
+    "post.deleted": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "postPublicId": "Zx9Qk2a",
+        "state": "published"
+      },
+      "id": "post.deleted:Zx9Qk2a",
+      "type": "post.deleted"
+    },
+    "post.published": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "postPublicId": "Zx9Qk2a",
+        "state": "published"
+      },
+      "id": "post.published:Zx9Qk2a",
+      "type": "post.published"
+    },
+    "post.updated": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "postPublicId": "Zx9Qk2a",
+        "state": "published",
+        "updatedAt": "2026-08-26T15:04:05Z"
+      },
+      "id": "post.updated:Zx9Qk2a:1787756645",
+      "type": "post.updated"
+    },
+    "subscription.cancelled": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "cancelAtPeriodEnd": true,
+        "canceledAt": "2026-08-26T15:04:05Z",
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "currentPeriodEnd": "2026-09-26T15:04:05Z",
+        "status": "active",
+        "subscriptionId": "sub_1Q2W3E4R5T6Y7U8I",
+        "tier": {
+          "stripeProductId": "prod_creator_vip"
+        },
+        "userId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d"
+      },
+      "id": "subscription.cancelled:sub_1Q2W3E4R5T6Y7U8I:1787756645",
+      "type": "subscription.cancelled"
+    },
+    "subscription.created": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "cancelAtPeriodEnd": false,
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "currentPeriodEnd": "2026-09-26T15:04:05Z",
+        "isFirstSubscription": true,
+        "status": "active",
+        "subscriptionId": "sub_1Q2W3E4R5T6Y7U8I",
+        "tier": {
+          "stripeProductId": "prod_creator_vip"
+        },
+        "userId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d"
+      },
+      "id": "subscription.created:sub_1Q2W3E4R5T6Y7U8I",
+      "type": "subscription.created"
+    },
+    "subscription.expired": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "cancelAtPeriodEnd": true,
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "status": "canceled",
+        "subscriptionId": "sub_1Q2W3E4R5T6Y7U8I",
+        "tier": {
+          "stripeProductId": "prod_creator_vip"
+        },
+        "userId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d"
+      },
+      "id": "subscription.expired:sub_1Q2W3E4R5T6Y7U8I",
+      "type": "subscription.expired"
+    },
+    "subscription.renewed": {
+      "createdAt": "2026-08-26T15:04:05Z",
+      "data": {
+        "cancelAtPeriodEnd": false,
+        "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+        "currentPeriodEnd": "2026-09-26T15:04:05Z",
+        "currentPeriodStart": "2026-08-26T15:04:05Z",
+        "status": "active",
+        "subscriptionId": "sub_1Q2W3E4R5T6Y7U8I",
+        "tier": {
+          "stripeProductId": "prod_creator_vip"
+        },
+        "userId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d"
+      },
+      "id": "subscription.renewed:sub_1Q2W3E4R5T6Y7U8I:1787756645",
+      "type": "subscription.renewed"
+    }
+  }
+}

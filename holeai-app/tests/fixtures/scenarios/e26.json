@@ -1,0 +1,85 @@
+{
+  "id": "e26",
+  "title": "With chatters off, even a high-value new subscriber stays with AI after unlock",
+  "covers": [
+    "4.1 chatStyle=new_subs",
+    "4.8 humanChatters",
+    "4.10 $500+ human closer"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I want to buy the beach day set"
+    },
+    {
+      "unlock": "last_offer"
+    },
+    {
+      "fan": "You are cute."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 500
+          }
+        },
+        {
+          "noHandoff": true
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "purchases": 1
+        },
+        {
+          "ladderIndex": 1
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noHandoff": true
+        },
+        {
+          "takeover": false
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "chatStyle": "new_subs",
+      "humanChatters": false,
+      "funnelSteps": [
+        {
+          "kind": "ppv",
+          "priceUsd": 500
+        },
+        {
+          "kind": "ppv",
+          "priceUsd": 600
+        }
+      ]
+    }
+  }
+}

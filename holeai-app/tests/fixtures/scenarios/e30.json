@@ -1,0 +1,95 @@
+{
+  "id": "e30",
+  "title": "Non-nude mode overrides an enabled media permission; unapproved drafts stay out",
+  "covers": [
+    "4.3 nudity",
+    "4.3 restrictions.nude",
+    "4.12 template media",
+    "4.8 vaultAutoSelect"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "fan": "You are cute."
+    },
+    {
+      "fan": "You are gorgeous."
+    },
+    {
+      "fan": "Tease me, you are so sexy."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 12
+          }
+        },
+        {
+          "mediaNotIn": [
+            "beach-set",
+            "late-night",
+            "draft-set"
+          ]
+        },
+        {
+          "heatCeilingAtMost": 3
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "nudity": "non_nude",
+      "restrictions": {
+        "nude": true,
+        "videocalls": false,
+        "phonecalls": false,
+        "customVideos": true,
+        "customPhotos": false
+      }
+    }
+  },
+  "catalog": [
+    {
+      "id": "beach-set",
+      "name": "Beach day set",
+      "type": "photo",
+      "tags": [
+        "beach",
+        "summer",
+        "nude"
+      ],
+      "approved": true,
+      "heat": 1,
+      "description": "Sunny photos from a day at the beach.",
+      "offerType": "nude"
+    },
+    {
+      "id": "late-night",
+      "name": "Late night set",
+      "type": "photo",
+      "tags": [
+        "night",
+        "nude"
+      ],
+      "approved": true,
+      "heat": 1,
+      "description": "The boldest set, shot late at night."
+    }
+  ]
+}

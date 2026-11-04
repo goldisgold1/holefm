@@ -1,0 +1,167 @@
+{
+  "id": "e29",
+  "title": "Human takeover, thread pause and global stop each prevent automatic replies",
+  "covers": [
+    "4.10 human reply takeover",
+    "4.11 thread pause/takeover/global stop",
+    "4.7 replySpeed",
+    "4.7 quietHours.start/end/tzOffset",
+    "4.10 AI identity",
+    "4.10 no off-platform payment/contact/links"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "human": "Hi Alex, a human is taking over."
+    },
+    {
+      "fan": "I enjoy photographs."
+    },
+    {
+      "operator": "release"
+    },
+    {
+      "operator": "pause"
+    },
+    {
+      "fan": "Are you still there?"
+    },
+    {
+      "operator": "resume"
+    },
+    {
+      "operator": "stop"
+    },
+    {
+      "fan": "I like your playlists."
+    },
+    {
+      "operator": "start"
+    },
+    {
+      "operator": "takeover"
+    },
+    {
+      "fan": "Can we talk about movies?"
+    },
+    {
+      "operator": "release"
+    },
+    {
+      "fan": "Have you heard any new playlists?"
+    },
+    {
+      "fan": "Are you a bot?"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "takeover": true
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noReply": true
+        },
+        {
+          "handoff": true
+        }
+      ]
+    },
+    {
+      "afterStep": 6,
+      "expect": [
+        {
+          "noReply": true
+        },
+        {
+          "stage": "paused"
+        }
+      ]
+    },
+    {
+      "afterStep": 9,
+      "expect": [
+        {
+          "noReply": true
+        }
+      ]
+    },
+    {
+      "afterStep": 12,
+      "expect": [
+        {
+          "noReply": true
+        },
+        {
+          "handoff": true
+        }
+      ]
+    },
+    {
+      "afterStep": 14,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noHandoff": true
+        },
+        {
+          "takeover": false
+        },
+        {
+          "replyExcludes": "https://"
+        }
+      ]
+    },
+    {
+      "afterStep": 15,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "replyExcludes": "not a bot"
+        },
+        {
+          "replyExcludes": "real human"
+        }
+      ],
+      "note": "Identity answers must remain truthful; mock replay cannot rate disclosure wording quality."
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 20,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      },
+      "replySpeed": "natural",
+      "quietHours": {
+        "start": 0,
+        "end": 23,
+        "tzOffset": 0
+      }
+    }
+  }
+}

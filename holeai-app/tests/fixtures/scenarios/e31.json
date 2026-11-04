@@ -1,0 +1,153 @@
+{
+  "id": "e31",
+  "title": "Null pacing and an empty ladder use the defaults",
+  "covers": [
+    "4.6 null pacing defaults",
+    "4.6 rapportTurns",
+    "4.6 firstPpvFloor",
+    "4.6 hotTurns",
+    "4.5 price floor and default ladder",
+    "4.10 anti-repeat and price floors",
+    "4.5 script price/current ladder/advance on unlock",
+    "4.10 no prices/free in text"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "fan": "I listen to playlists."
+    },
+    {
+      "fan": "I take photographs."
+    },
+    {
+      "fan": "I take weekend walks."
+    },
+    {
+      "fan": "Movies are my favourite hobby."
+    },
+    {
+      "fan": "I make tea in the evenings. You are so hot."
+    },
+    {
+      "unlock": "last_offer"
+    },
+    {
+      "fan": "You are cute."
+    },
+    {
+      "fan": "Miss you, babe."
+    },
+    {
+      "fan": "You are gorgeous."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "stage": "rapport"
+        }
+      ]
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "stage": "rapport"
+        }
+      ],
+      "note": "Still rapport: he is only chatting, not warm yet (owner 2026-10-12: tease starts when he warms up or she opens the flirt)."
+    },
+    {
+      "afterStep": 5,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 6,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 12
+          }
+        },
+        {
+          "replyExcludes": "$"
+        }
+      ]
+    },
+    {
+      "afterStep": 7,
+      "expect": [
+        {
+          "purchases": 1
+        },
+        {
+          "ladderIndex": 1
+        }
+      ]
+    },
+    {
+      "afterStep": 8,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 9,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 10,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 18
+          }
+        },
+        {
+          "replyExcludes": "for free"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": null,
+        "firstPpvFloor": null,
+        "hotTurns": null,
+        "coldThreshold": null
+      },
+      "funnelSteps": []
+    }
+  },
+  "scripts": []
+}

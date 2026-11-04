@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/research/v1/common.schema.json",
+  "title": "research.v1 common result envelope",
+  "type": "object",
+  "required": ["schema_version", "request_id", "run_id", "status", "observed_at", "data"],
+  "properties": {
+    "schema_version": {"const": "research.v1"},
+    "request_id": {"type": "string"},
+    "run_id": {"type": "string"},
+    "status": {"enum": ["ok", "partial", "error"]},
+    "observed_at": {"type": "string"},
+    "data": {"type": "object"},
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["field", "reason"],
+        "properties": {
+          "field": {"type": "string"},
+          "reason": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "provenance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "url", "captured_at"],
+        "properties": {
+          "source": {"type": "string"},
+          "url": {"type": "string"},
+          "captured_at": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

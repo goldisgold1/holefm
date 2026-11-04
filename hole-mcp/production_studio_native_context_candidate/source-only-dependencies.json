@@ -1,0 +1,34 @@
+{
+  "schema": "native-studio-context-source-only-dependencies.v1",
+  "command": "python -B -X utf8 -m production_studio_native_context_candidate.verify",
+  "directories": [
+    "production_studio_native_context_candidate",
+    "production_studio_recipe_candidate",
+    "production_admission_candidate",
+    "production_access_candidate",
+    "production_bootstrap_candidate",
+    "production_approval_candidate",
+    "production_authoring_candidate",
+    "production_delivery_candidate",
+    "production_provider_candidate",
+    "production_gateway_candidate",
+    "production_plan_authoring_candidate",
+    "production_vault_transport_candidate",
+    "generation_candidate/batch_mcp",
+    "full_shared_patch/connector/hole_mcp",
+    "production_vault_candidate"
+  ],
+  "exclude": [
+    "state",
+    ".env",
+    "media",
+    "*.sqlite",
+    "*.sqlite-*",
+    "credentials",
+    "private keys",
+    "__pycache__",
+    "_test_tmp"
+  ],
+  "runtime_native_source": "own native_source reference only; no whole-file deployment",
+  "no_live_activation": true
+}

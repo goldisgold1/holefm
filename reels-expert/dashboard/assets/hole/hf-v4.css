@@ -1,0 +1,166 @@
+/* ── hole.fm Marketing v4 (2026-10-13): the Chatting app's structure and components, over every section ── */
+:root{--side:248px;--hl:rgba(64,69,74,.8);--hl2:rgba(64,69,74,.9);--soft:rgba(49,54,59,.35);--soft2:rgba(49,54,59,.6);--violet:#a78bfa}
+body{padding:0;font-size:14px;line-height:1.55;background:var(--bg)}
+.wrap{max-width:none;margin:0 0 0 var(--side);padding:26px 36px 72px;min-height:100vh}
+.wrap>section{max-width:1320px;margin-left:auto;margin-right:auto}
+section{animation:fade .25s ease}
+
+/* Sidebar (Chatting's): brand, groups, the active page as a filled row, Settings and the agents at the bottom. */
+.hf-side{position:fixed;inset:0 auto 0 0;z-index:60;width:var(--side);display:flex;flex-direction:column;padding:18px 12px 14px;background:#171717;border-right:1px solid var(--hl);overflow-y:auto;scrollbar-width:none}
+.hf-side .hf-brand{display:flex;align-items:baseline;gap:7px;margin:0;padding:4px 10px 12px;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden}
+.hf-side .hf-brand img{height:18px;width:auto;flex:none}
+.hf-side .hf-brand span{font-size:15px}
+.hf-nav{display:flex;flex-direction:column;gap:2px;flex:1 0 auto}
+.hf-group{margin:16px 10px 6px;font-size:11.5px;font-weight:600;color:#6e7681}
+.hf-side .tab{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;margin:0;border:0;border-radius:10px;font-size:13.5px;font-weight:500;color:#adb3ba;text-decoration:none;border-image:none!important;white-space:nowrap}
+.hf-side .tab .e{display:inline-flex;margin:0;opacity:.75}
+.hf-side .tab:hover{background:var(--soft2);color:#fff}
+.hf-side .tab.on{background:#31363b;color:#fff;font-weight:600}.hf-side .tab.on .e{opacity:1}
+.hf-ext{margin-left:auto;font-size:11px;opacity:.45}
+.hf-sp{flex:1;min-height:16px}
+.hf-side .live{margin:10px 2px 0;padding:8px 12px;justify-content:flex-start;background:transparent;border:1px solid var(--hl);border-radius:12px;box-shadow:none;font-size:12px}
+.hf-menu{display:none}
+
+/* Page header (Chatting's): icon tile, title, one line, actions on the right. */
+.hf-head{display:flex;align-items:center;gap:14px;margin:2px 0 20px}
+.hf-head-ic{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;background:linear-gradient(var(--a),var(--b));box-shadow:0 8px 18px -10px var(--b)}
+.hf-head-text{flex:1;min-width:0}
+.hf-head h1{font-family:var(--sans);font-size:22px;font-weight:700;letter-spacing:-.015em;line-height:1.15;margin:0 0 3px}
+.hf-head p{font-size:12.5px;color:var(--mut);margin:0}
+.hf-head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hf-subtabs{display:flex;align-items:center;gap:2px;margin:0 0 18px}
+.hf-subtabs button{height:32px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--mut);font:500 13px var(--sans);cursor:pointer}
+.hf-subtabs button.on{background:#31363b;color:var(--txt);font-weight:600}
+.hf-subtabs button:hover:not(.on){color:var(--txt)}
+.hf-subtab-link{margin-left:auto;font-size:12.5px;color:var(--mut);text-decoration:none;padding:6px 10px;border-radius:999px}.hf-subtab-link:hover{color:var(--txt);background:var(--soft2)}
+/* Titles the page header now carries. */
+.research-hero,.accounts-head h2,.accounts-head h2+p,.ws-head h2,.ws-head h2+p{display:none}
+
+/* Cards: flat, hairline, 16px. */
+.card,.control-panel,.control-hero,.ws-shell,.ncard,.ccard,.gqcard,.account-admin-row,.dossier-box,.factory-form,.setbox,.attnbox,.kpied,.scanpick,.chat{background:var(--card);background-image:none;border:1px solid var(--hl);border-radius:16px;box-shadow:none}
+.card{padding:20px;margin-bottom:16px}
+.card h2,.control-panelhead h3{font-family:var(--sans);font-size:15.5px;font-weight:650;letter-spacing:-.005em;margin-bottom:14px}
+.card h2 .hint,.hint{font-family:var(--sans);font-size:12px;font-weight:400;color:var(--mut)}
+h3,h4{font-family:var(--sans);font-weight:650;letter-spacing:-.005em}
+.ncard:hover,.ccard:hover,.rcard:hover{transform:none}
+.ccard.on,.ws-card.on{border-color:var(--violet);box-shadow:0 0 0 1px rgba(167,139,250,.35)}
+.tile,.fstat,.account-stat,.control-metric,.research-kpis>div,.stat{background:var(--card);background-image:none;border:1px solid var(--hl);border-radius:14px;box-shadow:none}
+.tile::before,.fstat::before{display:none}
+.tile .l,.fstat .l,.account-stat small,.control-metric small,.funnel-context small{font-size:11.5px;text-transform:none;letter-spacing:0;color:var(--mut)}
+.tile .v,.fstat .v,.account-stat b{font-family:var(--sans);font-weight:700;letter-spacing:-.02em}
+
+/* Buttons: pills; the light one is the main action, the outlined one the rest. */
+.btn{min-height:34px;padding:7px 15px;border:1px solid transparent;border-radius:999px;background:var(--txt);color:#24292e;font:600 13px/1.2 var(--sans);letter-spacing:0;box-shadow:none;transform:none!important;filter:none!important}
+.btn:hover{background:rgba(225,228,232,.88);box-shadow:none}
+.btn.small{min-height:30px;padding:5px 12px;font-size:12.5px;border-radius:999px}
+.btn.green{background:#34d058;color:#05210f}
+.btn[style*="40454a"],.btn[style*="33323"],.btn.ghost,.ws-controls .ws-close{background:transparent!important;color:var(--txt)!important;border:1px solid var(--hl2)!important;box-shadow:none}
+.btn[style*="40454a"]:hover,.btn[style*="33323"]:hover,.btn.ghost:hover{background:var(--soft2)!important}
+.ws-actions .ws-danger{background:rgba(234,74,90,.12);color:#ff8f8f;border-color:rgba(234,74,90,.45)}
+
+/* Fields: a label over a soft rounded box. */
+label,.field label,.genfield label,.research-field label,.lbl,.kie2-label,.ws-form label,.ws-beats label,.ws-rv label,.manual .fld label,.ws-source label{font-size:12px;font-weight:500;color:var(--mut);text-transform:none;letter-spacing:0}
+.ws-dna label{color:var(--mut);font-size:12px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{background-color:var(--soft);border:1px solid var(--hl2);border-radius:10px;color:var(--txt);font:13.5px/1.45 var(--sans);padding:9px 12px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:rgba(225,228,232,.45)!important;box-shadow:0 0 0 3px rgba(167,139,250,.14)!important}
+textarea{min-height:84px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#6e7681}
+
+/* Text, tags, empty states, tables, details. */
+.muted{color:var(--mut);font-size:12.5px}
+.small{font-size:12px}
+.chip,.tag,.gqtag,.stagechip,.srcchip,.kchip,.cchip,.ws-chip,.control-pill,.verdict,.kbadge{border-radius:999px;font-weight:600;letter-spacing:0;text-transform:none}
+.gqtag,.ws-chip,.cchip,.srcchip{border:0;background:#31363b;color:#adb3ba;padding:3px 9px;font-size:11.5px}
+.gqtag.gold,.ws-chip{background:rgba(167,139,250,.14);color:#c4b5fd}
+.stagechip{border:0;background:rgba(167,139,250,.14);color:#c4b5fd}
+.empty,.ws-empty,.market-empty,.dossier-empty,.control-empty,.account-empty,.factory-empty,.kie2-empty,.trend-empty{background:rgba(49,54,59,.18);border:1px dashed rgba(79,85,91,.8);border-radius:14px;color:var(--mut);font-size:13px;padding:28px;text-align:center}
+th{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+td{font-size:12.5px}
+details>summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--txt);padding:2px 0}
+details>summary::marker{color:var(--mut)}
+.joblog{background:#141414;border-color:var(--hl);border-radius:12px}
+.picker span,.trend-tab{border-radius:999px}
+.picker span.on,.trend-tab.on{background:#31363b;border-color:transparent;color:var(--txt)}
+
+/* Workspace: the EC list as cards, the editor as a source column beside grouped cards. */
+.ws-shell{padding:20px}
+.ws-head{justify-content:flex-end}
+.ws-controls input,.ws-controls select{width:auto}
+.ws-list{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:16px 0}
+.ws-card{border:1px solid var(--hl);border-radius:14px;background:#1d1f22;padding:14px}
+.ws-card:hover{border-color:#4f555b}
+.ws-card b{font-size:14px;line-height:1.35}.ws-card small{font-size:12px}
+.ws-pager{font-size:12px}
+.ws-editor{border-top:1px solid var(--hl);padding-top:20px}
+.ws-editor h3{font-family:var(--sans);font-size:20px;font-weight:700;letter-spacing:-.015em}
+.ws-layout{grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:20px;align-items:start}
+.ws-source{position:sticky;top:20px;background:var(--card);border:1px solid var(--hl);border-radius:16px;padding:14px}
+.ws-source video{border-radius:12px}
+.ws-source a{font-size:12px;color:var(--violet)}
+.ws-form{gap:12px 14px}
+.ws-form input,.ws-form select,.ws-form textarea,.ws-beats input,.ws-beats select,.ws-beats textarea,.ws-rv input,.ws-rv textarea,.ws-dna textarea,.ws-source input,.ws-controls select,.ws-controls input{background:var(--soft);border:1px solid var(--hl2);border-radius:10px;font:13px/1.45 var(--sans);padding:9px 11px}
+.ws-form input,.ws-form select,.ws-form textarea,.ws-dna textarea{margin-top:6px}
+.ws-section{margin-top:16px;padding:18px;border:1px solid var(--hl);border-radius:16px;background:var(--card)}
+.ws-section h4{font-family:var(--sans);font-size:15px;font-weight:650;margin-bottom:12px}
+.ws-dna{gap:10px}.ws-dna textarea{min-height:88px}
+.ws-beats{gap:10px}
+.ws-beat{gap:8px;padding:10px;border-radius:12px;background:#1d1f22}
+.ws-beat textarea{min-height:70px}
+.ws-rv{gap:8px;padding:10px;border-radius:12px;background:#1d1f22}
+.ws-actions{position:sticky;bottom:0;z-index:5;margin-top:18px;padding:12px 14px;border:1px solid var(--hl);border-radius:16px;background:rgba(26,26,26,.94);backdrop-filter:blur(10px)}
+.ws-test{border-color:var(--hl);border-radius:14px;background:#1d1f22}
+.ws-slot{font-size:12.5px}
+
+/* Content inbox, queue and generation forms. */
+.genstudio{background:#1d1f22;border:1px solid var(--hl);border-radius:16px}
+.genfield input,.genfield select,.genfield textarea,.lanesel,.gqinstructions,.vnotes,.kpied input,.manual input,.addbar input,.chatin input{background:var(--soft);border:1px solid var(--hl2);border-radius:10px}
+.genasset,.scanitem{border-color:var(--hl);border-radius:12px}
+
+/* Phones: the sidebar becomes a drawer behind a menu button. */
+@media(max-width:960px){
+  .wrap{margin-left:0;padding:64px 16px 56px}
+  .hf-menu{display:grid;place-items:center;position:fixed;top:12px;left:12px;z-index:70;width:40px;height:40px;border:1px solid var(--hl);border-radius:12px;background:#1a1a1a;color:var(--txt);cursor:pointer}
+  .hf-side{transform:translateX(-100%);transition:transform .22s ease;box-shadow:20px 0 40px -20px rgba(0,0,0,.6)}
+  body.hf-open .hf-side{transform:none}
+  .hf-head{flex-wrap:wrap}.hf-head-actions{width:100%}
+  .ws-layout{grid-template-columns:1fr}.ws-source{position:static}
+}
+
+/* Accessibility and touch (ui-ux-pro-max priorities: visible focus, no hover-only actions, 44px targets on touch, reduced motion). */
+:focus-visible{outline:2px solid rgba(167,139,250,.7)!important;outline-offset:2px}
+@media(hover:none){.rcard .reassign,.rcard .rdelete,.rmedia .live,.rcard .playicon{opacity:1}}
+@media(max-width:960px){.btn{min-height:40px}.btn.small{min-height:36px}.hf-side .tab{min-height:44px}.hf-subtabs button{height:38px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Script beats: time, part and remove on the first row; what we see / hear / camera as three roomy boxes under them. */
+.ws-beat{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.ws-beat>input[data-k=time]{grid-column:1;grid-row:1}
+.ws-beat>select[data-k=section]{grid-column:2;grid-row:1}
+.ws-beat>.ws-remove{grid-column:3;grid-row:1;justify-self:end;width:30px;height:30px;border-radius:50%;font-size:16px}
+.ws-beat>.ws-remove:hover{background:rgba(234,74,90,.12);color:#ff8f8f}
+.ws-beat>textarea[data-k=visual]{grid-column:1;grid-row:2}
+.ws-beat>textarea[data-k=dialogue]{grid-column:2;grid-row:2}
+.ws-beat>textarea[data-k=camera_sound]{grid-column:3;grid-row:2}
+.ws-beat textarea{min-height:92px}
+/* Reel variants: ID and changed variable side by side, then the treatment and the script override full width. */
+.ws-rv{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;padding:14px;margin:10px 0}
+.ws-rv>label{display:block}
+.ws-rv>label:nth-child(1){grid-column:1;grid-row:1}
+.ws-rv>label:nth-child(3){grid-column:2;grid-row:1}
+.ws-rv>label:nth-child(2){grid-column:1/-1;grid-row:2}
+.ws-rv>label:nth-child(4){grid-column:1/-1;grid-row:3}
+.ws-rv>:nth-child(n+5){grid-column:1/-1}
+.ws-rv input,.ws-rv textarea{margin-top:6px}
+.ws-rv textarea{min-height:76px}
+@media(max-width:700px){.ws-beat,.ws-rv{grid-template-columns:1fr}.ws-beat>*,.ws-rv>*{grid-column:1/-1!important;grid-row:auto!important}}
+
+/* Small labels in sentence case (Chatting's): no shouting caps, a readable 12px. Status badges keep their caps. */
+.account-auth-alert small,.account-bottleneck small,.account-funnel-step small,.account-gate-head small,.account-measure small,.account-next-action b,
+.account-score-head small,.account-stat small,.catmgr .cmlbl,.control-kicker,.control-metric span,.control-next small,.dnacell b,.dossier-box small,
+.factory-cluster-head span,.factory-cluster-stats small,.factory-kpi small,.factory-rule-head small,.factory-rule-item small,.fstat .l,.funnel-context small,
+.genfield label,.myreelstat span,.research-form label,.research-kpi small,.source-map-row label,.tests-head small,.tile .l,.trend-stats small,.trend-summary small{
+  text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;color:var(--mut)}
+.control-kicker{font-weight:600;color:#adb3ba}
+.control-hero h2,.control-hero h1{font-family:var(--sans);font-weight:700;letter-spacing:-.02em}
+.control-metric b,.control-metric strong{font-family:var(--sans);font-weight:700;letter-spacing:-.02em}
+.control-hero{padding:22px}

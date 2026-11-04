@@ -1,0 +1,97 @@
+{
+  "schema": "marketing-semantic-source-reconciliation.v1",
+  "at": "2026-10-17T05:22:43.321816+00:00",
+  "server_snapshot_at": "2026-10-17T05:13:03Z",
+  "operator_manifest_sha256": "39ea509cf2d8dd930edd82cbb441fa748d97b1fa888831b215734ae91c392288",
+  "snapshot_files_verified": {
+    "server/home/admin/reels-expert/core/business_view.py": "5ee468449eef19aea5eb3beba9da1d5189b31d24af4d743d1f6c90018869bb87",
+    "server/home/admin/reels-expert/core/goals.py": "a8ff719f74542cba20d117b1d3b2ce2145449ecd1a22a6c86260ab87ddbdbe59",
+    "server/home/admin/reels-expert/core/operating_state.py": "207e4ff1b4addb299327c0cffaaa6b898b335d49f93f36e162d679a2b6c6e797",
+    "server/home/admin/reels-expert/core/work_planning.py": "f20641816fc5d5b5679856000f5af96da030d56bc47ba37b3115ce3cb01bf382",
+    "reviewed/business_view.py": "4ec88c6961eedd0c5241f17446108a301214385b6383a577304210ec1d682885",
+    "reviewed/goals.py": "cf89a79c5416cf985828125499032d97ecf5d042d44cca05dd0a935c7f2bbcfd",
+    "reviewed/operating_state.py": "278060182f1bd44a0af5d1e4242f11f4d605fa7672ccae5c38aaf1d5ee06c8ba",
+    "reviewed/work_planning.py": "ba185e22cfa20b97b4a83b99dac053b5966aed431ca64552f51e751b6134065c",
+    "pc/business_view.py": "4ec88c6961eedd0c5241f17446108a301214385b6383a577304210ec1d682885",
+    "pc/goals.py": "cf89a79c5416cf985828125499032d97ecf5d042d44cca05dd0a935c7f2bbcfd",
+    "pc/operating_state.py": "278060182f1bd44a0af5d1e4242f11f4d605fa7672ccae5c38aaf1d5ee06c8ba",
+    "pc/work_planning.py": "ba185e22cfa20b97b4a83b99dac053b5966aed431ca64552f51e751b6134065c",
+    "diffs/business_view.pc-vs-server.diff": "af16e7134e79c9a0bb73a4c026b0645f99045f2800a90c3c736e339b09e3b657",
+    "diffs/business_view.reviewed-vs-server.diff": "b5e0e2382c817295642a7fb992fe724ca8013e6bca474c04c7f762751e42a0aa",
+    "diffs/goals.pc-vs-server.diff": "6108abcf22df3155385bb7fa25dd5160e9b841c84666e3e3c64263074cc46a9c",
+    "diffs/goals.reviewed-vs-server.diff": "7ad7d27dc07938adb4c3a6bb31c34305cae58bb888f08be492ef7ff240211c3a",
+    "diffs/operating_state.pc-vs-server.diff": "af7802baef040cdaf652f09b1ac3401780841bd5552acbde4d2deab7c9b992ba",
+    "diffs/operating_state.reviewed-vs-server.diff": "488b36ba311b7f4ed35d62a325d8ca1e42fe0374db2b9dfb02bc36666d6b3b05",
+    "diffs/work_planning.pc-vs-server.diff": "fa4443800485bb5c16025d431d2027ba1538bd39514e5f059d0a93589e6cab47",
+    "diffs/work_planning.reviewed-vs-server.diff": "29a83fb51f5ac7ad3ba429c9f545a64fad903b7b6a1c3d4656cd546f9b965ee0",
+    "SNAPSHOT-MANIFEST.json": "39ea509cf2d8dd930edd82cbb441fa748d97b1fa888831b215734ae91c392288",
+    "server-stat-and-hashes.txt": "3534a65b0e8801c3a8bf90320e30712d05940f3c4ccfad9f9f818ffe99d42070"
+  },
+  "snapshot_file_count": 22,
+  "native_source_closure_count": 107,
+  "native_source_closure_file": "reviewed-marketing-pins.json",
+  "files": {
+    "business_view.py": {
+      "server_path": "/home/admin/reels-expert/core/business_view.py",
+      "server_sha256": "5ee468449eef19aea5eb3beba9da1d5189b31d24af4d743d1f6c90018869bb87",
+      "reviewed_sha256": "4ec88c6961eedd0c5241f17446108a301214385b6383a577304210ec1d682885",
+      "pc_at_reconciliation_sha256": "4ec88c6961eedd0c5241f17446108a301214385b6383a577304210ec1d682885",
+      "merged_sha256": "5ee468449eef19aea5eb3beba9da1d5189b31d24af4d743d1f6c90018869bb87",
+      "merged_bytes": 17448,
+      "choice": "exact server task/date provenance source",
+      "native_server_replacement_required": false
+    },
+    "goals.py": {
+      "server_path": "/home/admin/reels-expert/core/goals.py",
+      "server_sha256": "a8ff719f74542cba20d117b1d3b2ce2145449ecd1a22a6c86260ab87ddbdbe59",
+      "reviewed_sha256": "cf89a79c5416cf985828125499032d97ecf5d042d44cca05dd0a935c7f2bbcfd",
+      "pc_at_reconciliation_sha256": "cf89a79c5416cf985828125499032d97ecf5d042d44cca05dd0a935c7f2bbcfd",
+      "merged_sha256": "cf89a79c5416cf985828125499032d97ecf5d042d44cca05dd0a935c7f2bbcfd",
+      "merged_bytes": 34441,
+      "choice": "exact current PC shared-carousel source",
+      "native_server_replacement_required": true
+    },
+    "operating_state.py": {
+      "server_path": "/home/admin/reels-expert/core/operating_state.py",
+      "server_sha256": "207e4ff1b4addb299327c0cffaaa6b898b335d49f93f36e162d679a2b6c6e797",
+      "reviewed_sha256": "278060182f1bd44a0af5d1e4242f11f4d605fa7672ccae5c38aaf1d5ee06c8ba",
+      "pc_at_reconciliation_sha256": "278060182f1bd44a0af5d1e4242f11f4d605fa7672ccae5c38aaf1d5ee06c8ba",
+      "merged_sha256": "278060182f1bd44a0af5d1e4242f11f4d605fa7672ccae5c38aaf1d5ee06c8ba",
+      "merged_bytes": 95323,
+      "choice": "exact current PC shared-carousel source",
+      "native_server_replacement_required": true
+    },
+    "work_planning.py": {
+      "server_path": "/home/admin/reels-expert/core/work_planning.py",
+      "server_sha256": "f20641816fc5d5b5679856000f5af96da030d56bc47ba37b3115ce3cb01bf382",
+      "reviewed_sha256": "ba185e22cfa20b97b4a83b99dac053b5966aed431ca64552f51e751b6134065c",
+      "pc_at_reconciliation_sha256": "ba185e22cfa20b97b4a83b99dac053b5966aed431ca64552f51e751b6134065c",
+      "merged_sha256": "ba185e22cfa20b97b4a83b99dac053b5966aed431ca64552f51e751b6134065c",
+      "merged_bytes": 44687,
+      "choice": "exact current PC shared-carousel source",
+      "native_server_replacement_required": true
+    }
+  },
+  "source_pin_changes_after_semantic_review": {
+    "core/business_view.py": {
+      "previous": "4ec88c6961eedd0c5241f17446108a301214385b6383a577304210ec1d682885",
+      "reviewed_merged": "5ee468449eef19aea5eb3beba9da1d5189b31d24af4d743d1f6c90018869bb87"
+    }
+  },
+  "revised_marketing_pinfile_sha256": "0ffbce06178ef5407f95745822f7b1909fb0a856ab796b002c7cabcf0f8389a9",
+  "fixture_source_counts": {
+    "task_bridge_candidate": 41,
+    "task_bridge_transport_candidate": 27,
+    "personal_runtime_candidate": 24,
+    "personal_release_binding_candidate": 20,
+    "oauth_discovery_candidate/payload/hole_mcp": 21
+  },
+  "syntax_valid": true,
+  "merge_reason": "Server task/calendar origin audit helper plus current PC shared unique-carousel preparation and separate per-account placements; exact byte union.",
+  "original_frozen_candidates_modified": false,
+  "pc_native_files_modified": false,
+  "server_files_or_config_modified": false,
+  "network_or_provider_calls": 0,
+  "deployment_performed": false,
+  "regressions_run": false
+}

@@ -1,0 +1,20 @@
+{
+  "recorded_at": "2026-10-17T01:24:39.683Z",
+  "state": "inactive_creator_native_authority_candidate",
+  "tests_passed": 33,
+  "failed": 0,
+  "source_files_pinned": 13,
+  "source_kind": "synthetic fixtures and actual local native code",
+  "current_resolver_functional": true,
+  "eight_read_profile_fixture_verified": true,
+  "native_self_saved_factory_functional": true,
+  "native_grant_client_authoritative": true,
+  "server_consent_preview_creates_grants": 0,
+  "private_keys_are_test_only_generated_in_memory_and_never_saved": true,
+  "live_db_or_config_or_grant_or_key_reads": false,
+  "live_changes": false,
+  "new_grants": false,
+  "provider_calls": false,
+  "owner_v8_changed": false,
+  "frozen_manifest_sha256": "4adf9eb8db6cece0cacca82f68296ca4ace4c3aabeeee727dcbf4088b66c28ea"
+}

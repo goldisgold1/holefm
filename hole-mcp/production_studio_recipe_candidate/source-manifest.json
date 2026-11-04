@@ -1,0 +1,22 @@
+{
+  "schema": "native-studio-source.v1",
+  "active": false,
+  "live_source_freshness_claimed": false,
+  "native_source": {
+    "generate.ts": "ab985dc6a66c969c2d48e53c1045dcf5f8acb5cf6dafc240ea9d866f7cd5ac31",
+    "wavespeed.ts": "3cf010d5ce78559d70c3157561d5a3a08c779933a7ad83f91c33663890c6e039",
+    "generate-prompts.json": "8ed1579baf75fe88d7e1110a892f96bcab77138898e2e6dc5025824130f48b38"
+  },
+  "compiler_source": {
+    "planner.mjs": "638cc0aaafcb480dab27e1b4dbb66cebf2b5bde200e23e1027f37427ab103e1a",
+    "worker.mjs": "7074ab2b63935deb712dbe71897f8e5617f096d38166ccf2f9d291c2e0646f37"
+  },
+  "frozen_core_reference": {
+    "validation.py": "e5b27e3ee9e4709eb757c8b38ad36a46f63a96654268dd6a9290abb4765009d5",
+    "engine.py": "fecd77110e2bca7b454d52e8ad73b1b06f4641c38da2051657c8e19d7601afbb",
+    "contracts.py": "6f796817362a3a305ac477d8d7521661fe54cbb03682f63ecb425f7ffecd34f3",
+    "providers.py": "83ebec2d14e152d52500f48df46df879f90996431616da0ab955e38890820b75"
+  },
+  "native_constructor_called": false,
+  "native_source_edited": false
+}

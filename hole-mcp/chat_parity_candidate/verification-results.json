@@ -1,0 +1,40 @@
+{
+  "recorded_at": "2026-10-17T02:53:27+00:00",
+  "version": "chat-parity-v1",
+  "state": "local_disabled_candidate",
+  "node_passed": 68,
+  "python_passed": 12,
+  "failed": 0,
+  "skipped": 0,
+  "local_fixture_duration_seconds": {
+    "node": 8.266,
+    "python": 0.406
+  },
+  "audit": {
+    "native_route_count": 224,
+    "counts": {
+      "baseline_deployed_projection_partial": 6,
+      "excluded_separate_authorization_or_security": 29,
+      "existing_local_candidate_not_deployed": 28,
+      "native_read_not_wrapped": 52,
+      "native_write_not_wrapped": 103,
+      "new_local_candidate_not_deployed": 6
+    },
+    "all_native_desktop_sources_match": true
+  },
+  "live_deployed": false,
+  "live_tool_discovered": false,
+  "live_call_verified": false,
+  "network_attempted": false,
+  "paid_calls": 0,
+  "messages_sent": 0,
+  "persistent_grants_changed": false,
+  "credentials_created": false,
+  "native_desktop_files_changed": false,
+  "remaining_blockers": [
+    "Private IPC integration/activation approval pending",
+    "Linux and live validation pending; desktop AppContainer SSH blocked, no bypass attempted",
+    "New scopes and eligibility require exact separate approval/consent"
+  ],
+  "manifest_sha256": "a21a6803577da7cd140afc53346e2e938a85c89d80d766f3c7ad26dc54c8ea33"
+}

@@ -1,0 +1,31 @@
+✔ native role families are distinct; agency owner is not platform admin or Eleanor COO (1.2871ms)
+✔ disabled profile registers nothing and cannot read (0.8802ms)
+✔ actual native scoped member gets permitted creator rows only with no credential fields (2.8154ms)
+✔ cross-creator guessed IDs cannot return chats scripts or assets (0.5806ms)
+✔ cross-tenant native/session/store/enrollment mismatch fails before any store query (0.3943ms)
+✔ foreign enrollment subject/client and unsigned broad grant cannot enable profile (0.3494ms)
+✔ native disable/remove/tenant revocation and permission removal apply on the next call (0.9137ms)
+✔ personal legacy role has Self only; COO title does not confer employee/admin permissions (0.3116ms)
+✔ agency owner remains inside own tenant; main platform owner is denied this profile (0.3995ms)
+✔ empty native account assignment means only current creators in this tenant and follows membership changes (0.6693ms)
+✔ only own generated metadata is returned; signed URLs keys and other users media omitted (0.2953ms)
+✔ native owner indexes bound content queries before materialization (0.3921ms)
+✔ saved chat detail hides inconsistent creator rows and unreviewed fan fields; never marks seen (0.1543ms)
+✔ personal Self tasks exclude archive shared Company and unresolved project provenance (0.3105ms)
+✔ exact scope and tool allowlist intersection; unconsented future tools stay absent (0.2011ms)
+✔ strict schemas reject tenant user path raw URL and arbitrary admin operations (0.5061ms)
+✔ read definitions carry only role-eligible scopes and safe annotations (0.2519ms)
+✔ native source failures are redacted and source size bound blocks excessive reads (1.5611ms)
+✔ store and personal reader exceptions do not leak native paths or credential text (0.3365ms)
+✔ creator consent narrows registered requests to actual native mode and role permission (0.6525ms)
+✔ consent metadata never upgrades an old token or enables unregistered writes (0.3148ms)
+✔ unknown empty duplicate and entirely ineligible consent requests fail closed (0.3331ms)
+✔ consent reflects enrollment changes and current native revocation before granting (0.2141ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 160.7002

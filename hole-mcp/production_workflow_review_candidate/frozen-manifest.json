@@ -1,0 +1,18 @@
+{
+  "schema": "workflow-review-frozen.v1",
+  "files": {
+    "__init__.py": "e396e8d0ae6622b22e3c23d53b72243e9ba5f46d9c8891a8be50de5b0dcb7121",
+    "dependency-contract.json": "1ef86eaba3461cc598e40008717c325b7bb99ef065acb695e1ab1048239668bb",
+    "dependency-pins.json": "2e6a155ebb03b1f68640961fc1457e98e32e725c0dd0c56e61005aa59f114404",
+    "README.md": "e28b79400c3c028e74f88005d53989ce9ccc9f800c1cc45c6a7d70cd38857ab6",
+    "review.py": "940abb92b6563925835aa9960f95f42a2f87cc8a71588ded1f7c18513595ec67",
+    "source-only-dependencies.json": "31e3b77248c890c1df977923bb322a0c9382519d5df3d420eed6bd52aea27c38",
+    "test-output.txt": "42948c99e0acd8bab42c5a1ddbb27df6242a5f994867121767c17b4f31fcc9fe",
+    "test_review.py": "3261963dd469e376947bb42237d3f6a029c6afe2b6f0cd3bdc71937fc6ba0c32",
+    "tool-descriptor.json": "965cf4b3085912453cbd2fbffe42923c16a2aa810319ab2334e8ec22176e9177",
+    "tools.py": "7c73b8561b58336b64ab2437bc4c407ffe2d217247d22f19617e9b11a0ed128d",
+    "verification-result.json": "f578f136840d4841a18510ac07f1b42498fdb757a0d108079d809b5b1c99d058",
+    "verify.py": "7e3f9b32414185e9263a307888a0912a7fa02af7785fdce873bf12a62b91fc69"
+  },
+  "active": false
+}

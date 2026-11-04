@@ -1,0 +1,70 @@
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=TikTok+Sans:wght@400;500;600;700&display=swap">
+<style>
+ .eng{--bg:#0e0e10;--surface:#161618;--surface2:#1d1d20;--line:#2a2a2e;--fg:#ececef;--mute:#8b8b93;--acc:#c7b8ff;--ok:#8fbf9a;--warn:#d6b46a;--err:#d98b8b;
+      --mono:"Fira Code",ui-monospace,SFMono-Regular,Menlo,monospace;font:14.5px/1.5 "TikTok Sans",-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);max-width:1440px;margin:0 auto}
+ .eng *{box-sizing:border-box}
+ .eng h1{font-size:22px;margin:4px 0 2px}.eng .sub{color:var(--mute);margin:0 0 14px;max-width:70ch}
+ .eng .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+ .eng select,.eng a.btn{background:var(--surface2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;text-decoration:none}
+ .eng .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:16px}
+ .eng .card{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:12px;padding:12px}
+ .eng .card h3{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+ .eng .card b{font-size:15px}.eng .card small{display:block;color:var(--mute);font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere}
+ .eng .wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+ .eng table{border-collapse:collapse;width:100%;min-width:860px}
+ .eng th,.eng td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums;vertical-align:top}
+ .eng th{font-size:11.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;background:var(--surface)}
+ .eng td.m{font-family:var(--mono);font-size:12px;word-break:break-all}
+ .eng .pct{font-weight:600}.eng .good{color:var(--ok)}.eng .mid{color:var(--warn)}.eng .bad{color:var(--err)}
+ .eng .empty{color:var(--mute);padding:24px;text-align:center}
+ .eng .learned li{margin:4px 0}
+ @media (max-width:640px){.eng h1{font-size:19px}}
+</style>
+<div class=eng>
+ <h1>Engines</h1>
+ <p class=sub>How each approved engine performs on each gate, from every Reel step reported to Reels Factory: success, false flags, QA accepts, tries and cost. dot picks engines from this, and solutions the team gave that worked twice become learned defaults.</p>
+ <div class=bar>
+  <label>Window <select id=days><option value=7>7 days</option><option value=30 selected>30 days</option><option value=90>90 days</option></select></label>
+  <label>Account <select id=acct><option value="">All accounts</option></select></label>
+  <a class=btn href="/bridge/jobs/live">Back to Reels Factory</a>
+ </div>
+ <div class=grid id=best></div>
+ <div class=wrap><table><thead><tr><th>Gate</th><th>Engine</th><th>Runs</th><th>Success</th><th>False flags</th><th>QA accept</th><th>Tries to output</th><th>Errors</th><th>Cost</th></tr></thead><tbody id=rows><tr><td colspan=9 class=empty>Loading…</td></tr></tbody></table></div>
+ <h2 style="font-size:16px;margin:18px 0 6px">What wins on the account (published Reels)</h2>
+ <p class=sub id=cwsub>Loading…</p>
+ <div class=grid id=cw></div>
+ <h2 style="font-size:16px;margin:18px 0 6px">Learned defaults</h2>
+ <ul class=learned id=learned><li class=empty>Loading…</li></ul>
+</div>
+<script>
+(function(){
+  const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const GL={reference_pack:'Reference pack',first_frame:'First frame',outfit:'Outfit',background:'Background',body_fix:'Bodyfix',storyboard:'Storyboard',audio:'Audio',video_master:'Video master',rv_edit:'RV edits',edit_export:'Edit & export',final_qa:'Final QA',export:'Export',source:'Source'};
+  const pct=(v,inv)=>v==null?'–':'<span class="pct '+((inv?1-v:v)>=.8?'good':(inv?1-v:v)>=.5?'mid':'bad')+'">'+Math.round(100*v)+'%</span>';
+  let accounts=new Set();
+  async function load(){
+    const q=new URLSearchParams({days:$('days').value});if($('acct').value)q.set('account',$('acct').value);
+    let d;try{const r=await fetch('/bridge/jobs/engines.json?'+q,{credentials:'same-origin',cache:'no-store'});d=await r.json();if(!r.ok)throw new Error(d.error||r.status);}
+    catch(e){$('rows').innerHTML='<tr><td colspan=9 class=empty>Could not load the scorecard ('+esc(e.message)+')</td></tr>';return;}
+    const e=d.engines||[];e.forEach(x=>(x.accounts||[]).forEach(a=>accounts.add(a)));
+    const cur=$('acct').value;$('acct').innerHTML='<option value="">All accounts</option>'+[...accounts].sort().map(a=>'<option'+(a===cur?' selected':'')+'>'+esc(a)+'</option>').join('');
+    const best=d.best_by_gate||{};
+    $('best').innerHTML=Object.keys(best).length?Object.entries(best).map(([g,b])=>'<div class=card><h3>Best for '+esc(GL[g]||g)+'</h3><b>'+esc(b.engine.split('/').slice(1).join('/')||b.engine)+'</b><small>'+esc(b.engine)+'</small><small>'+b.runs+' runs · success '+(b.success_rate==null?'–':Math.round(100*b.success_rate)+'%')+' · QA '+(b.qa_accept_rate==null?'–':Math.round(100*b.qa_accept_rate)+'%')+'</small></div>').join('')
+      :'<div class=card><h3>Best engine per gate</h3><b>Not enough runs yet</b><small>A gate needs 3+ runs on an engine.</small></div>';
+    $('rows').innerHTML=e.length?e.map(x=>'<tr><td>'+esc(GL[x.gate]||x.gate)+'</td><td class=m>'+esc(x.engine)+'</td><td>'+x.runs+'</td><td>'+pct(x.success_rate)+'</td><td>'+pct(x.false_flag_rate,true)+'</td><td>'+pct(x.qa_accept_rate)+'</td><td>'+(x.avg_tries_to_output==null?'–':x.avg_tries_to_output)+'</td><td>'+esc(Object.entries(x.errors||{}).map(([k,v])=>k+' '+v).join(', ')||'–')+'</td><td>$'+(x.cost_usd||0).toFixed(2)+'</td></tr>').join('')
+      :'<tr><td colspan=9 class=empty>No engine runs reported in this window yet. They appear as Reels are made.</td></tr>';
+    const L=d.learned_defaults||[];
+    $('learned').innerHTML=L.length?L.map(l=>'<li><b>'+esc(GL[l.gate]||l.gate)+'</b> · when '+esc(l.failed_engine_family)+(l.error_kind?' fails with '+esc(l.error_kind):' fails')+' → '+esc(l.solution.engine||l.solution.note)+' (worked '+l.worked_times+'x)</li>').join('')
+      :'<li class=empty>None yet. When the team solves a stuck step on the board and the fix works twice, it becomes a default here.</li>';
+  }
+  const DIM={mode:'Mode',methods:'Method',first_frame_engine:'First-frame engine',video_engine:'Video engine',outfit:'Outfit',background:'Background'};
+  async function loadCreative(){
+    const q=new URLSearchParams({days:$('days').value==='7'?'30':$('days').value});if($('acct').value)q.set('account',$('acct').value);
+    let d;try{const r=await fetch('/bridge/jobs/creative.json?'+q,{credentials:'same-origin',cache:'no-store'});d=await r.json();if(!r.ok)throw new Error(d.error||r.status);}
+    catch(e){$('cwsub').textContent='Results not available ('+e.message+')';return;}
+    $('cwsub').textContent=d.published_with_results?(d.published_with_results+' published Reels with results, of '+d.reels_sent_to_library+' sent to the Reel library. Sorted by reach-weighted organic US %, then views.'):'No published Reels with results yet: this fills in as factory Reels are published and read.';
+    $('cw').innerHTML=Object.entries(DIM).map(([k,label])=>{const rows=(d.by||{})[k]||[];if(!rows.length)return '';
+      return '<div class=card><h3>'+esc(label)+'</h3>'+rows.slice(0,4).map((r,i)=>'<div style="margin:4px 0"><b>'+esc(r.key)+'</b><small>'+r.reels+' Reels'+(r.sample==='small'?' (small sample)':'')+' · US '+(r.usr_pct==null?'–':r.usr_pct+'%')+' · '+r.avg_views+' avg views'+(r.avg_watch_s!=null?' · '+r.avg_watch_s+' s watch':'')+'</small></div>').join('')+'</div>';}).join('');}
+  $('days').onchange=()=>{load();loadCreative();};$('acct').onchange=()=>{load();loadCreative();};load();loadCreative();setInterval(load,120000);
+})();
+</script>

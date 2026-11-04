@@ -1,0 +1,8 @@
+{
+  "task_bridge_candidate/node_stdio.mjs": "55526f3564c958d5ae302a7a90944be7dd6e3bb3ef31b006f211698f6cd4c281",
+  "task_bridge_candidate/self/access.mjs": "10cabf923d7064ac248275c80a34f563e185146e9c90258c93ae31494d22fe46",
+  "task_bridge_candidate/self/bridge.mjs": "941d52b53398c962be7b6a70be0060668fbf06eedc871aaf15cfde8d269fbb61",
+  "task_bridge_candidate/self/common.mjs": "35bec7e4b789d1ee1e220d18490a45839a39330867301cfad04e80ca0c97b8b3",
+  "task_bridge_candidate/self/domain.mjs": "f28d487d113ae2727675fc49771e767093906384fb6def3e62afd7b4c783ca29",
+  "task_bridge_candidate/self/port.mjs": "4a0d28f3c658fac1bcebb66b2c659111068a71ad365822384060efa43acfee3d"
+}

@@ -1,0 +1,27 @@
+{
+  "activation": false,
+  "frozen_and_paused_inputs_unchanged": true,
+  "runtime_count": 17,
+  "runtime_paths": {
+    "production_kling_mcp_handoff_candidate/__init__.py": "59a5033626690d094537395bea843edfa8b66c4c8d3cf9e85d406761a37d9829",
+    "production_kling_mcp_handoff_candidate/catalog.py": "05b13095baeb62f2525fda8c6c4275c9b664131d24836d417fcc5c1675144092",
+    "production_kling_mcp_handoff_candidate/contract.py": "e298c338ffee05042284f9561f9439a58de5ff2f282b2f352068efb879352941",
+    "production_kling_mcp_handoff_candidate/deadline.py": "e4d580dbdc8b194cadb0a9d621106df55c2d76b6a0b1c9066956e1256e18dbf6",
+    "production_kling_mcp_handoff_candidate/facts.py": "65d2c6b2ae6d270eb594fca32c347a5545552d6f325a0eef6b7078507904a5f5",
+    "production_kling_mcp_handoff_candidate/gateway_main.py": "68a4cdbd54f720f7d70299fb9d4a69c8d89e0e79f9fba6609c73bd26321d0998",
+    "production_kling_mcp_handoff_candidate/integration.py": "e788b6fea1afff98c33f306ecb7c7bcb8a6733981d364952e911777d99afad01",
+    "production_kling_mcp_handoff_candidate/launch.py": "116bfed56c3d31c273da1a749962b4693976b620017c5c31d0faec412b9bb732",
+    "production_kling_mcp_handoff_candidate/native.py": "bc53aeae5f4114eade180799b4bcd4863494c492535ef8b7780d5debdbba3a86",
+    "production_kling_mcp_handoff_candidate/originals.py": "8312826c8926b791bd781eef22aab2697174461d5603b9948bcfc789508b939f",
+    "production_kling_mcp_handoff_candidate/probe.py": "e3e7925218c6dfadfbf77778957b17cb1c15af7536bd5647663d6d6a73c4e384",
+    "production_kling_mcp_handoff_candidate/service.py": "8b13f7b7635417d4be07175bbc06e6f4f9be86f1ba96cec49f1aaf23f48526d0",
+    "production_kling_mcp_handoff_candidate/source_reference/connected-app-contracts.json": "60d12454d0c256c545fecb3e32f571d43c874e9e83da718a9eb8c62998f9b7f6",
+    "production_kling_mcp_handoff_candidate/source_reference/connected-kling-tools.json": "980235127f124c59b0e1b5eb423f55fea5de7b755d2733488fff6220cc87756e",
+    "production_kling_mcp_handoff_candidate/startup.py": "a63e09c3d88e45145a9023e02dcc1bef7985dce1b04da094d89968e105e00b2b",
+    "production_kling_mcp_handoff_candidate/uploads.py": "47a17d99a2f87cb68530159b77b6747c647f6541be8e64695b97cc3c64cba7a4",
+    "production_kling_mcp_handoff_candidate/worker_main.py": "fe6e8dd289316208217015cda76d0f7b7c207b30b717719eae493dede212cc1c"
+  },
+  "schema": "connected-kling-source-owner-agreement.v1",
+  "success": true,
+  "verification_sha256": "e5b52640d699ed399976c2823097682501a0d36d84bbc3f671b34879c1e9b11b"
+}

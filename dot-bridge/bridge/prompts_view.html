@@ -1,0 +1,94 @@
+<style>
+ /* Worker prompts (owner 2026-10-22): read and change what every Claude job and Dot read */
+ :root{--bg:#0e0e10;--surface:#151518;--surface2:#1c1c20;--line:#2e2e34;--line2:#232328;--fg:#f4f4f5;--mute:#a1a1aa;--acc:#8b5cf6;--acc2:#c7b8ff;
+   --ok:#34d399;--warn:#fbbf24;--err:#f87171}
+ body{background:var(--bg);color:var(--fg)}
+ .pe{font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--fg);display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px;
+   height:calc(100vh - 40px)}
+ .pe *{box-sizing:border-box}
+ .pe-side{background:var(--surface);border:1px solid var(--line2);border-radius:14px;display:flex;flex-direction:column;min-height:0}
+ .pe-side header{padding:12px 12px 8px;border-bottom:1px solid var(--line2)}
+ .pe-side h1{font-size:17px;margin:0 0 2px}.pe-side header small{color:var(--mute);font-size:12px;display:block}
+ .pe-side header a{color:var(--acc2);font-size:12.5px;text-decoration:none;font-weight:600}
+ .pe-side input{width:100%;margin-top:8px;background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px}
+ .pe-list{overflow:auto;padding:6px;flex:1}
+ .pe-list h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:10px 6px 4px}
+ .pe-list button{display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;color:var(--fg);border-radius:9px;
+   padding:6px 8px;cursor:pointer;font:inherit;font-size:13px}
+ .pe-list button small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pe-list button:hover{background:var(--surface2)}.pe-list button.on{background:var(--surface2);border-color:var(--acc)}
+ .pe-list .pin{font-size:10px;font-weight:800;color:var(--warn);margin-left:6px}
+ .pe-main{background:var(--surface);border:1px solid var(--line2);border-radius:14px;display:flex;flex-direction:column;min-height:0;min-width:0}
+ .pe-head{padding:12px 14px;border-bottom:1px solid var(--line2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ .pe-head h2{font-size:16px;margin:0}.pe-head .p{color:var(--mute);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+ .pe-head .sp{flex:1}
+ .chip{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--mute)}
+ .chip.pin{color:var(--warn);border-color:#fbbf2455}
+ .pe-main textarea{flex:1;min-height:0;resize:none;border:0;outline:0;background:var(--bg);color:#e4e4e7;padding:14px 16px;
+   font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2}
+ .pe-foot{padding:10px 14px;border-top:1px solid var(--line2);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ .pe-foot input{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px}
+ .btn{border:1px solid var(--line);background:var(--surface2);color:var(--fg);border-radius:9px;padding:7px 14px;font:600 13px inherit;cursor:pointer}
+ .btn.pri{background:var(--fg);color:#0e0e10;border-color:var(--fg)}.btn:disabled{opacity:.45;cursor:not-allowed}
+ .st{font-size:12.5px;color:var(--mute);width:100%}.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.err{color:var(--err)}
+ .empty{margin:auto;color:var(--mute);text-align:center;padding:40px}
+ @media (max-width:860px){.pe{grid-template-columns:1fr;height:auto}.pe-side{max-height:40vh}.pe-main textarea{min-height:60vh}}
+</style>
+<div class=pe>
+ <aside class=pe-side>
+  <header><h1>Worker prompts</h1><small>What every Claude job (and Dot) reads. Changes are saved with a backup.</small>
+   <a href="/bridge/jobs/live">← Mission control</a><input id=peQ type=search placeholder="Find a prompt or skill…" aria-label="Find a prompt or skill"></header>
+  <nav class=pe-list id=peL aria-label="Prompts and skills"><div class=empty>Loading…</div></nav>
+ </aside>
+ <section class=pe-main id=peM><div class=empty>Pick a prompt or skill on the left.</div></section>
+</div>
+<script>
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let IDX={files:[]},cur=null,base='',dirty=false,watch=null;
+  function list(){const q=$('peQ').value.trim().toLowerCase(),groups={};
+    (IDX.files||[]).filter(f=>!q||(f.title+' '+(f.subtitle||'')+' '+f.path).toLowerCase().includes(q)).forEach(f=>{(groups[f.group]=groups[f.group]||[]).push(f);});
+    $('peL').innerHTML=Object.keys(groups).length?Object.entries(groups).map(([g,fs])=>'<h2>'+esc(g)+'</h2>'+fs.map(f=>
+      '<button type=button data-k="'+esc(f.key)+'" class="'+(cur&&cur.key===f.key?'on':'')+'">'+esc(f.title)+(f.pinned?'<span class=pin>PINNED</span>':'')
+      +'<small>'+esc(f.subtitle||f.path)+'</small></button>').join('')).join(''):'<div class=empty>'+esc(IDX.error||'Nothing matches.')+'</div>';}
+  $('peL').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;
+    if(dirty&&!confirm('You have unsaved changes. Leave this file?'))return;open(b.dataset.k);});
+  $('peQ').addEventListener('input',list);
+  async function open(key){
+    const r=await fetch('/bridge/jobs/prompts/file?key='+encodeURIComponent(key),{credentials:'same-origin',cache:'no-store'});
+    if(!r.ok){$('peM').innerHTML='<div class=empty>Could not open this file ('+r.status+').</div>';return;}
+    cur=await r.json();base=cur.sha256;dirty=false;list();
+    $('peM').innerHTML='<div class=pe-head><div><h2>'+esc(cur.title)+'</h2><div class=p>'+esc(cur.path)+'</div></div><span class=sp></span>'
+      +(cur.pinned?'<span class="chip pin" title="Jobs check this file. A change waits until no job is running, then the bridge re-pins it.">Pinned · applies between jobs</span>':'<span class=chip>Live as soon as you save</span>')
+      +'<span class=chip>'+cur.chars.toLocaleString()+' chars · edited '+esc(cur.updated.replace('T',' '))+'</span></div>'
+      +'<textarea id=peT spellcheck=false aria-label="'+esc(cur.title)+' content"></textarea>'
+      +'<div class=pe-foot><input id=peR maxlength=300 placeholder="What did you change? (kept with the backup)" aria-label="Reason"><button type=button class=btn id=peX>Discard</button>'
+      +'<button type=button class="btn pri" id=peS disabled>Save</button><div class=st id=peSt>No changes.</div></div>';
+    const ta=$('peT');ta.value=cur.content;
+    ta.addEventListener('input',()=>{dirty=ta.value!==cur.content;$('peS').disabled=!dirty;$('peSt').className='st';$('peSt').textContent=dirty?'Unsaved changes.':'No changes.';});
+    ta.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();if(dirty)save();}
+      if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;ta.setRangeText('  ',s,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'));}});
+    $('peX').onclick=()=>{ta.value=cur.content;ta.dispatchEvent(new Event('input'));};
+    $('peS').onclick=save;}
+  async function save(){const st=$('peSt'),btn=$('peS');btn.disabled=true;st.className='st';st.textContent='Saving…';
+    try{const r=await fetch('/bridge/jobs/prompts',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({key:cur.key,content:$('peT').value,base_sha:base,reason:$('peR').value})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){st.className='st err';st.textContent=d.error||('Could not save ('+r.status+')');btn.disabled=false;return;}
+      st.textContent='Saving… (applies in a few seconds)';track(d.id,cur.key);}
+    catch(e){st.className='st err';st.textContent='Connection lost; nothing was saved.';btn.disabled=false;}}
+  function track(id,key){clearInterval(watch);let n=0;watch=setInterval(async()=>{n++;
+    const d=await (await fetch('/bridge/jobs/prompts.json',{credentials:'same-origin',cache:'no-store'})).json().catch(()=>null);if(!d)return;IDX=d;
+    const res=(d.results||[]).find(x=>x.id===id),st=$('peSt');if(!st)return clearInterval(watch);
+    if(!res){if(n>40){st.className='st warn';st.textContent='Still queued; it will apply when the helper runs (every minute).';clearInterval(watch);}return;}
+    if(res.status==='pending'){st.className='st warn';st.textContent=res.message;return;}
+    clearInterval(watch);st.className='st '+(res.status==='applied'?'ok':'err');st.textContent=res.message+(res.backup?' Backup: '+res.backup:'');
+    if(res.status==='applied'&&cur&&cur.key===key){dirty=false;await open(key);const s2=$('peSt');if(s2){s2.className='st ok';s2.textContent=res.message;}}},1500);}
+  addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+  (async()=>{const r=await fetch('/bridge/jobs/prompts.json',{credentials:'same-origin',cache:'no-store'});
+    if(!r.ok){$('peL').innerHTML='<div class=empty>'+(r.status===401||r.status===403?'Sign in to the hole.fm dashboard, then reload.':'Could not load ('+r.status+')')+'</div>';return;}
+    IDX=await r.json();list();const k=new URLSearchParams(location.search).get('key');if(k)open(k);})();
+})();
+</script>

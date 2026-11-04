@@ -1,0 +1,179 @@
+{
+  "source": "current reviewed native source snapshot; no live account roster or private data",
+  "mode_entitlements": [
+    "chatting",
+    "marketing",
+    "generate",
+    "self"
+  ],
+  "native_user_roles": [
+    "owner",
+    "member"
+  ],
+  "legacy_title_presets": {
+    "coo": {
+      "label": "COO",
+      "modes": [
+        "chatting",
+        "marketing",
+        "generate",
+        "self"
+      ],
+      "revenue": true
+    },
+    "manager": {
+      "label": "Manager",
+      "modes": [
+        "chatting",
+        "generate",
+        "self"
+      ],
+      "revenue": true
+    },
+    "chatter": {
+      "label": "Chatter",
+      "modes": [
+        "chatting"
+      ],
+      "revenue": false
+    },
+    "personal": {
+      "label": "Personal",
+      "modes": [
+        "self"
+      ],
+      "revenue": false
+    }
+  },
+  "employee_team_roles": [
+    "admin",
+    "manager",
+    "chatter"
+  ],
+  "employee_permission_keys": [
+    "messages.view",
+    "messages.send",
+    "fans.view",
+    "fans.manage",
+    "customs.manage",
+    "scripts.view",
+    "scripts.edit",
+    "mass.send",
+    "vault.view",
+    "ai.view",
+    "ai.edit",
+    "dashboard.view",
+    "analytics.view",
+    "earnings.view",
+    "creators.manage",
+    "employees.manage",
+    "agency.settings",
+    "billing.manage",
+    "notifications.view",
+    "queue.view",
+    "statistics.view",
+    "statements.view",
+    "bank.view",
+    "collections.view",
+    "home.view",
+    "newpost.view",
+    "profile.view",
+    "ofsettings.view",
+    "releaseforms.view"
+  ],
+  "employee_presets": {
+    "admin": [
+      "messages.view",
+      "messages.send",
+      "fans.view",
+      "fans.manage",
+      "customs.manage",
+      "scripts.view",
+      "scripts.edit",
+      "mass.send",
+      "vault.view",
+      "ai.view",
+      "ai.edit",
+      "dashboard.view",
+      "analytics.view",
+      "earnings.view",
+      "creators.manage",
+      "employees.manage",
+      "agency.settings",
+      "notifications.view",
+      "queue.view",
+      "statistics.view",
+      "statements.view",
+      "bank.view",
+      "collections.view",
+      "home.view",
+      "newpost.view",
+      "profile.view",
+      "ofsettings.view",
+      "releaseforms.view"
+    ],
+    "manager": [
+      "messages.view",
+      "messages.send",
+      "fans.view",
+      "fans.manage",
+      "customs.manage",
+      "scripts.view",
+      "scripts.edit",
+      "mass.send",
+      "vault.view",
+      "ai.view",
+      "ai.edit",
+      "dashboard.view",
+      "analytics.view",
+      "earnings.view",
+      "creators.manage",
+      "notifications.view",
+      "queue.view",
+      "statistics.view",
+      "statements.view",
+      "collections.view",
+      "home.view",
+      "newpost.view",
+      "profile.view",
+      "releaseforms.view"
+    ],
+    "chatter": [
+      "messages.view",
+      "messages.send",
+      "notifications.view",
+      "vault.view"
+    ]
+  },
+  "important_semantics": {
+    "agency_owner": "Native role=owner inside a non-main workspace; never main platform administrator.",
+    "employee": "Native role=member; permissions + assigned accountIds decide native routes. Titles/roles do not substitute for current permission keys.",
+    "legacy_member": "Native modes/title decide routes where no employee permissions array is present.",
+    "empty_account_ids": "Native empty accountIds means all current creators in only the authenticated tenant. Consent must disclose this; no cross-tenant selector.",
+    "generate_assets": "Native gen_asset/gen_job/gen_character/gen_collection carry userId; creator membership does not make another user media accessible.",
+    "provider_keys": "Member WaveSpeed uses Keys.getOwn(userId), no owner fallback. Tenant owner uses only that tenant store/connection; main env keys are excluded by native non-main boot.",
+    "self": "Personal account is derived from native SSO; shared Company tasks and ambiguous parent provenance remain excluded.",
+    "native_get_side_effects": "Do not call boot/createGenerate, auth/status, stacked/accounts, business sync or Generate jobs refresh as saved-data readers."
+  },
+  "implemented_slice": {
+    "tools": [
+      "creator_profile_context",
+      "chatting_creators",
+      "chatting_conversations",
+      "chatting_conversation_detail",
+      "chatting_scripts",
+      "creator_asset_index",
+      "creator_asset_detail",
+      "creator_personal_tasks"
+    ],
+    "scopes": [
+      "profile.read",
+      "chatting.read",
+      "generation.read",
+      "self.read"
+    ],
+    "mutations": false,
+    "paid_generation": false
+  },
+  "future_write_boundary": "Separate creator writer enrollment/operation activation; existing scope alone never unlocks a new writer."
+}

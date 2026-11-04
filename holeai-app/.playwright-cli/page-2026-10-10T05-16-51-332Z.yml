@@ -1,0 +1,133 @@
+- generic [ref=f1e3]:
+  - banner [ref=f1e4]:
+    - generic [ref=f1e5]:
+      - generic [ref=f1e6]: H
+      - strong [ref=f1e7]: HoleAI
+      - generic [ref=f1e8]: LOCAL WORKSPACE
+    - navigation [ref=f1e9]:
+      - button "Workspace" [ref=f1e10] [cursor=pointer]
+      - button "Playground" [ref=f1e14] [cursor=pointer]
+      - button "Connection" [ref=f1e17] [cursor=pointer]
+      - button "Activity" [ref=f1e24] [cursor=pointer]
+      - button "HTML library" [ref=f1e27] [cursor=pointer]
+    - generic [ref=f1e30]:
+      - button "Stop engine" [ref=f1e31] [cursor=pointer]
+      - button "Sign out" [ref=f1e34] [cursor=pointer]
+  - generic [ref=f1e38]:
+    - text: Saved AI settings and scripts are connected to the local engine.
+    - generic [ref=f1e40]: "Model: Euryale v2.3 70B · Stacked pending · $0.0000 used"
+  - iframe [active] [ref=f1e42]:
+    - generic [ref=f2e3]:
+      - complementary [ref=f2e4]:
+        - generic [ref=f2e5]:
+          - img "HoleAI" [ref=f2e6]
+          - generic [ref=f2e7]: HoleAI
+        - generic [ref=f2e8]: Platform
+        - button "OnlyFans OnlyFans Mode" [ref=f2e9] [cursor=pointer]:
+          - img "OnlyFans"
+          - generic [ref=f2e10]: OnlyFans Mode
+        - generic [ref=f2e13]: Creator
+        - button "Luna Rose LIVE" [ref=f2e14] [cursor=pointer]:
+          - generic [ref=f2e17]: Luna Rose
+          - generic [ref=f2e18]: LIVE
+        - button "Agency" [ref=f2e21] [cursor=pointer]
+        - navigation [ref=f2e25]:
+          - button "Dashboard" [ref=f2e26] [cursor=pointer]
+          - button "Creator Analytics" [ref=f2e30] [cursor=pointer]
+          - button "Creator Management" [ref=f2e34] [cursor=pointer]
+          - button "Employee Management" [ref=f2e38] [cursor=pointer]
+          - button "Agency Settings" [ref=f2e42] [cursor=pointer]
+          - button "Card Lab" [ref=f2e46] [cursor=pointer]
+        - button "Creator Settings" [ref=f2e50] [cursor=pointer]
+        - navigation [ref=f2e54]:
+          - button "OnlyFans Management" [ref=f2e55] [cursor=pointer]
+          - generic [ref=f2e61]:
+            - button "Messages" [ref=f2e62] [cursor=pointer]
+            - button "Home" [ref=f2e66] [cursor=pointer]
+            - button "New Post" [ref=f2e70] [cursor=pointer]
+            - button "Notifications" [ref=f2e74] [cursor=pointer]
+            - button "Vault" [ref=f2e78] [cursor=pointer]
+            - button "Queue" [ref=f2e82] [cursor=pointer]
+            - button "Collections" [ref=f2e86] [cursor=pointer]
+            - button "Statements" [ref=f2e90] [cursor=pointer]
+            - button "Statistics" [ref=f2e94] [cursor=pointer]
+            - button "Bank" [ref=f2e98] [cursor=pointer]
+            - button "My Profile" [ref=f2e102] [cursor=pointer]
+            - button "OF Settings" [ref=f2e106] [cursor=pointer]
+            - button "Release Forms" [ref=f2e110] [cursor=pointer]
+          - button "Creator AI Settings" [ref=f2e114] [cursor=pointer]
+          - button "Script Center" [active] [ref=f2e118] [cursor=pointer]
+          - button "Fan Center" [ref=f2e122] [cursor=pointer]
+          - button "Custom Requests" [ref=f2e126] [cursor=pointer]
+          - button "Mass Messages" [ref=f2e130] [cursor=pointer]
+      - generic [ref=f2e134]:
+        - banner [ref=f2e135]:
+          - button "Toggle sidebar" [ref=f2e136] [cursor=pointer]
+          - generic [ref=f2e139]: Script Center
+          - generic "The AI is live for this creator. Working here does not turn it off — that is controlled only in her settings." [ref=f2e140]: AI live
+          - button "Switch to light mode" [ref=f2e303] [cursor=pointer]
+          - button "SFW" [ref=f2e145] [cursor=pointer]
+          - button "Reload" [ref=f2e146] [cursor=pointer]
+          - button "Log out" [ref=f2e147] [cursor=pointer]
+        - generic [ref=f2e1921]:
+          - generic [ref=f2e1922]:
+            - generic [ref=f2e1923]:
+              - heading "Scripts" [level=1] [ref=f2e1924]
+              - generic "Showing Luna Rose" [ref=f2e1925]: Luna Rose
+              - generic [ref=f2e1926]: 4 scripts · 3 active
+            - button "New script" [ref=f2e1927] [cursor=pointer]
+          - region "Scripts in run order" [ref=f2e1930]:
+            - generic [ref=f2e1931]:
+              - generic [ref=f2e1932]: Run order
+              - generic [ref=f2e1936]: The AI reads top to bottom and sends the first active script a fan qualifies for.
+            - button "Open New subscriber ladder" [ref=f2e1937] [cursor=pointer]:
+              - generic [ref=f2e1938]: "1"
+              - generic [ref=f2e1939]:
+                - generic [ref=f2e1940]: New subscriber ladder
+                - generic [ref=f2e1941]: Welcome, build rapport, then a first PPV that climbs to a full set.
+              - generic [ref=f2e1947]:
+                - generic [ref=f2e1948]: $82
+                - generic [ref=f2e1949]: 4 steps
+              - generic [ref=f2e1950]:
+                - generic [ref=f2e1951]: AI
+                - generic [ref=f2e1954]: Manual
+              - generic [ref=f2e1955]:
+                - switch "New subscriber ladder active" [checked] [ref=f2e1956]
+                - button "Delete New subscriber ladder" [ref=f2e1958]
+            - button "Open Weekend whale run" [ref=f2e1963] [cursor=pointer]:
+              - generic [ref=f2e1964]: "2"
+              - generic [ref=f2e1965]:
+                - generic [ref=f2e1966]: Weekend whale run
+                - generic [ref=f2e1967]: High-ticket bundle for Whales on Friday and Saturday nights.
+              - generic [ref=f2e1972]:
+                - generic [ref=f2e1973]: $115
+                - generic [ref=f2e1974]: 3 steps
+              - generic [ref=f2e1975]: AI
+              - generic [ref=f2e1979]:
+                - switch "Weekend whale run active" [checked] [ref=f2e1980]
+                - button "Delete Weekend whale run" [ref=f2e1982]
+            - button "Open Win-back" [ref=f2e1987] [cursor=pointer]:
+              - generic [ref=f2e1988]: "3"
+              - generic [ref=f2e1989]:
+                - generic [ref=f2e1990]: Win-back
+                - generic [ref=f2e1991]: "For lapsed subs: a warm hello and a discounted set."
+              - generic [ref=f2e1995]:
+                - generic [ref=f2e1996]: $9
+                - generic [ref=f2e1997]: 2 steps
+              - generic [ref=f2e1998]: Manual
+              - generic [ref=f2e2000]:
+                - switch "Win-back active" [ref=f2e2001]
+                - button "Delete Win-back" [ref=f2e2003]
+            - button "Open Custom upsell" [ref=f2e2008] [cursor=pointer]:
+              - generic [ref=f2e2009]: "4"
+              - generic [ref=f2e2010]:
+                - generic [ref=f2e2011]: Custom upsell
+                - generic [ref=f2e2012]: After a fan buys twice, offer a custom video.
+              - generic [ref=f2e2015]:
+                - generic [ref=f2e2016]: $0
+                - generic [ref=f2e2017]: 1 step
+              - generic [ref=f2e2018]: Manual
+              - generic [ref=f2e2020]:
+                - switch "Custom upsell active" [checked] [ref=f2e2021]
+                - button "Delete Custom upsell" [ref=f2e2023]
+            - generic [ref=f2e2028]: Change the order from any script’s Rules tab.

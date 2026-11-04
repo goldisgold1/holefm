@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/research/v1/content-sample.schema.json",
+  "title": "research.v1 content sample item",
+  "type": "object",
+  "required": [
+    "content_id",
+    "content_type",
+    "url",
+    "pinned",
+    "selection_bucket"
+  ],
+  "properties": {
+    "content_id": {"type": "string"},
+    "content_type": {"enum": ["reel", "carousel"]},
+    "url": {"type": "string", "format": "uri"},
+    "post_date": {"type": ["string", "null"]},
+    "pinned": {"type": "boolean"},
+    "views": {"type": ["integer", "null"], "minimum": 0},
+    "likes": {"type": ["integer", "null"], "minimum": 0},
+    "comments": {"type": ["integer", "null"], "minimum": 0},
+    "shares": {"type": ["integer", "null"], "minimum": 0},
+    "caption": {"type": ["string", "null"]},
+    "thumbnail_ref": {"type": "string"},
+    "duration_seconds": {"type": ["number", "null"], "minimum": 0},
+    "media_ref": {"type": ["string", "null"]},
+    "media_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "missing_media": {"type": ["string", "null"]},
+    "carousel_slide_refs": {"type": "array", "items": {"type": "string"}},
+    "selection_bucket": {
+      "enum": ["recent_normal", "older_strong", "other"]
+    },
+    "selection_signal": {"type": ["string", "null"]},
+    "selection_signal_value": {"type": ["number", "null"]},
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["field", "reason"],
+        "properties": {
+          "field": {"type": "string"},
+          "reason": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

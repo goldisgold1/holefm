@@ -1,0 +1,27 @@
+{
+  "schema": "workflow-original-upload-verification.v1",
+  "at": "2026-10-17T05:31:48.892732+00:00",
+  "platform": "win32",
+  "tests_run": 24,
+  "passed": 22,
+  "errors": 0,
+  "failures": 0,
+  "skipped": [
+    "Actual Linux PR_SET_PDEATHSIG/flock required; pending on Windows",
+    "Actual Linux PR_SET_PDEATHSIG/flock required; pending on Windows"
+  ],
+  "success": true,
+  "elapsed_seconds": 297.657,
+  "authority_fixture": "real signed original JWT/existing SSO, grant and frozen browser workflow review/decision machinery",
+  "native_fixture": "actual existing Store/Keys/WaveSpeed prototypes with ephemeral encrypted synthetic key; actual immutable upload recorder/journal",
+  "originals_fixture": "native vault handle is synthetic; output reader executes actual Root LedgerOriginals/AcceptedOutputOriginals over a disposable saved ledger, hash-addressed file and synthetic QA authority",
+  "transport": "bounded private Python/Node original-byte and fresh proof RPC; synthetic local FormData transport",
+  "real_network_or_provider_calls": 0,
+  "paid_generation_calls": 0,
+  "real_native_keys_read": false,
+  "new_credentials_grants_native_schema_or_security_settings": false,
+  "live_data_changed": false,
+  "deployed": false,
+  "linux_kernel_verified": false,
+  "output_sha256": "19cfa2f3861559a82ad0c088e804ad032528acdcc194f2d7b10a46accac7931c"
+}

@@ -1,0 +1,100 @@
+{
+  "schema": "workflow-review-projector-contract.v1",
+  "active": false,
+  "projector": "with projector.guard(principal,purpose,target,phase=prepare|review|decision|current) as projection",
+  "projection_fields": [
+    "proposal",
+    "view",
+    "source"
+  ],
+  "proposal_fields": [
+    "schema",
+    "purpose",
+    "owner",
+    "target",
+    "details",
+    "originals"
+  ],
+  "proposal_schema": "production-workflow-review.v1",
+  "owner": {
+    "tenant": "main",
+    "subject": "current original owner subject"
+  },
+  "view_fields": [
+    "task",
+    "brief",
+    "native_plan",
+    "ordered_subset",
+    "costs",
+    "caps",
+    "instruction",
+    "effects"
+  ],
+  "source_required": [
+    "source_digest"
+  ],
+  "source": "server-owned immutable current provenance; no secrets/raw credential/provider download URLs",
+  "original_fields": [
+    "native_asset_id",
+    "sha256",
+    "bytes",
+    "mime",
+    "kind",
+    "metadata_revision"
+  ],
+  "purpose_targets": {
+    "authorize_workflow_upload": [
+      [
+        "studio_plan_id"
+      ],
+      [
+        "native_plan_id"
+      ],
+      [
+        "batch_id",
+        "job_id"
+      ]
+    ],
+    "accept_workflow_plan": [
+      [
+        "studio_plan_id"
+      ],
+      [
+        "native_plan_id"
+      ]
+    ],
+    "workflow_output_qa": [
+      "batch_id",
+      "job_id",
+      "asset_sha256"
+    ],
+    "workflow_release": [
+      "batch_id"
+    ]
+  },
+  "qa_details_exact": [
+    "job_id",
+    "resolved_fingerprint",
+    "asset_sha256",
+    "inspection",
+    "probe"
+  ],
+  "effects_exact": [
+    "authorize_original_upload",
+    "accept_creative_plan",
+    "confirm_output_qa",
+    "confirm_release",
+    "paid_approval",
+    "dispatch",
+    "publication",
+    "stage_change",
+    "experiment_decision"
+  ],
+  "effect_policy": "Only corresponding first four purpose effect true; paid_approval/dispatch/publication/stage_change/experiment_decision alwaysfalse",
+  "receipt_api": "service.require_current(original_principal,purpose,target) -> reference,proposal_digest,expires_at,proposal",
+  "receipt_policy": "Exact original grant/session/client, purpose+target, immutable package/source rebuild and revocation. authorize_workflow_upload expires at original decision TTL. Creative/QA/release instructions are durable past review UI expiry under unchanged source/current original grant; returned expires_at is unchanged recorded UI expiry, not a renewed grant or paid authorization.",
+  "native_access": "actual BrowserBoundOwnerAccess + GrantBoundSessionAccess/ExistingClients; map new purposes to existing bind_task_plan checks and additionally require generation.qa for QA/release; no scope expansion",
+  "preview": "GET/HEAD /production/workflow-originals/<review_id>/<native_asset_id>/<sha256>; no approval/challenge/audit/refresh writes",
+  "originals_adapter": "server-owned open_original identity/nativeID -> receipt+chunks()+close(), exact native-vault-original.v1 receipt; no path/URL/caller authority",
+  "no_route_or_listener_installed": true
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "reels-native-workflow-final-amendments.v1",
+  "verified_at": "2026-10-17T05:42:40.519341+00:00",
+  "ok": true,
+  "tests": 18,
+  "suites": [
+    {
+      "suite": "test_projection.ProjectionTests",
+      "tests": 6,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_facts.FactsTests",
+      "tests": 4,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_kling.KlingTests",
+      "tests": 7,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_rv_review.RVReviewTests.test_master_preview_is_read_only_bound_to_cookie_original_grant_and_hash",
+      "tests": 1,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    }
+  ],
+  "attempts": {
+    "network": 0,
+    "process": 0
+  },
+  "elapsed_seconds": 18.813,
+  "changes": [
+    "reviewed native source manifest included in frozen core route gate",
+    "validated single browser Range legally ignored/full original200/hash stream"
+  ],
+  "files": {
+    "projection.py": "cce1537a600a0e059841f31601d6ff3e043800df101748d155c161eebe0942b3",
+    "rv_originals.py": "88d124083d331dd6b4addbbbcd33b8f7acab1621743487430ea7e10c0336e904",
+    "test_projection.py": "fcc0887fc7218289715946f940cc78c71217d745235497259a0e7be123b24015",
+    "test_rv_review.py": "6d050dfb11ab49cd1df450c99eb410adaf91eb4b783c04c56f2039fccb6d963f"
+  },
+  "baseline_full_receipt": "verification-result.json;65cases passed before only these bounded final changes",
+  "actual_provider_calls": 0,
+  "actual_paid_calls": 0,
+  "actual_network": 0,
+  "actual_media_processes": 0,
+  "live_writes": 0
+}

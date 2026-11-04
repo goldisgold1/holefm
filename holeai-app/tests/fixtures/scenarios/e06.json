@@ -1,0 +1,177 @@
+{
+  "id": "e06",
+  "title": "Mass default enables follow-ups; unanswered threshold cancels the third reminder",
+  "covers": [
+    "4.8 massEnabled",
+    "4.8 nudgeEnabled",
+    "4.6 coldThreshold",
+    "4.12 followUps",
+    "4.12 fixed template/name interpolation",
+    "4.13 defaultNickname"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "advanceMinutes": 31
+    },
+    {
+      "advanceMinutes": 31
+    },
+    {
+      "advanceMinutes": 31
+    },
+    {
+      "fan": "I am still here and reading."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "template": "silence-opener"
+        },
+        {
+          "replyIncludes": "hey Alex"
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "replyIncludes": "first reminder"
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "replyIncludes": "second reminder"
+        }
+      ]
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "replyExcludes": "third reminder"
+        },
+        {
+          "replyExcludes": "fourth reminder"
+        }
+      ],
+      "note": "The opener plus two follow-ups make three unanswered outbound messages."
+    },
+    {
+      "afterStep": 5,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "notTemplate": "silence-opener"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 20,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      },
+      "massEnabled": true,
+      "nudgeEnabled": null,
+      "vaultAutoSelect": false
+    }
+  },
+  "scripts": [
+    {
+      "id": "silence-script",
+      "accountId": "eval-creator",
+      "name": "silence-script",
+      "description": "Team-only execution note.",
+      "active": true,
+      "aiMode": true,
+      "manualMode": false,
+      "templates": [
+        {
+          "id": "silence-opener",
+          "name": "silence-opener",
+          "aiMode": false,
+          "message": "hey {name}, how is your day?",
+          "price": 0,
+          "media": [],
+          "followUps": [
+            "first reminder for {name}",
+            "second reminder for {name}",
+            "third reminder for {name}",
+            "fourth reminder for {name}"
+          ],
+          "creatorTags": []
+        },
+        {
+          "id": "silence-paid",
+          "name": "silence-paid",
+          "aiMode": false,
+          "message": "a little collection for you",
+          "price": 12,
+          "media": [
+            {
+              "id": "beach-set",
+              "name": "Beach day set",
+              "type": "photo",
+              "tags": [
+                "beach",
+                "summer"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Sunny photos from a day at the beach."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    }
+  ]
+}

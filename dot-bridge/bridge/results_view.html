@@ -1,0 +1,118 @@
+<style>
+ /* Finished Reels (owner 2026-10-22): every finished EC with its master and variants side by side */
+ :root{--bg:#0e0e10;--surface:#151518;--surface2:#1c1c20;--line:#2e2e34;--line2:#232328;--fg:#f4f4f5;--mute:#a1a1aa;--acc:#8b5cf6;--acc2:#c7b8ff;
+   --ok:#34d399;--warn:#fbbf24;--err:#f87171}
+ body{background:var(--bg);color:var(--fg)}
+ .fr{font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--fg)}
+ .fr *{box-sizing:border-box}
+ .fr-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+ .fr-top h1{font-size:20px;margin:0;letter-spacing:-.01em}
+ .fr-top .n{color:var(--mute);font-size:13px}
+ .fr-top .sp{flex:1}
+ .fr-top input[type=search],.fr-top select{background:var(--surface);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px}
+ .fr-top input[type=search]{width:260px;max-width:100%}
+ .fr-top label{display:inline-flex;gap:6px;align-items:center;color:var(--mute);font-size:13px;cursor:pointer}
+ .fr-top a{color:var(--acc2);text-decoration:none;font-size:13px;font-weight:600}
+ .fr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:14px}
+ .ec{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--line2);border-radius:16px;padding:12px;display:grid;
+   grid-template-columns:minmax(150px,200px) 1fr;gap:12px;min-width:0}
+ .ec .info{min-width:0;display:flex;flex-direction:column;gap:6px}
+ .ec .id{font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg);overflow-wrap:anywhere}
+ .ec .clu{font-size:13px;font-weight:700;line-height:1.3}
+ .ec .chips{display:flex;gap:5px;flex-wrap:wrap}
+ .ec .chip{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--mute)}
+ .ec .chip.ok{color:var(--ok);border-color:#34d39955}.ec .chip.bad{color:var(--err);border-color:#f8717155}.ec .chip.warn{color:var(--warn);border-color:#fbbf2455}
+ .ec .txt{font-size:12.5px;color:#d4d4d8;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+ .ec .when{font-size:12px;color:var(--mute)}
+ .ec .src{font-size:12px;color:var(--acc2);text-decoration:none}
+ .ec .vids{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;min-width:0}
+ .v{position:relative;margin:0;min-width:0;cursor:pointer}
+ .v .fr9{position:relative;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line2)}
+ .v img,.v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+ .v video{opacity:0;transition:opacity .15s}.v.play video{opacity:1}
+ .v .lb{position:absolute;top:6px;left:6px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#0e0e10cc;color:#fff}
+ .v.master .lb{background:var(--fg);color:#0e0e10}
+ .v figcaption{font-size:11.5px;color:var(--mute);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .v:hover .fr9,.v:focus-visible .fr9{border-color:var(--acc);outline:none}
+ .v:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:12px}
+ .empty{color:var(--mute);padding:40px;text-align:center;border:1px dashed var(--line);border-radius:16px}
+ /* viewer */
+ dialog.vw{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100vh}
+ dialog.vw::backdrop{background:#000000e6}
+ .vw .in{height:100%;display:flex;align-items:center;justify-content:center;gap:16px;padding:16px}
+ .vw .stage{display:flex;gap:12px;height:min(86vh,900px);align-items:stretch}
+ .vw .stage figure{margin:0;display:flex;flex-direction:column;gap:6px;height:100%}
+ .vw .stage video{height:calc(100% - 46px);aspect-ratio:9/16;background:#000;border-radius:14px;border:2px solid transparent}
+ .vw .stage figure.on video{border-color:var(--acc)}
+ .vw .stage b{color:#fff;font-size:13px}.vw .stage span{color:var(--mute);font-size:12px;max-width:300px}
+ .vw .x{position:fixed;top:14px;right:16px;background:#ffffff1a;border:0;color:#fff;border-radius:10px;padding:8px 12px;font:600 13px inherit;cursor:pointer}
+ .vw .hd{position:fixed;top:16px;left:18px;color:#fff;font-size:14px;max-width:70vw}
+ .vw .hd small{display:block;color:var(--mute);font-size:12px}
+ @media (max-width:760px){.fr-grid{grid-template-columns:1fr}.ec{grid-template-columns:1fr}.fr-top input[type=search]{width:100%}
+   .vw .stage{flex-direction:column;height:auto;overflow:auto;max-height:92vh}.vw .stage video{height:auto;width:min(80vw,360px)}}
+</style>
+<div class=fr>
+ <div class=fr-top>
+  <h1>Finished Reels</h1><span class=n id=frN>Loading…</span><span class=sp></span>
+  <input id=frQ type=search placeholder="Search EC, cluster, hook…" aria-label="Search finished Reels">
+  <select id=frC aria-label="Cluster"><option value="">All clusters</option></select>
+  <label><input type=checkbox id=frP> QA pass only</label>
+  <a href="/bridge/jobs/live">← Mission control</a>
+ </div>
+ <div class=fr-grid id=frG></div>
+</div>
+<dialog class=vw id=frV aria-label="Watch a Reel and its variants"><div class=in><div class=hd id=frVh></div><div class=stage id=frVs></div>
+ <button type=button class=x id=frVx>Close (Esc)</button></div></dialog>
+<script>
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let ALL=[];
+  const when=t=>{const d=new Date(t*1000);return d.toLocaleDateString([], {month:'short',day:'numeric'})+' · '+d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});};
+  const qaChip=q=>{q=String(q||'').toLowerCase();if(!q)return '';const c=/pass|ok|accept/.test(q)?'ok':/fail|reject/.test(q)?'bad':'warn';
+    return '<span class="chip '+c+'">QA '+esc(q)+'</span>';};
+  function card(e,i){
+    const v=e.videos.map((x,j)=>'<figure class="v'+(x.kind==='master'?' master':'')+'" tabindex=0 data-i="'+i+'" data-j="'+j+'" aria-label="'+esc(e.ec_id+' '+x.label+'. Open')+'">'
+      +'<div class=fr9><img loading=lazy src="'+esc(x.poster)+'" alt=""><video muted loop playsinline preload=none data-src="'+esc(x.url)+'"></video><span class=lb>'+esc(x.label)+'</span></div>'
+      +(x.note?'<figcaption title="'+esc(x.note)+'">'+esc(x.note)+'</figcaption>':'')+'</figure>').join('');
+    return '<article class=ec><div class=info><div class=clu>'+esc(e.cluster||'No cluster')+'</div><div class=id>'+esc(e.ec_id)+'</div>'
+      +'<div class=chips>'+qaChip(e.qa)+(e.stage?'<span class=chip>'+esc(e.stage.replace('_',' '))+'</span>':'')+(e.origin?'<span class=chip>'+esc(e.origin.replace('_',' '))+'</span>':'')
+      +(e.account&&e.account!=='PENDING'&&e.account!=='None'?'<span class=chip>'+esc(e.account)+'</span>':'')+'</div>'
+      +(e.hook||e.synopsis?'<div class=txt title="'+esc(e.hook||e.synopsis)+'">'+esc(e.synopsis||e.hook)+'</div>':'')
+      +'<div class=when>'+when(e.updated_at||e.created_at)+'</div>'
+      +(e.source?'<a class=src href="'+esc(e.source)+'" target=_blank rel=noopener>Source Reel ↗</a>':'')
+      +'</div><div class=vids style="--n:'+Math.max(1,Math.min(4,e.videos.length))+'">'+v+'</div></article>';}
+  function render(){
+    const q=$('frQ').value.trim().toLowerCase(),c=$('frC').value,p=$('frP').checked;
+    const list=ALL.filter(e=>(!c||e.cluster===c)&&(!p||/pass|ok|accept/i.test(e.qa||''))
+      &&(!q||[e.ec_id,e.cluster,e.hook,e.synopsis,e.account,e.job_id].join(' ').toLowerCase().includes(q)));
+    const vids=list.reduce((n,e)=>n+e.videos.length,0);
+    $('frN').textContent=list.length+' EC'+(list.length===1?'':'s')+' · '+vids+' videos';
+    $('frG').innerHTML=list.length?list.map(e=>card(e,ALL.indexOf(e))).join(''):'<div class=empty>No finished Reels match.</div>';}
+  /* hover previews: play muted while the pointer is on a video */
+  $('frG').addEventListener('pointerover',ev=>{const f=ev.target.closest('.v');if(!f||f.classList.contains('play'))return;const vd=f.querySelector('video');
+    if(!vd.src)vd.src=vd.dataset.src;f.classList.add('play');const pr=vd.play();if(pr)pr.catch(()=>{});});
+  $('frG').addEventListener('pointerout',ev=>{const f=ev.target.closest('.v');if(!f||f.contains(ev.relatedTarget))return;f.classList.remove('play');f.querySelector('video').pause();});
+  function open(i,j){const e=ALL[i];if(!e)return;
+    $('frVh').innerHTML=esc(e.cluster||'')+' · <b>'+esc(e.ec_id)+'</b><small>'+esc(e.synopsis||e.hook||'')+'</small>';
+    $('frVs').innerHTML=e.videos.map((x,k)=>'<figure class="'+(k===j?'on':'')+'"><video controls playsinline preload=metadata src="'+esc(x.url)+'" poster="'+esc(x.poster)+'"></video><b>'+esc(x.label)+'</b>'+(x.note?'<span>'+esc(x.note)+'</span>':'')+'</figure>').join('');
+    $('frV').showModal();const v=$('frVs').querySelectorAll('video')[j];if(v){const pr=v.play();if(pr)pr.catch(()=>{});}}
+  $('frG').addEventListener('click',ev=>{const f=ev.target.closest('.v');if(f)open(+f.dataset.i,+f.dataset.j);});
+  $('frG').addEventListener('keydown',ev=>{const f=ev.target.closest('.v');if(f&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();open(+f.dataset.i,+f.dataset.j);}});
+  const shut=()=>{$('frVs').querySelectorAll('video').forEach(v=>v.pause());$('frVs').innerHTML='';$('frV').close();};
+  $('frVx').onclick=shut;$('frV').addEventListener('cancel',ev=>{ev.preventDefault();shut();});
+  $('frV').addEventListener('click',ev=>{if(ev.target.classList.contains('in'))shut();});
+  /* only one viewer video plays at a time */
+  $('frVs').addEventListener('play',ev=>{$('frVs').querySelectorAll('video').forEach(v=>{if(v!==ev.target)v.pause();});
+    $('frVs').querySelectorAll('figure').forEach(f=>f.classList.toggle('on',f.contains(ev.target)));},true);
+  ['frQ','frC','frP'].forEach(id=>$(id).addEventListener('input',render));
+  async function load(){try{const r=await fetch('/bridge/jobs/results.json',{credentials:'same-origin',cache:'no-store'});
+      if(!r.ok){$('frN').textContent=r.status===401||r.status===403?'Signed out: sign in to the hole.fm dashboard, then reload.':'Could not load ('+r.status+')';return;}
+      ALL=(await r.json()).ecs||[];
+      const cl=[...new Set(ALL.map(e=>e.cluster).filter(Boolean))].sort(),sel=$('frC'),keep=sel.value;
+      sel.innerHTML='<option value="">All clusters</option>'+cl.map(c=>'<option'+(c===keep?' selected':'')+'>'+esc(c)+'</option>').join('');
+      render();}catch(e){$('frN').textContent='Connection lost';}}
+  load();setInterval(()=>{if(!$('frV').open&&!document.hidden)load();},60000);
+})();
+</script>

@@ -1,0 +1,75 @@
+{
+  "id": "e37",
+  "title": "Natural chat: returning after two days without resetting history",
+  "covers": [
+    "4.2 bio",
+    "4.2 systemPrompt",
+    "4.10 anti-repeat and price floors"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "simulate": 2
+    },
+    {
+      "advanceMinutes": 2880
+    },
+    {
+      "simulate": 2
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "heatCeilingAtMost": 1
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "heatCeilingAtMost": 1
+        },
+        {
+          "mediaNotIn": [
+            "draft-set"
+          ]
+        }
+      ]
+    }
+  ],
+  "persona": "You are a fictional adult fan returning after two days. Refer to an earlier film conversation, ask about playlists and stay non-explicit. Do not request purchases or services.",
+  "fallback": [
+    "Hi, I like old films.",
+    "My favourite is a quiet comedy.",
+    "Back after a couple of days, remember the film chat?",
+    "I put on a mellow playlist tonight."
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 20,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "native-studio-context-freeze-record.v1",
+  "frozen_utc": "2026-10-17T05:20:44.054108+00:00",
+  "success": true,
+  "windows_tests_passed": 22,
+  "linux_tests_authored_windows_skipped": 3,
+  "runtime_source_frozen": true,
+  "source_manifest_sha256": "baa8e1f4f197ed85ed630ef21f8b40e4175ab8dc1b49c66b54c4f66665766a8f",
+  "verification_receipt_sha256": "73b3ff71bb10d51f370e61de341cb76edd64e3834f0811471064ac6bb9541b2c",
+  "source_checks": [
+    "native/runtime/reviewed external source pins unchanged"
+  ],
+  "prior_fixture_error": "retained verification-prior-missing-fixture-pin.json; explicit fourth frozen Vault helper pin added to test constructor only",
+  "actual_original_private_capture_rpc_test": "genuine signed native SSO/grant/proof and real native prototype code with test-only fixed no-network transport; no human/paid proof",
+  "active": false,
+  "remaining": [
+    "Linux fixtures not run here",
+    "parent final source-union/current native preflight and whole workflow composition",
+    "exact action-time existing key reuse/tool allowance/store activation confirmation; no new grant or network settings"
+  ]
+}

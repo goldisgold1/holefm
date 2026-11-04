@@ -1,0 +1,6 @@
+- generic [active] [ref=e1]:
+  - alert [ref=e2]
+  - banner [ref=e5]:
+    - link "Developer" [ref=e6] [cursor=pointer]:
+      - /url: /create/developer
+    - paragraph [ref=e9]: Stacked APIDocumentation

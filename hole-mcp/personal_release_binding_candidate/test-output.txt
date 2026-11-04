@@ -1,0 +1,19 @@
+test_actual_current_main_preserves_personal_tools_and_old_grant_challenge (personal_release_binding_candidate.test_binding.BindingTests.test_actual_current_main_preserves_personal_tools_and_old_grant_challenge) ... ok
+test_actual_package_clean_and_real_worker_import (personal_release_binding_candidate.test_binding.BindingTests.test_actual_package_clean_and_real_worker_import) ... ok
+test_bound_launcher_retains_actual_composed_authorizer_on_inherited_fd (personal_release_binding_candidate.test_binding.BindingTests.test_bound_launcher_retains_actual_composed_authorizer_on_inherited_fd) ... ok
+test_changed_actual_gateway_helper_rejected_before_bearer_forwarding (personal_release_binding_candidate.test_binding.BindingTests.test_changed_actual_gateway_helper_rejected_before_bearer_forwarding) ... ok
+test_changed_actual_main_rejected (personal_release_binding_candidate.test_binding.BindingTests.test_changed_actual_main_rejected) ... ok
+test_changed_actual_manifest_rejected (personal_release_binding_candidate.test_binding.BindingTests.test_changed_actual_manifest_rejected) ... ok
+test_changed_actual_worker_rejected_before_bridge_bearer (personal_release_binding_candidate.test_binding.BindingTests.test_changed_actual_worker_rejected_before_bridge_bearer) ... ok
+test_changed_actual_worker_rejected_before_legacy_bearer (personal_release_binding_candidate.test_binding.BindingTests.test_changed_actual_worker_rejected_before_legacy_bearer) ... ok
+test_changed_actual_worker_rejected_with_untouched_reference (personal_release_binding_candidate.test_binding.BindingTests.test_changed_actual_worker_rejected_with_untouched_reference) ... ok
+test_changed_additive_runtime_rejected_before_bearer (personal_release_binding_candidate.test_binding.BindingTests.test_changed_additive_runtime_rejected_before_bearer) ... ok
+test_changed_helper_rejected_before_existing_build (personal_release_binding_candidate.test_binding.BindingTests.test_changed_helper_rejected_before_existing_build) ... ok
+test_imported_module_from_reference_rejected_with_clean_actual_files (personal_release_binding_candidate.test_binding.BindingTests.test_imported_module_from_reference_rejected_with_clean_actual_files) ... ok
+test_mapping_pins_actual_package_and_all_worker_helpers (personal_release_binding_candidate.test_binding.BindingTests.test_mapping_pins_actual_package_and_all_worker_helpers) ... ok
+test_reference_copy_is_not_the_checked_package (personal_release_binding_candidate.test_binding.BindingTests.test_reference_copy_is_not_the_checked_package) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 17.858s
+
+OK

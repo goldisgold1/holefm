@@ -1,0 +1,93 @@
+/* Daily ops (owner 2026-10-21): Stories card on Conquer. Dashboard tokens only. */
+.hfdo,.hfdo-bonus{--do-g:var(--green,#3ddc97);--do-v:var(--violet,#a78bfa);--do-a:#f0b54a;--do-r:#f87171}
+.hfdo-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.hfdo-head h3{margin:0;font-family:var(--disp);font-size:17px;display:flex;align-items:center;gap:8px;text-wrap:balance}
+.hfdo-head small{display:block;color:var(--mut);margin-top:3px;line-height:1.45;max-width:70ch}
+.hfdo-tag{font-size:10px;letter-spacing:.07em;text-transform:uppercase;padding:3px 8px;border-radius:99px;
+  background:linear-gradient(90deg,color-mix(in srgb,#f472b6 30%,transparent),color-mix(in srgb,var(--do-v) 28%,transparent))}
+.hfdo-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.hfdo-tile{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.hfdo-tile small{display:block;color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.hfdo-tile b{display:block;font-family:var(--disp);font-size:28px;line-height:1.15;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.hfdo-tile b i{font-style:normal;font-size:15px;color:var(--mut);font-weight:600}
+.hfdo-tile span{color:var(--mut);font-size:12px}
+.hfdo-tile.good b{color:var(--do-g)}.hfdo-tile.warn b{color:var(--do-a)}.hfdo-tile.bad b{color:var(--do-r)}
+.hfdo-tile.bad{border-color:color-mix(in srgb,var(--do-r) 45%,var(--line))}
+.hfdo-meter{display:block;height:5px;border-radius:99px;background:color-mix(in srgb,var(--do-v) 14%,transparent);margin-top:8px;overflow:hidden}
+.hfdo-meter em{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--do-v),var(--do-g));transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.hfdo-bank{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--mut)}
+.hfdo-bank label{color:var(--txt,var(--fg))}
+.hfdo-bank input{width:76px;min-height:34px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--txt,var(--fg));font:inherit;color-scheme:dark}
+.hfdo-neg{font-style:normal;color:var(--do-a);font-size:12px;flex-basis:100%}
+.hfdo-plan{border:1px dashed color-mix(in srgb,var(--do-v) 55%,var(--line));border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.hfdo-plan small{color:var(--do-v);font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.hfdo-plan ul{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.5}
+.hfdo-accts summary{cursor:pointer;font-weight:650;font-size:13px;padding:6px 0;min-height:32px}
+.hfdo-accts summary em{font-style:normal;color:var(--mut);margin-left:4px}
+.hfdo-accts ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.hfdo-accts li{display:grid;grid-template-columns:minmax(0,1.2fr) auto auto minmax(0,1fr);align-items:center;gap:12px;
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.hfdo-accts li.done{opacity:.72}
+.hfdo-accts li b{font-size:13px;overflow-wrap:anywhere;min-width:0}
+.hfdo-accts li small{color:var(--mut);font-size:12px;text-align:right}
+.hfdo-accts li small em{font-style:normal;color:var(--do-a)}
+.hfdo-ticks{display:inline-flex;gap:5px}
+.hfdo-dot{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--do-v) 55%,transparent)}
+.hfdo-dot.on{background:var(--do-g);border-color:var(--do-g);box-shadow:0 0 10px color-mix(in srgb,var(--do-g) 45%,transparent)}
+.hfdo-step{display:inline-flex;gap:6px}
+.hfdo-step button{min-height:32px;min-width:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--txt,var(--fg));font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
+.hfdo-step button.plus{border-color:color-mix(in srgb,var(--do-g) 50%,var(--line))}
+.hfdo-step button:disabled{opacity:.4;cursor:default}
+.hfdo-step button:focus-visible,.hfdo-accts summary:focus-visible{outline:2px solid var(--do-v);outline-offset:2px}
+@media (max-width:900px){.hfdo-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.hfdo-accts li{grid-template-columns:minmax(0,1fr) auto}.hfdo-accts li small{grid-column:1/-1;text-align:left}}
+@media (prefers-reduced-motion:reduce){.hfdo-meter em{transition:none}}
+
+/* Bonus traffic: daily posting per Facebook / Snapchat channel (owner 2026-10-21) */
+.hfdo-bonus{margin:4px 0 12px;border-top:1px solid var(--line);padding-top:12px}
+.hfdo-bhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hfdo-bhead b{font-size:14px}.hfdo-bhead small{color:var(--mut);font-size:12px}
+.hfdo-bonus ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hfdo-bonus li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.hfdo-bonus li.done{opacity:.72}
+.hfdo-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.hfdo-who b{font-size:13px;overflow-wrap:anywhere}.hfdo-who small{color:var(--mut);font-size:11.5px;flex-basis:100%}
+.hfdo-pl{font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid var(--line)}
+.hfdo-pl.facebook{color:#8fb4ff;border-color:color-mix(in srgb,#4c8dff 45%,var(--line))}
+.hfdo-pl.snapchat{color:#ffe98a;border-color:color-mix(in srgb,#ffe14d 45%,var(--line))}
+.hfdo-kind{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.hfdo-kind small{color:var(--mut);font-size:11px;min-width:46px}
+.hfdo-kind em{font-style:normal;color:var(--mut);font-size:11.5px;flex-basis:100%}
+@media (max-width:720px){.hfdo-bonus li{grid-template-columns:minmax(0,1fr)}}
+
+/* owner 2026-10-21: ticks are buttons, week view (Mon-Sun), Zernio / manual chips */
+button.hfdo-dot{appearance:none;padding:0;background:transparent;cursor:pointer;width:18px;height:18px;min-width:18px;transition:transform .12s,background .2s}
+button.hfdo-dot:hover:not(:disabled){transform:scale(1.15);border-color:var(--do-g)}
+button.hfdo-dot:focus-visible{outline:2px solid var(--do-v);outline-offset:2px}
+button.hfdo-dot:disabled{cursor:default;opacity:.85}
+.hfdo-dot.on.sched{background:var(--do-v);border-color:var(--do-v);box-shadow:0 0 10px color-mix(in srgb,var(--do-v) 45%,transparent)}
+.hfdo-ticks{gap:6px}
+.hfdo-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
+.hfdo-seg button{background:none;border:0;color:var(--mut);padding:7px 12px;min-height:34px;cursor:pointer;font:inherit;font-size:12px}
+.hfdo-seg button.on{background:var(--card2);color:var(--txt,var(--fg));font-weight:600}
+.hfdo-seg button:focus-visible{outline:2px solid var(--do-v);outline-offset:-2px}
+.hfdo-bhead{justify-content:space-between;align-items:flex-start}
+.hfdo-bhead>div{display:flex;flex-direction:column;gap:2px}
+.hfdo-wk{overflow-x:auto;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card2)}
+.hfdo-wk-h,.hfdo-wk-r{display:grid;grid-template-columns:minmax(150px,1.4fr) repeat(7,minmax(74px,1fr));gap:6px;align-items:center;min-width:720px}
+.hfdo-wk-h span{font-size:11px;color:var(--mut);text-align:center;padding:4px 0;border-radius:8px}
+.hfdo-wk-h span.today{color:var(--txt,var(--fg));background:color-mix(in srgb,var(--do-g) 14%,transparent);font-weight:650}
+.hfdo-wk-h span.future{color:color-mix(in srgb,var(--do-v) 80%,var(--mut))}
+.hfdo-wk-r{padding:5px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.hfdo-wk-r.sub{border-top:0;padding-top:0}
+.hfdo-wk-r b{font-size:12.5px;min-width:0;overflow-wrap:anywhere;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hfdo-wk-r b i{font-style:normal;color:var(--mut);font-weight:500;font-size:11.5px}
+.hfdo-wk-r>span{display:flex;justify-content:center;padding:4px 0;border-radius:8px}
+.hfdo-wk-r>span.today{background:color-mix(in srgb,var(--do-g) 8%,transparent)}
+.hfdo-wk-r .hfdo-ticks{gap:3px}.hfdo-wk-r button.hfdo-dot{width:15px;height:15px;min-width:15px}
+.hfdo-wk-note{margin:6px 0 0;color:var(--mut);font-size:11.5px}
+.hfdo-via{font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid var(--line)}
+.hfdo-via.z{color:#86efac;border-color:color-mix(in srgb,var(--do-g) 45%,var(--line))}
+.hfdo-via.m{color:var(--mut)}
+.hfdo-accts li{grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr)}

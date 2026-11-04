@@ -1,0 +1,30 @@
+async (page) => {
+  const base=page.url(),url=p=>new URL(p,base).href,status=await(await page.request.get(url('/api/bridge/status'))).json();if(status.preview!==true)throw new Error('Synthetic preview required');
+  const checks=[],assert=(v,s)=>{if(!v)throw new Error(s);checks.push(s);},root=page.locator('#hfBridge'),panel=root.locator('#hfb-panel'),dialog=root.getByRole('dialog'),overview=root.locator('.hfb-overview'),table=overview.getByRole('table');
+  const saved=async()=>await(await page.request.get(url('/api/bridge/config'))).json();
+  const publish=async()=>{await root.getByRole('button',{name:/^Publish/}).click();await root.locator('.hfb-savebar').waitFor({state:'detached'});};
+  const initial=await saved();await page.setViewportSize({width:1440,height:1050});await root.getByRole('tab',{name:'Domains',exact:true}).click();
+  await panel.getByRole('textbox',{name:'Shared domain',exact:true}).fill('links.preview.invalid');await panel.getByRole('button',{name:'Assign /ID addresses',exact:true}).click();await publish();
+  await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+  await table.getByRole('button',{name:'Copy address for Second creator',exact:true}).click();
+  assert(await page.evaluate(()=>navigator.clipboard.readText())==='https://links.preview.invalid/demo-two','Row Copy uses the selected page’s published address');
+  await table.getByRole('button',{name:'Duplicate Demo creator',exact:true}).click();
+  const cloneId=await root.getByRole('listbox',{name:'Bridge pages',exact:true}).getByRole('option',{selected:true}).getAttribute('data-id');
+  await publish();const cloned=await saved();
+  assert(cloned.pages.length===3&&cloned.routes.some(r=>r.page_id===cloneId&&r.path==='/'+cloneId&&r.host==='links.preview.invalid'),'A duplicate receives a new shared-domain /ID address');
+  assert(cloned.pages.find(p=>p.id===cloneId).links[0].destination_url===initial.pages[0].links[0].destination_url,'Duplication keeps configured cards without reusing page identity');
+  await root.getByRole('tab',{name:'Insights',exact:true}).click();await panel.locator('.hfb-metrics').waitFor();
+  assert(await panel.locator('.hfb-metrics b').first().textContent()==='0','A published duplicate never inherits the original page’s analytics');
+  await table.getByRole('checkbox',{name:'Select all visible pages',exact:true}).check();await overview.getByRole('button',{name:'Remove selected',exact:true}).click();
+  assert(await dialog.count()===0&&(await saved()).pages.length===3,'Bulk removal cannot delete every bridge page');
+  await overview.getByRole('button',{name:'Clear selection',exact:true}).click();await table.getByRole('checkbox',{name:'Select Demo creator copy',exact:true}).check();await table.getByRole('checkbox',{name:'Select Second creator',exact:true}).check();
+  await overview.getByRole('button',{name:'Remove selected',exact:true}).click();await dialog.getByRole('button',{name:'Remove pages',exact:true}).click();
+  assert(await root.getByRole('listbox',{name:'Bridge pages',exact:true}).getByRole('option').count()===1&&(await saved()).pages.length===3,'Bulk removal remains reversible until Publish');
+  await root.getByRole('button',{name:'Undo',exact:true}).click();assert(await root.getByRole('listbox',{name:'Bridge pages',exact:true}).getByRole('option').count()===3,'Bulk Undo restores all removed page addresses');
+  await table.getByRole('button',{name:'Remove Demo creator copy',exact:true}).click();await dialog.getByRole('button',{name:'Remove pages',exact:true}).click();await publish();
+  assert((await saved()).pages.length===2&&!(await saved()).routes.some(r=>r.page_id===cloneId),'Publishing removal removes only the chosen page and its routes');
+  await page.reload();await table.waitFor();await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  assert(await table.locator('tbody tr').first().locator('td').first().evaluate(el=>el.getBoundingClientRect().width<50),'Overview selection column stays compact on desktop');
+  await page.screenshot({path:'output/playwright/bridge-parity-overview-desktop.png',animations:'disabled'});
+  return {passed:checks.length,checks,production_mutations:false};
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "workflow-review-source-only-dependencies.v1",
+  "command": "python -B -X utf8 -m production_workflow_review_candidate.verify",
+  "directories": [
+    "production_workflow_review_candidate",
+    "production_approval_candidate",
+    "production_access_candidate",
+    "production_bootstrap_candidate",
+    "production_authoring_candidate",
+    "production_delivery_candidate",
+    "production_provider_candidate",
+    "production_gateway_candidate",
+    "production_admission_candidate",
+    "generation_candidate/batch_mcp",
+    "production_reel_workflow_candidate"
+  ],
+  "additional_source": [
+    "full_shared_patch/connector/hole_mcp"
+  ],
+  "exclude": [
+    "state",
+    ".env",
+    "media",
+    "*.sqlite",
+    "*.sqlite-*",
+    "private keys",
+    "credentials",
+    "__pycache__"
+  ],
+  "fixtures": "test_review imports production_access_candidate.test_access.Fixture (disposable signed JWT/native SSO DB) only",
+  "no_live_activation": true
+}

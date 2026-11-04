@@ -1,0 +1,41 @@
+{
+  "schema": "native-vault-transport-source.v1",
+  "activation": false,
+  "runtime_files": {
+    "production_vault_transport_candidate/port.py": "8866c9d6f516d12392b94f964dd89c37e6655720ffe039bb6d196857b79b07e0",
+    "production_vault_transport_candidate/proof.py": "b04b4059970345982497036ea35dd466a90824a3e32c1f373fac4096d02e24ff",
+    "production_vault_transport_candidate/node_stdio.mjs": "4fe6d3b63ff2fdd86d64f5832f23eb52810f757869aeba1108400ce62716b8bf",
+    "production_vault_transport_candidate/child_exec.py": "5eaa08c551b7296183a51e600be230f87cf7c70ce7c7003b1c0a448caf567948",
+    "production_vault_transport_candidate/tool-schemas.json": "546869644927f7c39c4d3e616910446f4c578642f7015b26b7845643909df517"
+  },
+  "runtime_dependencies": {
+    "production_vault_candidate/contracts.mjs": "a546314ddf1ac2bc61d945b12c1a4f4c7575c22a6eacf8ce80ee74d11345398b",
+    "production_vault_candidate/native.mjs": "2e4dc13dee7b92c98edf2ae5bb2dbe23dc7e847c170629c5f216880d5fdb3df5",
+    "production_vault_candidate/common.mjs": "355bc1ca28ff535f76b6c4d366e2d1bcd721d3127ad7e5a3ef8c93fa60636250",
+    "production_vault_candidate/vault.mjs": "571bd0f01c679d63698721ac1c30d2327cf55e42aaba54880ccf9a94920599ed",
+    "production_vault_candidate/originals.mjs": "560394389ccfa4bfa680fbbacee7560353fa98f693487183f81bc2564ab02295",
+    "production_vault_candidate/authority.mjs": "82539bd9fbcdc63768c43fde6709ceaa3935dab7b0f68abd036f5aaa485b60d2",
+    "_inspect/holeai/server/generate.ts": "ab985dc6a66c969c2d48e53c1045dcf5f8acb5cf6dafc240ea9d866f7cd5ac31",
+    "_inspect/holeai/server/store.ts": "e208a80b1a0a494ab7dfe7f292a19aef4cdad1d5ca69afc9d27a2b701a5f7332",
+    "_inspect/holeai/server/accounts.ts": "d5bb889e20a563c85665f20f5844fe1f1b84b2b815f07b7299bded6a1ac640ab",
+    "_inspect/holeai/server/scopes.ts": "7d0539a51081c97475bb78f839c2443c499043ccee5c819125ff759ea03bd633",
+    "_inspect/holeai/shared/generate-prompts.json": "8ed1579baf75fe88d7e1110a892f96bcab77138898e2e6dc5025824130f48b38",
+    "_inspect/holeai/server/tools.ts": "54a1cb10c5e5690f47b9581685fbc0e3002bad07f6ebfbdadd7e24d80da82a41",
+    "_inspect/holeai/server/app.ts": "f117b31130f12f95a1e400a96bcf899a477b50ba218195920f35575d892cb3e5",
+    "_inspect/holeai/server/index.ts": "63a6bfadddb6efaf76eed5de8137160b991390b6aeefb87202b26ded3db92082"
+  },
+  "integration_source_evidence": {
+    "production_workflow_gateway_candidate/access.py": "cd29eea9569db5f11bddf0341ad45534bf46e40dd2a7d84b886e30c70f4541c4",
+    "production_access_candidate/access.py": "43f5ad5ea966b8faa007f9fa8fdebb2839b8b091ba2b42364099fbf0a32a29ea",
+    "production_approval_candidate/contracts.py": "320cfa472ccb44c062e3189064af1c10f9a822b972fb073249b4e26e159abcbb",
+    "full_shared_patch/connector/hole_mcp/security.py": "6e324a01f17c82d82ad31009b7252f8095b00c9453498d10b324c1feffa14dbc",
+    "full_shared_patch/connector/hole_mcp/oauth.py": "27328107c6ad938d0fccfac53307bce65a03b4bf8be49f8575212fed63c719f2"
+  },
+  "linux_guard_template": {
+    "source": "production_runtime_candidate/child_exec.py",
+    "sha256": "2c66abda10238249f0a4c321601190dd20cb363a7500779b70fe6b92710d19cc",
+    "derivative": "production_vault_transport_candidate/child_exec.py"
+  },
+  "frozen_vault_manifest_sha256": "012e50a0d1c120598ce9ee7b36af0970168295d5b761185c47cd14e8f7a0cad1",
+  "guard_policy": "Pin exact used runtime/native files; external callback source must be included in Root integration guard. No manifest container is live authority."
+}

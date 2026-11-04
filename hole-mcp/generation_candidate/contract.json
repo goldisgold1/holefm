@@ -1,0 +1,929 @@
+{
+  "schema": "reels-app-batch-mcp.v1",
+  "enabled": false,
+  "activation_state": "isolated_unregistered_candidate",
+  "state_authority": "application_database",
+  "scopes": [
+    "generation.read",
+    "generation.plan",
+    "generation.approve",
+    "generation.run",
+    "generation.qa"
+  ],
+  "approval_digest_formula": "sha256(canonical_json({\"plan_digest\":\"<64hex>\",\"job_keys\":[\"<key>\",\"...\"]})) ; preserve native job order; sort object keys; UTF-8; no whitespace",
+  "approval_digest_golden": {
+    "object": {
+      "plan_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "job_keys": [
+        "ec01-image-1",
+        "ec01-image-2",
+        "ec01-image-3"
+      ]
+    },
+    "sha256": "54258db70bdd7f2d3bb3bd8bdba46ad79582cddc515a689bb52fff605daa12c0"
+  },
+  "stable_submission_key": "owner+tenant scoped; same key/payload replays; changed payload conflicts",
+  "result_wrapper": {
+    "success": "{isError:false, structuredContent:{ok:true,result:{...},server_time}, content:[text JSON]}",
+    "failure": "{isError:true, structuredContent:{ok:false,error:{code},server_time}, content:[text JSON]}"
+  },
+  "canonical_origin": "Native bridge normalizes Marketing task source key and Self holefmRef to one owner/tenant canonical_task_key; unique database fence rejects a mirrored duplicate",
+  "incremental_approvals": "Per-job immutable exact subset authorizations. Later EC subsets retain previous IDs/reservations; a new key cannot reset an existing attempt",
+  "tools": [
+    {
+      "name": "generation_capabilities",
+      "description": "Read this app's implemented batch features, disabled/live state and explicit route blockers. No provider refresh.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.read"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.read"
+    },
+    {
+      "name": "generation_asset_register",
+      "description": "Copy an authorized native app asset by ID into private durable storage. Retain original bytes and metadata; return its hash. No URL/path input or generation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "native_asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "native_asset_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.plan"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.plan"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.plan"
+    },
+    {
+      "name": "generation_batch_draft_create",
+      "description": "Create an app-owned immutable draft from a native reviewed production-plan ID. The native compiler preserves stage, EC, route, source, input roles and quality gates. No generation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "native_plan_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "native_plan_id",
+          "title",
+          "request_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.plan"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.plan"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.plan"
+    },
+    {
+      "name": "generation_batch_draft_update",
+      "description": "Replace an unsubmitted draft from a newer native plan, requiring its current revision. Invalidates exact approval and releases only unsubmitted reservations. No paid calls.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "pattern": "^batch_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "native_plan_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "batch_id",
+          "native_plan_id",
+          "title",
+          "expected_revision",
+          "request_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.plan"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.plan"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.plan"
+    },
+    {
+      "name": "generation_batch_validate_quote",
+      "description": "Read and revalidate exact frozen requests, hashes, candidate counts, dependency gates, caps and maximum budgets. Requests are paginated. Makes zero provider calls and does not approve or dispatch.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "pattern": "^batch_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 128,
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 10
+          }
+        },
+        "required": [
+          "batch_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.read"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.read"
+    },
+    {
+      "name": "generation_batch_submit",
+      "description": "Enqueue the exact human-approved plan digest and ordered job subset with a stable submission key. Atomically reserves the upper-bound budget across batches/processes. Paid calls occur only in the app worker. A plan edit requires new approval. Ambiguous paid submissions are never automatically retried.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "pattern": "^batch_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "plan_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "job_keys": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 128
+            },
+            "minItems": 1,
+            "maxItems": 128,
+            "uniqueItems": true
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "submission_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "batch_id",
+          "plan_digest",
+          "job_keys",
+          "expected_revision",
+          "submission_key"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.run",
+            "generation.approve"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.run",
+              "generation.approve"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "_scope": "generation.run"
+    },
+    {
+      "name": "generation_batch_list",
+      "description": "List only this authenticated owner's app batches. Reads saved state without provider calls.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          }
+        },
+        "required": []
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.read"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.read"
+    },
+    {
+      "name": "generation_batch_status",
+      "description": "Read bounded saved batch/job status, server observation time and provider observation time separately. Does not poll, submit or refresh providers.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "pattern": "^batch_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 128,
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 30
+          }
+        },
+        "required": [
+          "batch_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.read"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.read"
+    },
+    {
+      "name": "generation_batch_results",
+      "description": "Read paginated original-byte asset IDs/hashes and explicit QA state. Generated media is not a released export or a published post. No provider calls.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "pattern": "^batch_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 128,
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 30
+          }
+        },
+        "required": [
+          "batch_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.read"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.read"
+    },
+    {
+      "name": "generation_batch_events",
+      "description": "Read bounded owner-scoped audit events after a sequence. No provider calls or secret/private response bodies.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "pattern": "^batch_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "after_sequence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 30
+          }
+        },
+        "required": [
+          "batch_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.read"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.read"
+    },
+    {
+      "name": "generation_batch_pause",
+      "description": "Pause new dispatch while keeping provider IDs, inflight slots and reservations. Existing provider jobs can still finish and be collected; no provider cancellation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "pattern": "^batch_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "batch_id",
+          "expected_revision",
+          "request_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.run"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.run"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.run"
+    },
+    {
+      "name": "generation_batch_resume",
+      "description": "Resume an app batch only while its exact human approval and live native authorization remain valid. This releases approved paid provider work in the app worker.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "pattern": "^batch_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "batch_id",
+          "expected_revision",
+          "request_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.run"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.run"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "_scope": "generation.run"
+    },
+    {
+      "name": "generation_batch_cancel_pending",
+      "description": "Cancel unsubmitted jobs and release only their reservations. Retain uncertain/submitted IDs, costs, assets and audit. Does not promise provider cancellation or refunds.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "pattern": "^batch_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "batch_id",
+          "expected_revision",
+          "request_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.run"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.run"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.run"
+    },
+    {
+      "name": "generation_job_qa_record",
+      "description": "Attach an existing native production-QA report bound to the actual original output hash and resolved request fingerprint. Every required lock needs frame/timecode evidence; only PASS/ACCEPT_OUTPUT releases dependencies. Does not invent QA.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^job_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "native_report_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "job_id",
+          "native_report_id",
+          "expected_revision",
+          "request_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.qa"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.qa"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.qa"
+    },
+    {
+      "name": "generation_job_reconcile",
+      "description": "Attach a task ID only through a native verified account-reconciliation report for this exact uncertain intent. Performs no paid submission and exposes no retry override.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^job_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "native_report_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "job_id",
+          "native_report_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.run"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.run"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.run"
+    },
+    {
+      "name": "generation_batch_release",
+      "description": "Record native final pack/export QA for the exact batch and accepted hashes. Requires completed generation/QA and verified exports. Release never publishes, sends messages, schedules posts or changes an account.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "pattern": "^batch_[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "native_report_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "batch_id",
+          "native_report_id",
+          "expected_revision",
+          "request_id"
+        ]
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.qa"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.qa"
+            ]
+          }
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_scope": "generation.qa"
+    }
+  ],
+  "no_tools_for": [
+    "arbitrary SQL",
+    "shell",
+    "filesystem paths",
+    "arbitrary URLs",
+    "credentials",
+    "publication",
+    "messages",
+    "billing configuration"
+  ],
+  "worker_only": [
+    "prepare original asset inputs",
+    "durable submission intent",
+    "one paid provider submission",
+    "poll recorded task ID",
+    "download original bytes",
+    "restart uncertain hold"
+  ],
+  "clocks": {
+    "server_time": "response generation time",
+    "server_observed_at": "last successful provider read by this app",
+    "provider_observed_at": "provider supplied observation timestamp, null if absent"
+  }
+}

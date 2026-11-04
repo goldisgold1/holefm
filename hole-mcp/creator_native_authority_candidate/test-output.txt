@@ -1,0 +1,43 @@
+(node:12760) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Γ£ö real current JWT omits client_id; native grant supplies exact client and safe identity (534.6ms)
+Γ£ö actual eight-tool profile works from native readonly stores without private metadata (734.6566ms)
+Γ£ö JWT signature issuer resource expiry maximum lifetime key and alg failures reject (424.5801ms)
+Γ£ö revoked jti unknown enrollment and disabled resolver have no fallback (341.8294ms)
+Γ£ö signed tenant subject membership mapping never selects another DB (355.6092ms)
+Γ£ö actual grant subject session binding resource expiry and revocation rechecked (569.6648ms)
+Γ£ö grant client authoritative; mismatched token client azp callback or approval rejects (553.9292ms)
+Γ£ö exact approved grant and token scope cannot widen enrollment or client ceiling (560.3681ms)
+Γ£ö tool lists have four independent exact grant enrollment client and native bounds (565.935ms)
+Γ£ö native disable removed role logout expiry applies next call (600.2011ms)
+Γ£ö native session belongs to exact user and never falls back to first member (482.7286ms)
+Γ£ö tenant shutdown removal and approved enrollment revocation are current (528.4957ms)
+Γ£ö agency owner sees only its own native tenant; main platform owner excluded (618.8044ms)
+Γ£ö mode removal narrows definitions and current facade before a data read (600.8716ms)
+Γ£ö creator membership and route permission refreshed inside old facade (575.7022ms)
+Γ£ö empty native assignment gives current own tenant creators only (689.3834ms)
+Γ£ö fixed Store facade denies unindexed media and secret session or SQL kinds (571.1936ms)
+Γ£ö verified native Self mapping yields exact native wrapper SHA and excludes Company projects (670.53ms)
+Γ£ö missing disabled foreign Self mapping holds Self but other safe reads survive (836.3879ms)
+Γ£ö Self account status and approved grant account binding are rechecked without account creation (732.0825ms)
+Γ£ö role-aware consent preview narrows explicit registered read scopes without a grant write (1109.808ms)
+Γ£ö role upgrade does not widen exact prior granted scopes or tool receipt (972.7663ms)
+Γ£ö readOnly SQLite rejects mutation and all native data bytes stay identical (1685.9409ms)
+Γ£ö unprovisioned path and missing schemas never create a database directory or table (799.3243ms)
+Γ£ö source pin mismatch fails before saved business reads (922.6252ms)
+Γ£ö session expiry token expiry and approved grant disable are independent checks (1016.9596ms)
+Γ£ö a private key configuration or nonsigned bearer never acts as a public key (882.6268ms)
+Γ£ö missing Self workspace schema holds personal read without bootstrap or migrations (902.1704ms)
+Γ£ö bounded saved stores fail explicitly rather than materializing unlimited or unknown fields (872.8091ms)
+Γ£ö aggregate saved row admission precedes private JSON materialization in one read snapshot (1106.1952ms)
+Γ£ö record column identity and body identity must agree before projection (694.2719ms)
+Γ£ö duplicate native tenant entries cannot resolve to an arbitrary membership (706.41ms)
+Γ£ö separate writer context requires new scope flag and exact writer/account enrollment (830.5682ms)
+Γä╣ tests 33
+Γä╣ suites 0
+Γä╣ pass 33
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 24297.5807

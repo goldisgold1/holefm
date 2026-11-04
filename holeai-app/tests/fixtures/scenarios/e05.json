@@ -1,0 +1,78 @@
+{
+  "id": "e05",
+  "title": "A kind decline backs off; a neutral reply clears Quiet without resuming sales",
+  "covers": [
+    "4.6 coldThreshold",
+    "4.10 anti-repeat and price floors"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I want to buy the beach day set"
+    },
+    {
+      "fan": "No thanks, not today"
+    },
+    {
+      "fan": "I am watching a film this evening."
+    },
+    {
+      "fan": "Your smile is cute."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "stage": "backoff"
+        },
+        {
+          "offerStatus": {
+            "index": 0,
+            "status": "declined"
+          }
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "stage": "heated"
+        },
+        {
+          "beat": "build"
+        }
+      ],
+      "note": "Neutral clears the cold/Quiet branch; decline still blocks this session's selling."
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "mediaNotIn": [
+            "draft-set"
+          ]
+        }
+      ]
+    }
+  ]
+}

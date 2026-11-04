@@ -1,0 +1,69 @@
+{
+  "schema": "personal-runtime-disabled-overlay-template.v1",
+  "purpose": "Merge only reviewed public additions into each existing configuration; never replace existing credentials/profiles/configuration.",
+  "gateway_overlay": {
+    "personal_task_runtime": {
+      "enabled": false,
+      "approved_tools": [
+        "marketing_task_link_context",
+        "marketing_task_add_to_self",
+        "self_linked_task_context",
+        "self_linked_task_plan"
+      ],
+      "reviewed_uids": {
+        "hole_mcp_uid": null,
+        "hole_mcp_gid": null,
+        "tos_uid": null,
+        "tos_gid": null
+      },
+      "runtime_pins": {},
+      "marketing_pins": {}
+    }
+  },
+  "authorize_overlay": {
+    "personal_task_runtime": {
+      "enabled": false,
+      "approved_tools": [
+        "marketing_task_link_context",
+        "marketing_task_add_to_self",
+        "self_linked_task_context",
+        "self_linked_task_plan"
+      ],
+      "reviewed_uids": {
+        "hole_mcp_uid": null,
+        "hole_mcp_gid": null,
+        "tos_uid": null,
+        "tos_gid": null
+      },
+      "runtime_pins": {},
+      "marketing_pins": {},
+      "client_id": null,
+      "redirect_uris": []
+    },
+    "backend": {
+      "marketing_root": "COPY_EXACT_EXISTING_GATEWAY_PUBLIC_ROOT_AFTER_REVIEW"
+    }
+  },
+  "self_overlay": {
+    "personal_task_runtime": {
+      "enabled": false,
+      "approved_tools": [
+        "marketing_task_link_context",
+        "marketing_task_add_to_self",
+        "self_linked_task_context",
+        "self_linked_task_plan"
+      ],
+      "reviewed_uids": {
+        "hole_mcp_uid": null,
+        "hole_mcp_gid": null,
+        "tos_uid": null,
+        "tos_gid": null
+      },
+      "runtime_pins": {},
+      "node_executable": null,
+      "node_sha256": null,
+      "native_pins": {},
+      "code_pins": {}
+    }
+  }
+}

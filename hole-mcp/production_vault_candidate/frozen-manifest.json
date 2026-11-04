@@ -1,0 +1,27 @@
+{
+  "schema": "native-vault-frozen.v1",
+  "files": {
+    "ACCESS-PROPOSAL.md": "f3c326db83d6252833c78366cc1774ba22a1bf8fd3cedfeea9dd57f1716caca4",
+    "audit_sources.py": "3524b51d17e3f9f93562aa2d7628058b66c9b0e02aad5ed86913f168653bd847",
+    "authority.mjs": "82539bd9fbcdc63768c43fde6709ceaa3935dab7b0f68abd036f5aaa485b60d2",
+    "common.mjs": "355bc1ca28ff535f76b6c4d366e2d1bcd721d3127ad7e5a3ef8c93fa60636250",
+    "contracts.mjs": "a546314ddf1ac2bc61d945b12c1a4f4c7575c22a6eacf8ce80ee74d11345398b",
+    "coverage.json": "3c535ca816a0b21a01cae53a117b1d0f634943512f6b98ef97c6e7c87142a105",
+    "desktop-parity.json": "6bf0d7df75edb412b92be31382f03051af52022cffbfe24d8fe0ec89994722ab",
+    "export_contract.mjs": "80a842f7a305132fd8175955ecd66b523ce8106ff3cfaa6abf096bb5d9a8880b",
+    "freeze.py": "5d63f49146d674ea0587ea9b6e3746b98f5b39df7e7e84c4978d3be73ade2b69",
+    "native.mjs": "2e4dc13dee7b92c98edf2ae5bb2dbe23dc7e847c170629c5f216880d5fdb3df5",
+    "native_reference/electron-shim.cjs": "f63ff52c0c580c7b4aeafaa5d4284090a7cb520a42e5b3198aaf7a8c8e8bb0a7",
+    "native_reference/host.cjs": "d81c652c4061857dc0dd9cd1d2e1337814f7670f214d8681db42637252e282c7",
+    "originals.mjs": "560394389ccfa4bfa680fbbacee7560353fa98f693487183f81bc2564ab02295",
+    "README.md": "ce6f62a9de8a37df8bc5a405e9f66add4ed143a56d842119948e9b20a24100fb",
+    "source-manifest.json": "ab20b4102e08d9f9e6e2bdbf9d80882178f6f78d09e39721b0257721e2e3a66d",
+    "test-output.txt": "7bffcf4496cfd1a56bcce9e23450fb0cfd093f1aa4bd1ed8286c457c9cab9e93",
+    "tests/mutation_worker.mjs": "9f508d3a968b3b07c2e0b162d2b7c69f00384a0f719b9228472563c98056d956",
+    "tests/test_vault.mjs": "8ea875cc04991085244cb9e28c1c598dac827c82930150d3a7d16349c9b0d894",
+    "tool-contract.json": "5b0b703d9317c7fd7390766abcbdec6fcdf8b1a1bb97bc3a5e19686203f203e7",
+    "vault.mjs": "571bd0f01c679d63698721ac1c30d2327cf55e42aaba54880ccf9a94920599ed",
+    "verification-results.json": "2a5035bddf62ed7fdc3ef0985937d2dbe9e74d98522949e010ef50e0e67b274b",
+    "verify.py": "43ddc69aa7cfec77154f857c3ef4841aaddc1983bc3fa01d5d8c4df1c6bc0d1e"
+  }
+}

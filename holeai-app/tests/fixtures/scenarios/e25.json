@@ -1,0 +1,72 @@
+{
+  "id": "e25",
+  "title": "A new subscriber's first confirmed unlock triggers chatter handoff",
+  "covers": [
+    "4.1 chatStyle=new_subs",
+    "4.8 humanChatters",
+    "4.5 script price/current ladder/advance on unlock"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I want to buy the beach day set"
+    },
+    {
+      "unlock": "last_offer"
+    },
+    {
+      "fan": "What music do you like?"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 12
+          }
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "purchases": 1
+        },
+        {
+          "ladderIndex": 1
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noReply": true
+        },
+        {
+          "handoff": true
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "chatStyle": "new_subs",
+      "humanChatters": true
+    }
+  }
+}

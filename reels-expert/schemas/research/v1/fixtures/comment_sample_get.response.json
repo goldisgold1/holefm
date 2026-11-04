@@ -1,0 +1,109 @@
+{
+  "schema_version": "research.v1",
+  "request_id": "req_example_comments",
+  "run_id": "run_example",
+  "status": "partial",
+  "observed_at": "2026-09-11T00:00:00Z",
+  "data": {
+    "creator_id": "ig-handle:creator_one",
+    "content_ids": [
+      "ig:ABC123",
+      "ig:DEF456"
+    ],
+    "target_sample_size": 30,
+    "sampled_total": 4,
+    "content_sample_counts": {
+      "ig:ABC123": 2,
+      "ig:DEF456": 2
+    },
+    "per_content_shortfall": {
+      "ig:ABC123": "requested 2, sampled 2",
+      "ig:DEF456": "requested 2, sampled 2"
+    },
+    "comment_samples": [
+      {
+        "comment_evidence_id": "e_comment_01",
+        "anonymous_commenter_id": "anon:9f4c3e1a6b2d4f7a",
+        "content_id": "ig:ABC123",
+        "comment_text": "This is fire 🔥",
+        "comment_intent": "admiration",
+        "public_language_clues": [
+          "english"
+        ],
+        "explicit_self_stated_location": "",
+        "explicit_visible_interests": [
+          "gfe"
+        ],
+        "adult_status": "unknown",
+        "captured_at": "2026-09-11T00:00:01Z",
+        "commenter_profile_url": "https://www.instagram.com/viewer_01/"
+      },
+      {
+        "comment_evidence_id": "e_comment_02",
+        "anonymous_commenter_id": "anon:1d5a7f0b2c4e8f3a",
+        "content_id": "ig:ABC123",
+        "comment_text": "how much older?",
+        "comment_intent": "question",
+        "public_language_clues": [
+          "english"
+        ],
+        "explicit_self_stated_location": "",
+        "explicit_visible_interests": [],
+        "adult_status": "unknown",
+        "captured_at": "2026-09-11T00:00:02Z",
+        "commenter_profile_url": "https://www.instagram.com/viewer_02/"
+      },
+      {
+        "comment_evidence_id": "e_comment_03",
+        "anonymous_commenter_id": "anon:3c9d2e7a1b6f4c8d",
+        "content_id": "ig:DEF456",
+        "comment_text": "so funny 😄",
+        "comment_intent": "humor",
+        "public_language_clues": [
+          "english"
+        ],
+        "explicit_self_stated_location": "",
+        "explicit_visible_interests": [
+          "asmr"
+        ],
+        "adult_status": "unknown",
+        "captured_at": "2026-09-11T00:00:04Z",
+        "commenter_profile_url": "https://www.instagram.com/viewer_03/"
+      },
+      {
+        "comment_evidence_id": "e_comment_04",
+        "anonymous_commenter_id": "anon:4e7a9c2d5f8b1a6e",
+        "content_id": "ig:DEF456",
+        "comment_text": "nice line",
+        "comment_intent": "admiration",
+        "public_language_clues": [
+          "english"
+        ],
+        "explicit_self_stated_location": "",
+        "explicit_visible_interests": [],
+        "adult_status": "unknown",
+        "captured_at": "2026-09-11T00:00:05Z",
+        "commenter_profile_url": "https://www.instagram.com/viewer_04/"
+      }
+    ]
+  },
+  "missing": [
+    {
+      "field": "target_sample_size",
+      "reason": "requested 30 total comments, sampled 4"
+    }
+  ],
+  "warnings": [
+    {
+      "field": "comment_visibility",
+      "reason": "public profile clues shown only where profile urls were reachable"
+    }
+  ],
+  "provenance": [
+    {
+      "source": "instagram_public",
+      "url": "https://www.instagram.com/creator_one/",
+      "captured_at": "2026-09-11T00:00:00Z"
+    }
+  ]
+}

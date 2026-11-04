@@ -1,0 +1,21 @@
+{
+  "schema": "personal-registry-ro-derivative.v1",
+  "frozen_inputs": {
+    "task_bridge_candidate/self/access.mjs": "10cabf923d7064ac248275c80a34f563e185146e9c90258c93ae31494d22fe46",
+    "task_bridge_candidate/self/bridge.mjs": "941d52b53398c962be7b6a70be0060668fbf06eedc871aaf15cfde8d269fbb61",
+    "task_bridge_candidate/self/port.mjs": "4a0d28f3c658fac1bcebb66b2c659111068a71ad365822384060efa43acfee3d",
+    "task_bridge_candidate/node_stdio.mjs": "55526f3564c958d5ae302a7a90944be7dd6e3bb3ef31b006f211698f6cd4c281"
+  },
+  "outputs": {
+    "task_bridge_transport_candidate/overlay/access.mjs": "0f15c6278d63bcfe62c620d211dad213984d354dcf463fc8b6c6db0b454a6a22",
+    "task_bridge_transport_candidate/overlay/bridge.mjs": "bbe304362153cd77e9793d580bfed4e1ace9d7f371e9c56ceb522bb36ec3353c",
+    "task_bridge_transport_candidate/overlay/port.mjs": "5bf8e09f021a30d2e317caf4b0ba7bda323d2e72efa2f3d042f63ee6c314a02f",
+    "task_bridge_transport_candidate/node_stdio.mjs": "c50dfa42807952935e56b403dd91842f426a6644d09e6cc94d06e9364a96f091"
+  },
+  "semantic_changes": [
+    "Registry DatabaseSync is always readOnly:true",
+    "Registry outer transaction is actual BEGIN read transaction",
+    "Company write and Company receipt replay reject before native mutation"
+  ],
+  "unchanged": "Native task/audit/receipt methods, workspace IMMEDIATE transaction, original source/grant callbacks, native personal backlink behavior"
+}

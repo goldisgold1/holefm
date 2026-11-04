@@ -1,0 +1,67 @@
+/* Bonus channels (owner 2026-10-21): Conquer "Bonus traffic" widget + Accounts slots. Dashboard tokens only. */
+.hfbn{--fb:#4c8dff;--snap:#ffe14d;--bn-g:var(--green,#3ddc97);--bn-v:var(--violet,#a78bfa)}
+.hfbn-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.hfbn-head h3{margin:0;font-family:var(--disp);font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-wrap:balance}
+.hfbn-head small{display:block;color:var(--mut);margin-top:3px;line-height:1.45;max-width:70ch}
+.hfbn-tag{font-size:10px;letter-spacing:.07em;text-transform:uppercase;padding:3px 8px;border-radius:99px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--fb) 28%,transparent),color-mix(in srgb,var(--snap) 24%,transparent));color:var(--fg,#fff)}
+.hfbn-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.hfbn-seg button{background:none;border:0;color:var(--mut);padding:8px 12px;min-height:36px;cursor:pointer;font:inherit;font-size:12px}
+.hfbn-seg button.on{background:var(--card2);color:var(--fg,#fff);font-weight:600}
+.hfbn-seg button:focus-visible{outline:2px solid var(--bn-v);outline-offset:-2px}
+.hfbn-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+.hfbn-money,.hfbn-ring-tile{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.hfbn-money small{display:block;color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.hfbn-money b{display:block;font-family:var(--disp);font-size:34px;line-height:1.1;margin:4px 0;font-variant-numeric:tabular-nums;
+  background:linear-gradient(90deg,var(--bn-g),var(--bn-v));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hfbn-money span{color:var(--mut);font-size:12px}
+.hfbn-ring-tile{display:flex;align-items:center;gap:12px}
+.hfbn-ring-tile b{display:block;font-size:13px}.hfbn-ring-tile small{display:block;color:var(--mut);font-size:11px;margin-top:2px;font-variant-numeric:tabular-nums}
+.hfbn-ring{--c:var(--bn-g);flex:0 0 auto;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--c) calc(var(--p)*1%),color-mix(in srgb,var(--c) 14%,transparent) 0);transition:background .6s}
+.hfbn-ring.v{--c:var(--bn-v)}
+.hfbn-ring span{width:48px;height:48px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.hfbn-funnel{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.hfbn-funnel li{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.hfbn-step-top{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.hfbn-step-top span{color:var(--mut);font-size:11px}.hfbn-step-top b{font-size:16px;font-variant-numeric:tabular-nums}
+.hfbn-bar{height:6px;border-radius:99px;background:color-mix(in srgb,var(--bn-v) 12%,transparent);margin:8px 0 6px;overflow:hidden}
+.hfbn-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--fb),var(--bn-v),var(--bn-g));
+  transform-origin:left;animation:hfbn-grow .7s cubic-bezier(.2,.8,.2,1) both}
+.hfbn-funnel em{font-style:normal;font-size:10.5px;color:var(--mut)}.hfbn-funnel em.on{color:var(--bn-g)}
+@keyframes hfbn-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.hfbn-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hfbn-plat{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:0}
+.hfbn-plat div{flex:1;min-width:0}.hfbn-plat small{display:block;color:var(--mut);font-size:11px}
+.hfbn-plat strong{font-variant-numeric:tabular-nums;font-size:15px}
+.hfbn-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:0 0 auto}
+.hfbn-ico svg{width:17px;height:17px}
+.facebook .hfbn-ico{background:color-mix(in srgb,var(--fb) 22%,transparent);color:var(--fb)}
+.snapchat .hfbn-ico{background:color-mix(in srgb,var(--snap) 22%,transparent);color:var(--snap)}
+.hfbn-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.hfbn-foot small{color:var(--mut);font-size:11px}.hfbn-foot .warn{color:#ffb86b;font-size:12px;margin-right:auto}
+/* Accounts slots */
+.hfbn-admin{margin-top:4px}
+.hfbn-rows{display:flex;flex-direction:column;gap:9px}
+.hfbn-row{display:grid;grid-template-columns:minmax(170px,.8fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch;
+  background:#1a1a1a;border:1px solid var(--line);border-radius:13px;padding:12px}
+.hfbn-src{display:flex;flex-direction:column;justify-content:center;min-width:0}.hfbn-src small{color:var(--mut)}
+.hfbn-slot{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.hfbn-slot.empty{align-items:flex-start;justify-content:center;border-style:dashed}
+.hfbn-slot-head{display:flex;align-items:center;gap:8px;min-width:0}.hfbn-slot-head b{overflow-wrap:anywhere}
+.hfbn-chips{display:flex;gap:5px;flex-wrap:wrap}.hfbn-chips span{font-size:10.5px;padding:2px 7px;border-radius:99px;border:1px solid var(--line)}
+.hfbn-chips .ok{color:var(--bn-g)}.hfbn-chips .bad{color:#ff8f8f}
+.hfbn-mini{display:flex;gap:14px}.hfbn-mini span{font-variant-numeric:tabular-nums;font-weight:600}
+.hfbn-mini small{display:block;color:var(--mut);font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:400}
+.hfbn-issue{color:#ffb86b;line-height:1.4}.hfbn-actions{display:flex;gap:6px;flex-wrap:wrap}
+.hfbn-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.hfbn-form input{min-height:36px}.hfbn-form small{color:var(--mut);line-height:1.4}
+@media(max-width:1100px){.hfbn-funnel{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){.hfbn-hero{grid-template-columns:1fr}.hfbn-row{grid-template-columns:1fr}}
+@media(max-width:560px){.hfbn-funnel,.hfbn-split{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.hfbn-bar i{animation:none}.hfbn-ring{transition:none}}
+
+/* standalone bonus channels (owner 2026-10-21) */
+.hfbn-standalone{grid-template-columns:minmax(0,.9fr) minmax(0,2fr)}
+.hfbn-sa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;min-width:0}
+@media (max-width:720px){.hfbn-standalone{grid-template-columns:minmax(0,1fr)}}

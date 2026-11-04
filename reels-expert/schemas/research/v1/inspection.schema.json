@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/research/v1/inspection.schema.json",
+  "title": "research.v1 reel inspection payload",
+  "type": "object",
+  "required": ["content_id", "content_type", "inspection_id"],
+  "properties": {
+    "content_id": {"type": "string"},
+    "content_type": {"enum": ["reel", "carousel"]},
+    "inspection_id": {"type": "string"},
+    "frames_cache_root": {"type": ["string", "null"]},
+    "creator_id": {"type": ["string", "null"]},
+    "duration_seconds": {"type": ["number", "null"], "minimum": 0},
+    "audio_present": {"type": ["boolean", "null"]},
+    "caption": {"type": ["string", "null"]},
+    "local_media_ref": {"type": ["string", "null"]},
+    "media_sha256": {"type": ["string", "null"]},
+    "media_size_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "storyboard_frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["image_ref"],
+        "properties": {
+          "timestamp": {"type": ["number", "null"]},
+          "image_ref": {"type": "string"},
+          "order": {"type": ["integer", "null"]},
+          "frame_ref": {"type": ["string", "null"]}
+        },
+        "additionalProperties": true
+      }
+    },
+    "transcript": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["start", "end", "text", "provider"],
+        "properties": {
+          "start": {"type": "number"},
+          "end": {"type": "number"},
+          "text": {"type": "string"},
+          "provider": {"type": "string"},
+          "confidence": {"type": ["number", "null"]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "transcript_provider": {"type": ["string", "null"]},
+    "transcription_requested": {"type": "boolean"},
+    "transcription_status": {"enum": ["not_requested", "not_applicable", "completed", "unavailable", "no_audio", "media_unavailable"]},
+    "visible_text": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "provider", "confidence"],
+        "properties": {
+          "timestamp": {"type": ["number", "null"]},
+          "text": {"type": "string"},
+          "provider": {"type": "string"},
+          "confidence": {"type": "number"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "url", "captured_at"],
+        "properties": {
+          "source": {"type": "string"},
+          "url": {"type": "string"},
+          "captured_at": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["field", "reason"],
+        "properties": {
+          "field": {"type": "string"},
+          "reason": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

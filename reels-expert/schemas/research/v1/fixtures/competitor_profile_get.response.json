@@ -1,0 +1,34 @@
+{
+  "schema_version": "research.v1",
+  "request_id": "req_example_profile",
+  "run_id": "run_example",
+  "status": "ok",
+  "observed_at": "2026-09-11T00:00:00Z",
+  "data": {
+    "creator_id": "ig-handle:creator_one",
+    "normalized_handle": "@creator_one",
+    "profile_url": "https://www.instagram.com/creator_one/",
+    "bio": "Creator of practical AI content.",
+    "follower_count": 12345,
+    "external_link": "https://example.com",
+    "visible_funnel_route": "link in bio",
+    "pinned_content_ids": [],
+    "profile_screenshot_ref": "competitors/creator_one/research/profile_1.jpg",
+    "grid_screenshot_refs": [
+      "competitors/creator_one/research/grid_1.jpg",
+      "competitors/creator_one/research/grid_2.jpg",
+      "competitors/creator_one/research/grid_3.jpg"
+    ],
+    "review_date": "2026-09-11T00:00:00Z",
+    "snapshot_id": "snap_example_profile"
+  },
+  "missing": [],
+  "warnings": [],
+  "provenance": [
+    {
+      "source": "instagram_public",
+      "url": "https://www.instagram.com/creator_one/",
+      "captured_at": "2026-09-11T00:00:00Z"
+    }
+  ]
+}

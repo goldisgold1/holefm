@@ -1,0 +1,16 @@
+{
+  "schema": "whole-workflow-engine-derivative.v1",
+  "frozen_core_source": "generation_candidate/batch_mcp/engine.py",
+  "frozen_core_sha256": "fecd77110e2bca7b454d52e8ad73b1b06f4641c38da2051657c8e19d7601afbb",
+  "prepared_engine_sha256": "624e74cf41e7cd220c87ed7a4616a1785b42e87940381425fe55c540ebcbd521",
+  "changes": [
+    "absolute frozen dependencies",
+    "same BatchError identity",
+    "versioned Studio validator",
+    "existing-schema-only constructor",
+    "read-only saved queries",
+    "mode=rw never creates ledger"
+  ],
+  "frozen_core_modified": false,
+  "activation": false
+}

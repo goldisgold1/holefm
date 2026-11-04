@@ -1,0 +1,56 @@
+/* Pre-redesign styles, migrated to HoleAI tokens by scripts/holeai-css-codemod.mjs. holeai.css overrides this layer. */
+@layer legacy {.current-week-panel { -webkit-app-region: no-drag; min-width: 0; margin-bottom: 14px; padding: 12px; border: 1px solid rgb(var(--fg-rgb) / 0.216); border-radius: 12px; background: var(--card); }
+.current-week-header, .current-week-header > div, .current-week-views { display: flex; align-items: center; gap: 8px; }
+.current-week-header { justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px; }
+.current-week-header > div:first-child { color: var(--text); }
+.current-week-header strong { color: var(--text); font-size: 13px; }
+.current-week-header small { color: var(--muted); font-size: 10px; }
+.current-week-views { flex-wrap: wrap; gap: 3px; }
+.current-week-views button { padding: 5px 9px; border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; }
+.current-week-views button[aria-pressed=true] { border-color: rgb(var(--fg-rgb) / .5); background: var(--accent); color: var(--on-primary); }
+.current-week-days { display: grid; grid-template-columns: repeat(7, minmax(112px, 1fr)); gap: 6px; overflow-x: auto; scrollbar-width: thin; }
+.current-week-day { display: flex; flex-direction: column; min-width: 0; height: 240px; padding: 7px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
+.current-week-day.is-today { border-color: rgb(var(--fg-rgb) / .5); }
+.current-week-day.is-drop-target { border-color: rgb(var(--fg-rgb) / .5); background: var(--panel2); }
+.current-week-day-tasks { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.current-week-day > header { display: flex; justify-content: space-between; gap: 5px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+.current-week-day > header strong { color: var(--text); font-size: 10px; }
+.current-week-day > header small, .current-week-empty { color: var(--faint); font-size: 10px; }
+.current-week-task { display: flex; align-items: flex-start; gap: 5px; min-width: 0; padding: 6px 2px 7px 5px; border-left: 2px solid rgb(var(--fg-rgb) / .5); border-bottom: 1px solid var(--border); }
+.current-week-task:last-child { border-bottom: 0; }
+.current-week-task.is-company { border-left-color: rgb(var(--info-rgb) / 0.5); }
+.current-week-task[draggable=true] { cursor: grab; }
+.current-week-task.is-dragging { opacity: .4; }
+.current-week-drag-handle { flex: 0 0 auto; color: var(--text); opacity: 0; }
+.current-week-task:hover .current-week-drag-handle, .current-week-task:focus-within .current-week-drag-handle { opacity: 1; }
+.current-week-task.is-done > .current-week-task-copy > strong { color: var(--muted); text-decoration: line-through; }
+.current-week-check { -webkit-app-region: no-drag; display: grid; flex: 0 0 auto; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--text); cursor: pointer; pointer-events: auto; }
+.current-week-check:not(:disabled):hover, .current-week-check:not(:disabled):focus-visible { background: rgb(var(--fg-rgb) / 0.144); outline: 1px solid rgb(var(--fg-rgb) / 0.432); }
+.current-week-check:disabled { opacity: .5; cursor: default; }
+.current-week-task-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.current-week-task-copy > strong { color: var(--text); font-size: 10px; line-height: 1.3; overflow-wrap: anywhere; }
+.current-week-task-copy small { color: var(--muted); font-size: 9px; line-height: 1.25; }
+.current-week-task-copy small .is-company { color: var(--info); font-weight: 700; }
+.current-week-task-copy small .is-mine { color: var(--text); font-weight: 700; }
+.current-week-people, .current-week-sessions { display: flex; flex-wrap: wrap; gap: 3px 5px; color: var(--muted); font-size: 9px; line-height: 1.2; }
+.current-week-people .is-done { color: var(--good); }
+.current-week-sessions { color: var(--muted); }
+.current-week-sessions span { padding: 2px 4px; border-radius: 4px; background: var(--panel2); }
+.current-week-priority { flex: 0 0 auto; color: var(--text); font-size: 8px; text-transform: uppercase; }
+.current-week-priority.is-mit { color: var(--danger); }
+.current-week-priority.is-delegate { color: var(--warn-strong); }
+.current-week-error { color: var(--danger); font-size: 10px; }
+.current-week-panel.is-compact { margin: 6px 10px 8px; padding: 7px; }
+.current-week-panel.is-compact .current-week-header { margin-bottom: 6px; }
+.current-week-panel.is-compact .current-week-header strong { font-size: calc(9px * var(--hud-font-scale)); }
+.current-week-panel.is-compact .current-week-header small, .current-week-panel.is-compact .current-week-views button { font-size: calc(7px * var(--hud-font-scale)); }
+.current-week-panel.is-compact .current-week-views button { padding: 3px 5px; }
+.current-week-panel.is-compact .current-week-day { height: 210px; padding: 5px; }
+.current-week-panel.is-compact .current-week-task { position: relative; padding: 5px 1px 6px 3px; }
+.current-week-panel.is-compact .current-week-task-copy { gap: 3px; }
+.current-week-panel.is-compact .current-week-task-copy > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.current-week-panel.is-compact .current-week-drag-handle { position: absolute; right: 1px; top: 4px; }
+.current-week-panel.is-compact .current-week-sessions { display: none; }
+.current-week-panel.is-compact .current-week-task-copy > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-right: 5px; font-size: calc(9px * var(--hud-font-scale)); }
+.current-week-panel.is-compact .current-week-task-copy small, .current-week-panel.is-compact .current-week-people, .current-week-panel.is-compact .current-week-sessions { font-size: calc(7px * var(--hud-font-scale)); } }
+

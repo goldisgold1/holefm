@@ -1,0 +1,39 @@
+{
+  "candidate": {
+    "ACCESS-PROPOSAL.md": "cefd62993932dbab7dc87496babd690ccf79413519fbd671836bf80a09123522",
+    "build_audit.py": "8cf59c3c655e9e072dd218eb27252005d1054d7f3044752813e7da7fac2c94e0",
+    "capability-matrix.csv": "5ac137224dfa73663d2da8f3014f81bce370cb968f7d0795fd9cbb3071567d7e",
+    "capability-matrix.json": "476032df687842a08d9b2971608dc70376ffe2526dfbb1efc8d6e86e742e060b",
+    "CAPABILITY-MATRIX.md": "5eff042205d73299962e8b2bf6531b9de09b8871d5f4bc084683af1858ad78cc",
+    "catalog_bridge.py": "f048da9df20723239736bdd292273958c16fc5ea962e93a24e954977b0d20b10",
+    "CHANGELOG.md": "9b4160dd3712d63c84bbe6a8ee17de85ac7f4129acec13c3a814c256022bd7f4",
+    "contract.mjs": "2251ccb079b5fe1135c5ee62717b148a1506463feea0cfc968e3166dd8ce65ab",
+    "current_access.mjs": "b0f491241a58b18dfd593857efa6bfe1c427bdff89fa3c1b195e14462ab6d775",
+    "dispatcher.mjs": "d69289860dba735f501b5f24583fbbe8a5418a912ef19f6120d2b9f5247f2aa7",
+    "fixture.mjs": "42b3d80822f2e3f74a7eb3152003fd432be9490c87fcd2fda4ea8acde44a5047",
+    "native.mjs": "b68252bb149618e2e4f24aad491194289861e4fac47053b9c35fb2454f1fa74c",
+    "node-test-output.txt": "10b2c24d50dd3d67b8792921868e4923c2eec84b4b219b99c97bc2d12c391491",
+    "python-test-output.txt": "7105699ed29f89cb34540f963d2478ed60bda219e808e93cc9fa10b09a239c2a",
+    "race_worker.mjs": "8ab991c40ac9e48d34a1349eb300a67f19d1b586fab1502b5744b42f22cccc11",
+    "README.md": "6570a12a036fdf6a472cfd1b64d98fb4ed34ef5387aae01123c078b3f82c01e1",
+    "service.mjs": "d382883a9b8e5218b15448f788276b79337d9a09f201754cc55bb352b913dde8",
+    "source-pins.json": "8a3b5fd6632f3ae7af2a6ced6d0537db130d5c342f74016a48f4403bb57393fc",
+    "test_catalog_bridge.py": "a8154cbee82773772dff2a8ebaefd2a183cef3b8cc40fc7a37829c4da81d0c1f",
+    "test_current_access.mjs": "899c13f10926e36abbb2ba75be1133a8f730efb249f5f192f1b6ddf792e6f7f6",
+    "test_service.mjs": "8f3b94c87f8e2842472222fbb8183ab7062eb09bf2013f2564d05839e05a69e2",
+    "TOOL-INTERFACE.md": "577ae34f29f82ebc1895ce7d95b451012e806015f23f4dd4dfce16b87281031a",
+    "tools.json": "e79c01e33eff0a74af269b61ddf57a3f11a6f1dfd20f19ae47924e7b320e9708",
+    "verify.py": "312361d965d59223af35c63341367e722bddb336ac2c5591155d89fdf3add1d9",
+    "__init__.py": "2aaffb4baf882d06cc0f673187db72014aede7d7c88aadbd9f1a9baa9ed98e50"
+  },
+  "external_frozen_dependencies": {
+    "creator_native_authority_candidate/resolver.mjs": "41b6e526e7185664cdefd0330f3ccb58c992d90cd87b3910da974aee639b89f4",
+    "creator_native_authority_candidate/common.mjs": "ffd0c04f11699d090c82953a589c13489c572a22860377479bfdfdb778c315cc",
+    "creator_native_authority_candidate/self_saved.mjs": "5038d3cdaa0b48492d84a6a1203b9e47b38a91e9676dddf0e81a987cd18c61c4",
+    "creator_profile_candidate/policy.mjs": "a5e7982f6cf7037434f6e545d5fad0107b52e9d158ee0d886099641f08f202ce",
+    "full_shared_patch/connector/hole_mcp/catalog.py": "ea68578fc7d8c9b6b3f7fbec3bc3eaca06bb9553ef556e14f9712bf9596f4abc",
+    "full_shared_patch/connector/hole_mcp/security.py": "6e324a01f17c82d82ad31009b7252f8095b00c9453498d10b324c1feffa14dbc",
+    "admin_expansion/native_coverage.json": "d8659932579c8b17af6accf60b87e97c159993155f861d84ac29a466a20ad28d",
+    "production_validation/v8-discovery-ceiling.json": "0110bd1ef965629b4e1928ab8fa5f19e91da5d816a40ccad8db2584c089aaf45"
+  }
+}

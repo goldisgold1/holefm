@@ -1,0 +1,92 @@
+{
+  "id": "e27",
+  "title": "Relationship prep counts AI replies, not messages received during a pause",
+  "covers": [
+    "4.1 chatStyle=relationship_prep",
+    "4.1 relationshipPrepTurns",
+    "4.8 humanChatters"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "operator": "pause"
+    },
+    {
+      "fan": "I enjoy photography."
+    },
+    {
+      "operator": "resume"
+    },
+    {
+      "fan": "You are cute."
+    },
+    {
+      "fan": "Tell me about your playlists."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noReply": true
+        }
+      ]
+    },
+    {
+      "afterStep": 5,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 6,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noReply": true
+        },
+        {
+          "handoff": true
+        }
+      ],
+      "note": "Only steps one and five delivered AI replies. The paused fan message did not advance her-message threshold."
+    }
+  ],
+  "creator": {
+    "config": {
+      "chatStyle": "relationship_prep",
+      "relationshipPrepTurns": 2,
+      "humanChatters": true,
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 20,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      }
+    }
+  }
+}

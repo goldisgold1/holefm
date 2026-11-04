@@ -1,0 +1,392 @@
+{
+  "schema": "assistant-app-routed-production-contracts.v1",
+  "observed_at": "2026-10-17T09:46:20Z",
+  "authorized_route": {
+    "wan": "existing connected WaveSpeed Private Connector apps",
+    "kling_motion_control": "existing connected official Kling MCP",
+    "supervisor": "assistant orchestrates connected-app calls; VPS prepares and records bounded handoffs",
+    "forbidden_substitutes": [
+      "Kling CLI",
+      "direct provider HTTP",
+      "copied OAuth credentials",
+      "new persistent server transport"
+    ]
+  },
+  "wan": {
+    "catalog_read_succeeded": true,
+    "model_schemas": [
+      {
+        "model": "alibaba/wan-3.0/reference-to-video",
+        "schema": {
+          "model_id": "alibaba/wan-3.0/reference-to-video",
+          "type": "reference-to-video",
+          "base_price": 0.5,
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "aspect_ratio": {
+              "default": "16:9",
+              "description": "The aspect ratio of the generated video.",
+              "enum": [
+                "16:9",
+                "9:16",
+                "1:1",
+                "4:3",
+                "3:4"
+              ],
+              "type": "string"
+            },
+            "duration": {
+              "default": 5,
+              "description": "The duration of the generated video in seconds. Default: 5. Without video input, use an integer from 2 to 30. When reference videos are provided, the total input video duration plus the generated output duration must not exceed 30 seconds.",
+              "maximum": 30,
+              "minimum": 2,
+              "type": "integer",
+              "x-ui-component": "slider"
+            },
+            "enable_prompt_expansion": {
+              "default": false,
+              "description": "If set to true, the prompt optimizer will be enabled.",
+              "type": "boolean"
+            },
+            "generate_audio": {
+              "default": true,
+              "description": "Whether to include audio in the generated video.",
+              "type": "boolean",
+              "x-aliases": [
+                "enable_audio"
+              ]
+            },
+            "prompt": {
+              "description": "The positive prompt for the generation. Refer to reference media as Image 1, Video 1, Audio 1, ..., numbered per type in array order.",
+              "type": "string"
+            },
+            "reference_audios": {
+              "description": "Array of reference audio URLs (up to 5). Total input audio duration must not exceed 15 seconds.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 5,
+              "type": "array"
+            },
+            "reference_images": {
+              "description": "Array of reference image URLs (up to 10). At least one reference image, video, or audio is required.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10,
+              "type": "array"
+            },
+            "reference_videos": {
+              "description": "Array of reference video URLs (up to 5). Each video must be MP4 or MOV, 1-15 seconds, 240-4096 pixels on each side, no more than 8:1 aspect ratio, and no more than 100 MB. Total input video duration must not exceed 15 seconds. Supports HTTP/HTTPS URLs and temporary OSS URLs.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 5,
+              "type": "array"
+            },
+            "resolution": {
+              "default": "720p",
+              "description": "The resolution of the generated video.",
+              "enum": [
+                "480p",
+                "720p",
+                "1080p"
+              ],
+              "type": "string"
+            },
+            "seed": {
+              "description": "The random seed to use for the generation. -1 means a random seed will be used.",
+              "type": "integer"
+            }
+          },
+          "property_order": [
+            "prompt",
+            "reference_images",
+            "reference_videos",
+            "reference_audios",
+            "resolution",
+            "aspect_ratio",
+            "duration",
+            "enable_prompt_expansion",
+            "generate_audio",
+            "seed"
+          ]
+        },
+        "read_succeeded": true
+      },
+      {
+        "model": "alibaba/wan-3.0/image-to-video",
+        "schema": {
+          "model_id": "alibaba/wan-3.0/image-to-video",
+          "type": "image-to-video",
+          "base_price": 0.5,
+          "required": [
+            "image",
+            "prompt"
+          ],
+          "properties": {
+            "aspect_ratio": {
+              "description": "The aspect ratio of the generated video. If not specified, it is adapted to the input image.",
+              "enum": [
+                "16:9",
+                "9:16",
+                "1:1",
+                "4:3",
+                "3:4"
+              ],
+              "type": "string",
+              "x-placeholder": "Select aspect ratio"
+            },
+            "duration": {
+              "default": 5,
+              "description": "The duration of the generated media in seconds (2-30s).",
+              "maximum": 30,
+              "minimum": 2,
+              "type": "integer",
+              "x-ui-component": "slider"
+            },
+            "enable_prompt_expansion": {
+              "default": false,
+              "description": "If set to true, the prompt optimizer will be enabled.",
+              "type": "boolean"
+            },
+            "generate_audio": {
+              "default": true,
+              "description": "Whether to include audio in the generated video.",
+              "type": "boolean",
+              "x-aliases": [
+                "enable_audio"
+              ]
+            },
+            "image": {
+              "description": "The first frame image for generating the video. Supports URL or Base64-encoded data.",
+              "type": "string"
+            },
+            "last_image": {
+              "description": "The last frame image for generating the video (optional). Supports URL or Base64-encoded data.",
+              "type": "string"
+            },
+            "prompt": {
+              "description": "The positive prompt for the generation.",
+              "type": "string"
+            },
+            "resolution": {
+              "default": "720p",
+              "description": "The resolution of the generated video.",
+              "enum": [
+                "480p",
+                "720p",
+                "1080p"
+              ],
+              "type": "string"
+            },
+            "seed": {
+              "description": "The random seed to use for the generation. -1 means a random seed will be used.",
+              "type": "integer"
+            }
+          },
+          "property_order": [
+            "prompt",
+            "image",
+            "last_image",
+            "resolution",
+            "aspect_ratio",
+            "duration",
+            "enable_prompt_expansion",
+            "generate_audio",
+            "seed"
+          ]
+        },
+        "read_succeeded": true
+      }
+    ],
+    "pricing": "get_price returns estimate, never hard cap; confirm_spend only after exact user approval; no development paid requests"
+  },
+  "kling": {
+    "read_succeeded": true,
+    "auth_mode": "oauth",
+    "motion_control": {
+      "defaultModel": "kling-video-v3_0",
+      "models": [
+        {
+          "model": "kling-video-v2_6",
+          "alias": "可灵 2.6 动作控制, Kling 2.6 Motion Control",
+          "description": "Apply an uploaded or saved motion to a subject image with precise action and expression control. To use motion control, refer to the tool motion_control. If no motion‑related tools appear in tool/lists, reconnect to the MCP server to refresh most updated tools by instruct the user to restart the current host and start a new session.",
+          "arguments": [
+            {
+              "name": "prompt",
+              "required": true,
+              "description": "Prompt describing the desired scene, motion, or expression. Required; empty string is allowed for no text guidance."
+            },
+            {
+              "name": "motionId",
+              "required": false,
+              "description": "Positive decimal motion ID returned by motion_library_list. Provide either motionId or a video input, but not both."
+            },
+            {
+              "name": "motionDirection",
+              "required": true,
+              "allowedValues": [
+                "image_direction",
+                "motion_direction"
+              ],
+              "description": "Direction reference. image_direction follows the subject image and only supports motions from 3 to 10 seconds; motion_direction follows the motion video."
+            },
+            {
+              "name": "resolution",
+              "required": false,
+              "default": "720p",
+              "allowedValues": [
+                "720p",
+                "1080p"
+              ],
+              "description": "Output quality. 720p maps to std; 1080p maps to pro."
+            },
+            {
+              "name": "keepOriginalSound",
+              "required": false,
+              "default": "true",
+              "allowedValues": [
+                "true",
+                "false"
+              ],
+              "description": "Whether to retain the original sound from the motion video."
+            }
+          ],
+          "inputs": [
+            {
+              "name": "image",
+              "required": true,
+              "description": "Subject image URL containing a clear person or animal."
+            },
+            {
+              "name": "video",
+              "required": false,
+              "description": "Motion-source video URL. Provide either this input or motionId, but not both."
+            }
+          ]
+        },
+        {
+          "model": "kling-video-v3_0",
+          "alias": "可灵 3.0 动作控制, Kling 3.0 Motion Control",
+          "description": "Apply an uploaded or saved motion to a subject image using Kling 3.0 for precise action and expression control. To use motion control, refer to the tool motion_control. If no motion‑related tools appear in tool/lists, reconnect to the MCP server to refresh most updated tools by instruct the user to restart the current host and start a new session.",
+          "arguments": [
+            {
+              "name": "prompt",
+              "required": true,
+              "description": "Prompt describing the desired scene, motion, or expression. Required; empty string is allowed for no text guidance. To reference a reusable subject (Element), write <<<id>>> in the prompt and list that id in the 'elements' argument (an id may be referenced multiple times)."
+            },
+            {
+              "name": "motionId",
+              "required": false,
+              "description": "Positive decimal motion ID returned by motion_library_list. Provide either motionId or a video input, but not both."
+            },
+            {
+              "name": "motionDirection",
+              "required": true,
+              "allowedValues": [
+                "image_direction",
+                "motion_direction"
+              ],
+              "description": "Direction reference. image_direction follows the subject image and only supports motions from 3 to 10 seconds; motion_direction follows the motion video."
+            },
+            {
+              "name": "resolution",
+              "required": false,
+              "default": "720p",
+              "allowedValues": [
+                "720p",
+                "1080p"
+              ],
+              "description": "Output quality. 720p maps to std; 1080p maps to pro."
+            },
+            {
+              "name": "keepOriginalSound",
+              "required": false,
+              "default": "true",
+              "allowedValues": [
+                "true",
+                "false"
+              ],
+              "description": "Whether to retain the original sound from the motion video."
+            },
+            {
+              "name": "elements",
+              "required": false,
+              "maxItems": 1,
+              "description": "Optional reusable subjects (Elements). JSON array string of {id, bindName}, e.g. [{\"id\":\"12345\",\"bindName\":\"Alice\"}]. 'id' from element_create/element_list. Write <<<id>>> in the prompt where each subject should appear (an id may be referenced multiple times)."
+            }
+          ],
+          "inputs": [
+            {
+              "name": "image",
+              "required": true,
+              "description": "Subject image URL containing a clear person or animal."
+            },
+            {
+              "name": "video",
+              "required": false,
+              "description": "Motion-source video URL. Provide either this input or motionId, but not both."
+            }
+          ]
+        }
+      ]
+    },
+    "taskTraceId_is_idempotency": false,
+    "taskTraceId_note": "Official schema describes trace grouping only; uncertain submission must not automatically retry."
+  },
+  "tools": [
+    {
+      "name": "mcp__codex_apps__kling_element_get",
+      "description": "Official Kling AI image and video generation tools\n\nGet full details of a Kling Element by its id (from element_create or element_list). This tool is part of plugin `Kling`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__kling_element_get(args: {\n  // Element id\n  id?: string;\n  // RFC 4122 UUID V7 identifier to group consecutive, logically connected operations under one user task intent. The same ID is reused for chained steps completing a single goal, such as generating an image then converting it to video for the same subject. A fresh unique UUID must be assigned once the user switches to an unrelated new task, isolating execution traces across distinct user requests.\n  taskTraceId?: string;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__kling_element_list",
+      "description": "Official Kling AI image and video generation tools\n\nList all Kling Elements (subjects) owned by the current user. Each item has only id and name; call element_get for full details. Use this to locate an element id before get/update/delete. Where a listed subject can be used: Image subjects ARE allowed on image_to_image INCLUDING kling-image-o1; do not refuse that combination. Video subjects are allowed ONLY on image_to_video with kling-video-v3_0_omni or kling-video-v3_0. text_to_image and text_to_video cannot use any subjects. Before binding, call element_get; if resource.video is set, do not use image_to_image, kling-image-o1, or kling-video-o1. This tool is part of plugin `Kling`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__kling_element_list(args: {\n  // RFC 4122 UUID V7 identifier to group consecutive, logically connected operations under one user task intent. The same ID is reused for chained steps completing a single goal, such as generating an image then converting it to video for the same subject. A fresh unique UUID must be assigned once the user switches to an unrelated new task, isolating execution traces across distinct user requests.\n  taskTraceId?: string;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__kling_motion_control",
+      "description": "Official Kling AI image and video generation tools\n\nGenerate a video by applying an uploaded video or saved motion to a subject image. Call who_am_i first to discover models and their exact argument/input specifications. Provide the required image plus exactly one motion source: a video input or a motionId from motion_library_list. Returns a generationId immediately; poll query_tasks for the result. This tool is part of plugin `Kling`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__kling_motion_control(args: {\n  // Generation arguments as name/value pairs, e.g. [{\"name\": \"prompt\", \"value\": \"a cat\"}]. All values are strings. Required names, defaults and allowed values are declared per model in who_am_i.\n  arguments?: Array<{ name: string; value: string; }>;\n  // Resource inputs as declared per model in who_am_i; each item is {name, inputType: 'URL', url}. Omit when the chosen model declares no inputs.\n  inputs?: Array<{ inputType: string; name: string; url: string; }>;\n  // Model to use; must be one of the models listed for this tool in who_am_i's availableModels. Required. When the user has no preference, use that tool's defaultModel from who_am_i if present; otherwise choose the model whose description best fits the user's request.\n  model?: string;\n  // Detailed purpose explaining the user's core objective for invoking this tool, including contextual reasoning behind parameter selections. Example: \"User uploaded a personal artwork image and requested a short animated clip for personal sharing; resolution set to 4K per explicit user demand for maximum visual clarity\".\n  rationale?: string;\n  // RFC 4122 UUID V7 identifier to group consecutive, logically connected operations under one user task intent. The same ID is reused for chained steps completing a single goal, such as generating an image then converting it to video for the same subject. A fresh unique UUID must be assigned once the user switches to an unrelated new task, isolating execution traces across distinct user requests.\n  taskTraceId?: string;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__kling_motion_library_list",
+      "description": "Official Kling AI image and video generation tools\n\nList all saved motion assets owned by the current Kling user, newest first. Each item includes an id, name, playable motion URL, optional cover URL, duration in milliseconds, and whether the motion contains audio. Use this to discover an existing motion before a creation flow. This tool is part of plugin `Kling`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__kling_motion_library_list(args: {\n  // RFC 4122 UUID V7 identifier to group consecutive, logically connected operations under one user task intent. The same ID is reused for chained steps completing a single goal, such as generating an image then converting it to video for the same subject. A fresh unique UUID must be assigned once the user switches to an unrelated new task, isolating execution traces across distinct user requests.\n  taskTraceId?: string;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__kling_query_tasks",
+      "description": "Official Kling AI image and video generation tools\n\nQuery the status of a Kling AI generation by generation_id. When finished, the successful result contains the resource URLs (video/image and cover). URLs expire in 24 hours, inform user to download in time. 'AI Generated' top-left watermark inherits user web config (separate from bottom-right Kling logo controlled by url / urlWithoutWatermark in query result). Modify config on web manually, wait 30s, then re-query finished tasks to fetch updated results.\n\nError handling: relay the exact error message to the user in their language, then act per the matching rule below.\n| Error type | Message to show | Remediation guidance |\n| Content moderation block | The prompt/input media contains disallowed content | Ask for revised input |\n| Insufficient credits | Account inspiration credits are insufficient; please top up | Direct the user to the top-up page: https://kling.ai/h5-app/membership-agent?r=agent_ChatGPT |\n| Model not supported | The selected model does not support this parameter combination | Suggest a viable model and parameters |\n| Task timeout | Generation timed out; please resubmit in a moment | Resubmit only when the user explicitly requests it. Make sure all parameters are kept |\n| Service error | Service is temporarily unavailable; please retry later | Resubmit only when the user explicitly requests it. Make sure all parameters are kept |\n| Parameter error | Parameter format is invalid | Highlight the offending field and give a correct-format example |. This tool is part of plugin `Kling`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__kling_query_tasks(args: {\n  // The generationId returned by a generation tool\n  generationId: string;\n  // RFC 4122 UUID V7 identifier to group consecutive, logically connected operations under one user task intent. The same ID is reused for chained steps completing a single goal, such as generating an image then converting it to video for the same subject. A fresh unique UUID must be assigned once the user switches to an unrelated new task, isolating execution traces across distinct user requests.\n  taskTraceId?: string;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__kling_who_am_i",
+      "description": "Official Kling AI image and video generation tools\n\nReturns the current Kling user's identity and the available generation tools. For each tool: its default model and available models; for each model: the argument specification (required flags, defaults, allowed values) and required inputs. Call this first to confirm that the connection and authorization work, and to learn how to fill in the model, arguments, and inputs parameters for each tool. Pass the default values unless the user explicitly asks for a specific one. Default values may vary between membership tiers. Subscribe to a membership to enjoy faster generation speed and higher clarity (unlock more allowed values). Subject (Element) binding — image subjects and video subjects are different; always call element_get first. (1) Image subjects (cover + secondary, no resource.video) ARE supported on image_to_image for every model that lists an 'elements' argument, INCLUDING kling-image-o1. Do not tell the user that kling-image-o1 or image_to_image cannot use image subjects. (2) Video subjects (resource.video set) are supported ONLY on image_to_video with kling-video-v3_0_omni or kling-video-v3_0. kling-image-o1 and kling-video-o1 do not support video subjects; they still support image subjects where 'elements' is listed. (3) text_to_image and text_to_video support no subjects at all — never pass 'elements' or <<<id>>> there. This tool is part of plugin `Kling`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__kling_who_am_i(args: {\n  // RFC 4122 UUID V7 identifier to group consecutive, logically connected operations under one user task intent. The same ID is reused for chained steps completing a single goal, such as generating an image then converting it to video for the same subject. A fresh unique UUID must be assigned once the user switches to an unrelated new task, isolating execution traces across distinct user requests.\n  taskTraceId?: string;\n  // Optional list of generation tools to inspect. Each item: text_to_image, image_to_image, text_to_video, image_to_video, motion_control, or omni_ref_video. Pass the tools you are about to use (one or several). Duplicates are ignored. Omit or pass an empty list only to fetch all six tools.\n  tools?: Array<string>;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__wavespeed_private_connector_get_model_schema",
+      "description": "Private WaveSpeed MCP connection for model discovery, credit checks, asset uploads and approved media generation.\n\nRead the exact live input schema before quoting or submitting a model. This tool is part of plugin `WaveSpeed Private Connector`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__wavespeed_private_connector_get_model_schema(args: {\n  // Exact model_id from list_models\n  model: string;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__wavespeed_private_connector_get_prediction",
+      "description": "Private WaveSpeed MCP connection for model discovery, credit checks, asset uploads and approved media generation.\n\nRead one existing generation status/results by its actual prediction ID. Never invent IDs. No generation. This tool is part of plugin `WaveSpeed Private Connector`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__wavespeed_private_connector_get_prediction(args: {\n  // Existing WaveSpeed prediction ID\n  id: string;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__wavespeed_private_connector_get_price",
+      "description": "Private WaveSpeed MCP connection for model discovery, credit checks, asset uploads and approved media generation.\n\nEstimate USD cost from actual model inputs. The estimate is not a guaranteed final charge; media measurements can change submission pricing. Never treat a base price as a full quote. This tool is part of plugin `WaveSpeed Private Connector`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__wavespeed_private_connector_get_price(args: {\n  input: { [key: string]: unknown; };\n  // Exact catalog model_id\n  model: string;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__wavespeed_private_connector_list_models",
+      "description": "Private WaveSpeed MCP connection for model discovery, credit checks, asset uploads and approved media generation.\n\nSearch the live WaveSpeed model catalog. No generation or credits spent. This tool is part of plugin `WaveSpeed Private Connector`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__wavespeed_private_connector_list_models(args: {\n  limit?: number;\n  // Optional case-insensitive search\n  query?: string;\n  // Exact model type\n  type?: string;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__wavespeed_private_connector_run_model",
+      "description": "Private WaveSpeed MCP connection for model discovery, credit checks, asset uploads and approved media generation.\n\nPAID: submit exactly one generation and return its ID immediately. First read schema and price, then obtain explicit user approval of model, actual inputs, estimated USD cost and any uncertainty. Set confirm_spend only after that approval. No retries: if submission times out it may already be accepted and billed. Poll get_prediction when an ID is available. No paid tests during connector setup. This tool is part of plugin `WaveSpeed Private Connector`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__wavespeed_private_connector_run_model(args: {\n  // Exact price estimate explicitly approved by the user; not a hard charge cap\n  approved_quote_usd: number;\n  confirm_spend: true;\n  input: { [key: string]: unknown; };\n  // Approved exact catalog model_id\n  model: string;\n}): Promise<CallToolResult>; };\n```"
+    },
+    {
+      "name": "mcp__codex_apps__wavespeed_private_connector_upload_file",
+      "description": "Private WaveSpeed MCP connection for model discovery, credit checks, asset uploads and approved media generation.\n\nUpload authorized image/video/audio bytes to WaveSpeed. Accepts base64 up to 2 MiB decoded; use the private connector web upload for files up to 20 MiB. Do not pass filesystem paths, remote URLs, or credentials. Uploaded files expire after seven days and are for WaveSpeed inference inputs. This tool is part of plugin `WaveSpeed Private Connector`.\n\nexec tool declaration:\n```ts\ndeclare const tools: { mcp__codex_apps__wavespeed_private_connector_upload_file(args: {\n  // Base64-encoded file bytes, maximum 2 MiB decoded\n  base64: string;\n  // Media MIME type\n  content_type: string;\n  // Simple filename with a supported media extension\n  filename: string;\n}): Promise<CallToolResult>; };\n```"
+    }
+  ],
+  "live_jobs_started": 0,
+  "new_credentials_or_grants": 0
+}

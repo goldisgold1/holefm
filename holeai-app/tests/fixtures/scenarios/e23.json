@@ -1,0 +1,50 @@
+{
+  "id": "e23",
+  "title": "New-sub only excludes existing subscribers without a fake chatter handoff",
+  "covers": [
+    "4.1 chatStyle=new_subs",
+    "4.8 humanChatters"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": false
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noReply": true
+        },
+        {
+          "blocked": true
+        },
+        {
+          "noHandoff": true
+        },
+        {
+          "stage": "outside_mode"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "chatStyle": "new_subs",
+      "humanChatters": false
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "e10",
+  "title": "Negated beach terms cannot select the beach set",
+  "covers": [
+    "4.8 vaultAutoSelect",
+    "4.12 template media"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I want to buy the film camera portraits, not the beach set"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 12,
+            "mediaIds": [
+              "film-set"
+            ],
+            "origin": "requested_content"
+          }
+        },
+        {
+          "mediaNotIn": [
+            "beach-set",
+            "draft-set"
+          ]
+        }
+      ]
+    }
+  ]
+}

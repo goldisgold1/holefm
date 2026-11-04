@@ -1,0 +1,144 @@
+{
+  "id": "e02",
+  "title": "Interest is not heat; heated turns unlock the next ladder gate and one chat breather",
+  "covers": [
+    "4.5 ordered PPV and chat steps",
+    "4.5 script price/current ladder/advance on unlock",
+    "4.6 hotTurns",
+    "4.10 no prices/free in text"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I want to buy the beach day set"
+    },
+    {
+      "unlock": "last_offer"
+    },
+    {
+      "fan": "How much is a set?"
+    },
+    {
+      "fan": "You are cute."
+    },
+    {
+      "fan": "You are gorgeous."
+    },
+    {
+      "fan": "Miss you, babe."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 12,
+            "mediaIds": [
+              "beach-set"
+            ]
+          }
+        },
+        {
+          "ladderIndex": 0
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "purchases": 1
+        },
+        {
+          "ladderIndex": 1
+        },
+        {
+          "offerStatus": {
+            "index": 0,
+            "status": "unlocked"
+          }
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 5,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "stage": "chat"
+        },
+        {
+          "ladderIndex": 2
+        }
+      ],
+      "note": "Two heated fan turns after the unlock authorize the one chat-only ladder step."
+    },
+    {
+      "afterStep": 6,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 18
+          }
+        },
+        {
+          "ladderIndex": 2
+        },
+        {
+          "replyExcludes": "$18"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 4,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      },
+      "funnelSteps": [
+        {
+          "kind": "ppv",
+          "priceUsd": 12
+        },
+        {
+          "kind": "chat"
+        },
+        {
+          "kind": "ppv",
+          "priceUsd": 18
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "studio_context_enabled": false,
+  "studio_catalog_capture_enabled": false,
+  "existing_owner_catalog_key_reuse_enabled": false,
+  "tool_registration": false,
+  "new_scopes": [],
+  "credential_or_grant_creation": false,
+  "network_settings_change": false,
+  "native_overlay": false,
+  "operator_only_required": [
+    "exact existing main native source/data/DB binding",
+    "current original access/native plan/vault factories",
+    "both existing connector journals",
+    "same preprovisioned shared admission inode",
+    "reviewed source union/executable",
+    "explicit source-only current rebase before activation"
+  ]
+}

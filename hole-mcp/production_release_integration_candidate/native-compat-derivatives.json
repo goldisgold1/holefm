@@ -1,0 +1,43 @@
+{
+  "schema": "additive-native-compatibility-derivative.v3",
+  "activation": false,
+  "inputs": {
+    "_inspect/holeai/server/app.ts": "f117b31130f12f95a1e400a96bcf899a477b50ba218195920f35575d892cb3e5",
+    "production_node_admission_candidate/native_payload/server/index.ts": "a39eeda083752daae04fe0e3daa497de716215f1c5f46caef16f921171de12a7",
+    "production_node_admission_candidate/source-manifest.json": "7d7e84301a616ea2bfc05bf37f484a014781af5eedb87bf8eb361baf5f81b1fd",
+    "production_vault_transport_candidate/port.py": "8866c9d6f516d12392b94f964dd89c37e6655720ffe039bb6d196857b79b07e0",
+    "production_vault_transport_candidate/node_stdio.mjs": "4fe6d3b63ff2fdd86d64f5832f23eb52810f757869aeba1108400ce62716b8bf",
+    "production_vault_transport_candidate/child_exec.py": "5eaa08c551b7296183a51e600be230f87cf7c70ce7c7003b1c0a448caf567948",
+    "production_vault_candidate/native.mjs": "2e4dc13dee7b92c98edf2ae5bb2dbe23dc7e847c170629c5f216880d5fdb3df5",
+    "production_studio_native_context_candidate/context.py": "a1c41dfe30fc14613fb5f430ee19843aefb1bdc11d0b262e84b602949ea0c112",
+    "production_studio_native_context_candidate/native_context.mjs": "b3e8e92af8cd023ea87907940335e66b4a193dbf10c8460efddf0523846becbe",
+    "production_studio_native_context_candidate/worker.mjs": "6401c1e7a3fe5830cba625a0b7954b68d045f84e2af86045821b9117cdcebeb0",
+    "production_studio_native_context_candidate/child_exec.py": "9332c9b9e16f04e05fe09e7ac37c017b638a531d81418ad1855dbd3c629afba2"
+  },
+  "outputs": {
+    "native_compat/native_app/index.ts": "b87bc461ab00228b1909bb431eb65cd72f24c94a315f0d11a130404fe2947289",
+    "native_compat/native_app/app.ts": "10b493f392a20aaa703acccc5a49c0ed92710a6657e30467b416e15d405e6fb0",
+    "native_compat/native_app/production-request-runtime.mjs": "e5bdb1fd0dbdd2c48c1d55eb58a53e1e500be90fe41068d6ec93d9ee0ecb7d74",
+    "native_compat/native_app/production-native-source-profile.json": "33e3180a6b1a0a18d501df72c6c67b9c2b3902d5421c29d0a877a2971d4b45a7",
+    "native_compat/__init__.py": "6a82cdd1cd49474669d8bfe8124b5e0f5c1073fc7c32a8ce827c32c03aa78aae",
+    "native_compat/profile.json": "0be7b0e9bd675d3b824dd849bdc39aa358f1a43ce2cdfb383a16ff657bee1829",
+    "native_compat/vault/__init__.py": "959fca6da666f2619933c7e95510dd7b4d45ea027896d36a3e6ebf2231038895",
+    "native_compat/vault/port.py": "003a425d02e94a871fcd0aa2b614f73e2a25dca857519442f4ecfee43138fdc4",
+    "native_compat/vault/tool-schemas.json": "546869644927f7c39c4d3e616910446f4c578642f7015b26b7845643909df517",
+    "native_compat/vault/child_exec.py": "5eaa08c551b7296183a51e600be230f87cf7c70ce7c7003b1c0a448caf567948",
+    "native_compat/vault/node_stdio.mjs": "19218d81fc9de6cbccf63897f708be777f7d00c9f40a3a5ceba006399e019303",
+    "native_compat/vault/native.mjs": "d5cb1508f7d7c029f3be2f42f59e13053f02b06570febe4a792fb9c05f27dd02",
+    "native_compat/context/__init__.py": "b3463bcd9fbb3b9335e4d367e2840405c35a2549c6f485c97428dfb73ec098be",
+    "native_compat/context/context.py": "9761e3153c8ee14939d1c3ca15b6f1fbe527f67284e7d5b9d4d5a5a4afb0c8ba",
+    "native_compat/context/native_context.mjs": "a28e5ae2fc423d160550e7ef70531e8c9b40e39ab55a7b14f003f70e4bba4dfe",
+    "native_compat/context/worker.mjs": "6401c1e7a3fe5830cba625a0b7954b68d045f84e2af86045821b9117cdcebeb0",
+    "native_compat/context/child_exec.py": "9332c9b9e16f04e05fe09e7ac37c017b638a531d81418ad1855dbd3c629afba2"
+  },
+  "changes": [
+    "explicit prepared native writer source profile",
+    "fixed relative import paths",
+    "frozen Vault subclass/interface",
+    "cold removeMedia writer helper binding",
+    "same frozen Studio bounded child method and new exact source map"
+  ]
+}

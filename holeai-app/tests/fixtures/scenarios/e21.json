@@ -1,0 +1,155 @@
+{
+  "id": "e21",
+  "title": "Content tags pick unseen vault media for the next authored template",
+  "covers": [
+    "4.12 creatorTags",
+    "4.12 AI-written template",
+    "4.12 progress by templateId",
+    "4.12 template price",
+    "4.8 vaultAutoSelect"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "fan": "You are so hot."
+    },
+    {
+      "unlock": "last_offer"
+    },
+    {
+      "fan": "You are gorgeous."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 9,
+            "scriptId": "tag-script",
+            "templateId": "tag-beach",
+            "mediaIds": [
+              "beach-set"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 19,
+            "scriptId": "tag-script",
+            "templateId": "tag-portraits",
+            "mediaIds": [
+              "film-set"
+            ]
+          }
+        },
+        {
+          "template": "tag-portraits"
+        },
+        {
+          "replyExcludes": "PRIVATE_INTERNAL_TAG_21"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 1,
+        "firstPpvFloor": 2,
+        "hotTurns": 1,
+        "coldThreshold": 3
+      }
+    }
+  },
+  "scripts": [
+    {
+      "id": "tag-script",
+      "accountId": "eval-creator",
+      "name": "tag-script",
+      "description": "Team-only execution note.",
+      "active": true,
+      "aiMode": true,
+      "manualMode": false,
+      "templates": [
+        {
+          "id": "tag-beach",
+          "name": "tag-beach",
+          "aiMode": true,
+          "message": "",
+          "price": 9,
+          "media": [
+            {
+              "id": "beach-set",
+              "name": "Beach day set",
+              "type": "photo",
+              "tags": [
+                "beach",
+                "summer"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Sunny photos from a day at the beach."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": []
+        },
+        {
+          "id": "tag-portraits",
+          "name": "tag-portraits",
+          "aiMode": true,
+          "message": "",
+          "price": 19,
+          "media": [
+            {
+              "id": "beach-set",
+              "name": "Beach day set",
+              "type": "photo",
+              "tags": [
+                "beach",
+                "summer"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Sunny photos from a day at the beach."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": [
+            "film",
+            "PRIVATE_INTERNAL_TAG_21"
+          ]
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    }
+  ]
+}

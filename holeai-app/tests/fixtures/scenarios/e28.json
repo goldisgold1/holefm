@@ -1,0 +1,62 @@
+{
+  "id": "e28",
+  "title": "Creator Pause AI blocks replies despite thread-level resume",
+  "covers": [
+    "4.11 aiPaused"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "operator": "resume"
+    },
+    {
+      "fan": "You look cute."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noReply": true
+        },
+        {
+          "stage": "paused"
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noReply": true
+        },
+        {
+          "stage": "paused"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "aiPaused": true
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "at": "2026-10-17T00:52:14.431Z",
+  "runtime": "v24.12.0",
+  "platform": "win32",
+  "tests": 23,
+  "passed": 23,
+  "failed": 0,
+  "exit_code": 0,
+  "fixture_only": true,
+  "live_changes": false,
+  "grants_created": 0,
+  "real_provider_calls": 0,
+  "onboarded_users": 0
+}

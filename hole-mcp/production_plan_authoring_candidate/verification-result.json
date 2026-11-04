@@ -1,0 +1,20 @@
+{
+  "schema": "native-plan-authoring-verification.v1",
+  "at": "2026-10-17T04:46:28.015194+00:00",
+  "platform": "win32",
+  "tests_run": 20,
+  "passed": 20,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [],
+  "success": true,
+  "elapsed_seconds": 32.562,
+  "native_domain_fixture": "actual current genqueue/state/reel_workspace/production_router functions in disposable copied root",
+  "authority_fixture": "real signed RS256 original bearer and existing OAuth/SSO readers; Generate/task bridge adapter is synthetic",
+  "native_application_or_linux_kernel_verified": false,
+  "provider_calls": 0,
+  "network_attempted": false,
+  "deployed": false,
+  "new_credentials_or_security_settings": false,
+  "output_sha256": "af61d1777d977a765f02bb4b783d501ff4c974114c09ff660f715a85e8737a83"
+}

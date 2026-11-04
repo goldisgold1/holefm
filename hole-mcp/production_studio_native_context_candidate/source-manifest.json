@@ -1,0 +1,48 @@
+{
+  "schema": "native-studio-context-source-pins.v1",
+  "native_source": {
+    "server/generate.ts": "ab985dc6a66c969c2d48e53c1045dcf5f8acb5cf6dafc240ea9d866f7cd5ac31",
+    "server/keys.ts": "f330c544d7214c9d7adca8d117908d66ae670e8b6815b14e7e17759de1bc1d0d",
+    "server/store.ts": "e208a80b1a0a494ab7dfe7f292a19aef4cdad1d5ca69afc9d27a2b701a5f7332",
+    "server/wavespeed.ts": "3cf010d5ce78559d70c3157561d5a3a08c779933a7ad83f91c33663890c6e039"
+  },
+  "runtime_source": {
+    "context.py": "a1c41dfe30fc14613fb5f430ee19843aefb1bdc11d0b262e84b602949ea0c112",
+    "factory.py": "d0a9bdc88f74d5a49c4fff09b49b8847ccd62e3e7a0117a0b4f6bd9bba3da2a4",
+    "tools.py": "d69c453971702724fddcc27cdf7686fdd27e8665df5afbd20d031e47e18cd805",
+    "native_context.mjs": "b3e8e92af8cd023ea87907940335e66b4a193dbf10c8460efddf0523846becbe",
+    "worker.mjs": "6401c1e7a3fe5830cba625a0b7954b68d045f84e2af86045821b9117cdcebeb0",
+    "child_exec.py": "9332c9b9e16f04e05fe09e7ac37c017b638a531d81418ad1855dbd3c629afba2"
+  },
+  "external_source": {
+    "production_studio_recipe_candidate/service.py": "b0bc69a292f54c256ac10128b9d9cb1624de14452d266f76a3ef47f8256fdd6a",
+    "production_studio_recipe_candidate/planner.mjs": "638cc0aaafcb480dab27e1b4dbb66cebf2b5bde200e23e1027f37427ab103e1a",
+    "production_studio_recipe_candidate/source-manifest.json": "a166bee45b84a4d6e6b20040b6501510308808aef4e99ea7c999d96cc52b6e25",
+    "production_studio_recipe_candidate/frozen-manifest.json": "4055a1fc76c786c4bec318aa77ededdcd88605d34be22d7bb68f1dd6006aae25",
+    "production_admission_candidate/native_admission.py": "bc20bf52fb5ae883c687674b5e4ed718fef25cb48835f8b0336e8c1cae427682",
+    "production_bootstrap_candidate/browser.py": "10dd0c9bf40886b8564d8271043f27663584787e3c3ba1b21274b67342e323bd",
+    "production_access_candidate/access.py": "43f5ad5ea966b8faa007f9fa8fdebb2839b8b091ba2b42364099fbf0a32a29ea",
+    "production_plan_authoring_candidate/service.py": "aba93c8db247c6b92befe8377ca4d0996faf4d5969bb5be5c9e9c7e1ba4fb467",
+    "production_vault_transport_candidate/port.py": "8866c9d6f516d12392b94f964dd89c37e6655720ffe039bb6d196857b79b07e0",
+    "production_vault_transport_candidate/proof.py": "b04b4059970345982497036ea35dd466a90824a3e32c1f373fac4096d02e24ff",
+    "production_vault_transport_candidate/child_exec.py": "5eaa08c551b7296183a51e600be230f87cf7c70ce7c7003b1c0a448caf567948",
+    "production_vault_transport_candidate/frozen-manifest.json": "72008512ed77b17746e8973d7192f3396edffbbe9c5a15e52690f4571b0d96c7",
+    "production_vault_candidate/frozen-manifest.json": "012e50a0d1c120598ce9ee7b36af0970168295d5b761185c47cd14e8f7a0cad1"
+  },
+  "private_port_pins": {
+    "server/store.ts": "e208a80b1a0a494ab7dfe7f292a19aef4cdad1d5ca69afc9d27a2b701a5f7332",
+    "server/keys.ts": "f330c544d7214c9d7adca8d117908d66ae670e8b6815b14e7e17759de1bc1d0d",
+    "server/wavespeed.ts": "3cf010d5ce78559d70c3157561d5a3a08c779933a7ad83f91c33663890c6e039",
+    "server/generate.ts": "ab985dc6a66c969c2d48e53c1045dcf5f8acb5cf6dafc240ea9d866f7cd5ac31",
+    "context/native_context.mjs": "b3e8e92af8cd023ea87907940335e66b4a193dbf10c8460efddf0523846becbe",
+    "context/worker.mjs": "6401c1e7a3fe5830cba625a0b7954b68d045f84e2af86045821b9117cdcebeb0",
+    "context/context.py": "a1c41dfe30fc14613fb5f430ee19843aefb1bdc11d0b262e84b602949ea0c112",
+    "context/child_exec.py": "9332c9b9e16f04e05fe09e7ac37c017b638a531d81418ad1855dbd3c629afba2",
+    "planner/planner.mjs": "638cc0aaafcb480dab27e1b4dbb66cebf2b5bde200e23e1027f37427ab103e1a",
+    "planner/source-manifest.json": "a166bee45b84a4d6e6b20040b6501510308808aef4e99ea7c999d96cc52b6e25"
+  },
+  "native_overlay_files": [],
+  "do_not_replace_native_source": true,
+  "activation": "disabled; source union must match reviewed current native bytes, never refresh pins blindly",
+  "external_dependency_review": "Vault transport frozen parent-death helper is newly required; explicitly reviewed exact four-pin dependency. No native/app source pins refreshed."
+}

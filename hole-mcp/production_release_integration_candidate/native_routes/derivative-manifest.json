@@ -1,0 +1,11 @@
+{
+  "schema": "native-reel-v3-derivatives.v1",
+  "inputs": {
+    "generation_candidate/batch_mcp/validation.py": "e5b27e3ee9e4709eb757c8b38ad36a46f63a96654268dd6a9290abb4765009d5",
+    "production_reel_workflow_candidate/projection.py": "cce1537a600a0e059841f31601d6ff3e043800df101748d155c161eebe0942b3"
+  },
+  "outputs": {
+    "validation.py": "7ebee2e398e59fbe76a61302bb6dd5e8e87ab5057790fe31bff61656b123bac5",
+    "projection.py": "ba9a304a4d8aa3dcaece36cc73ed7b5ed6bed6bdbc69a1f1a73d1c4d3a71d806"
+  }
+}

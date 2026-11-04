@@ -1,0 +1,271 @@
+{
+  "name": "generation_workflow_review_prepare",
+  "description": "Prepare an exact owned workflow review for a separate native browser decision. Upload consent, creative acceptance, QA and release are separate purposes. Does not decide, approve spending, dispatch, publish or change a Test/account stage.",
+  "inputSchema": {
+    "type": "object",
+    "oneOf": [
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose",
+          "target",
+          "request_id"
+        ],
+        "properties": {
+          "purpose": {
+            "const": "accept_workflow_plan"
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "studio_plan_id"
+            ],
+            "properties": {
+              "studio_plan_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+                "maxLength": 96
+              }
+            }
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          }
+        }
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose",
+          "target",
+          "request_id"
+        ],
+        "properties": {
+          "purpose": {
+            "const": "accept_workflow_plan"
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "native_plan_id"
+            ],
+            "properties": {
+              "native_plan_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+                "maxLength": 96
+              }
+            }
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          }
+        }
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose",
+          "target",
+          "request_id"
+        ],
+        "properties": {
+          "purpose": {
+            "const": "authorize_workflow_upload"
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "studio_plan_id"
+            ],
+            "properties": {
+              "studio_plan_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+                "maxLength": 96
+              }
+            }
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          }
+        }
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose",
+          "target",
+          "request_id"
+        ],
+        "properties": {
+          "purpose": {
+            "const": "authorize_workflow_upload"
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "native_plan_id"
+            ],
+            "properties": {
+              "native_plan_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+                "maxLength": 96
+              }
+            }
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          }
+        }
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose",
+          "target",
+          "request_id"
+        ],
+        "properties": {
+          "purpose": {
+            "const": "authorize_workflow_upload"
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "batch_id",
+              "job_id"
+            ],
+            "properties": {
+              "batch_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+                "maxLength": 96
+              },
+              "job_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+                "maxLength": 96
+              }
+            }
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          }
+        }
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose",
+          "target",
+          "request_id"
+        ],
+        "properties": {
+          "purpose": {
+            "const": "workflow_output_qa"
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "batch_id",
+              "job_id",
+              "asset_sha256"
+            ],
+            "properties": {
+              "batch_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+                "maxLength": 96
+              },
+              "job_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+                "maxLength": 96
+              },
+              "asset_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          }
+        }
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose",
+          "target",
+          "request_id"
+        ],
+        "properties": {
+          "purpose": {
+            "const": "workflow_release"
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "batch_id"
+            ],
+            "properties": {
+              "batch_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+                "maxLength": 96
+              }
+            }
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          }
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "securitySchemes": [
+    {
+      "type": "oauth2",
+      "scopes": [
+        "generation.plan"
+      ]
+    }
+  ]
+}

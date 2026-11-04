@@ -1,0 +1,245 @@
+{
+  "_about": "Which skills and SOPs the hole.fm connector serves to agents. audience: all (every connected person), admin (agency owner/admins only). Edit, then run: python tools/publish_skills.py",
+  "skills": [
+    {
+      "id": "hole-fm-loops",
+      "title": "dot: run the feedback loops and the Monday digest; propose changes, the operator approves",
+      "audience": "all",
+      "source": "codex:hole-fm-loops/SKILL.md"
+    },
+    {
+      "id": "dot-reels-factory",
+      "title": "dot: Reels Factory playbook (plan, send, watch, review, close Reel jobs)",
+      "audience": "all",
+      "source": "server:/opt/dot-bridge/bridge/dot_playbook.md"
+    },
+    {
+      "id": "generation-capability-catalog",
+      "title": "Approved engines per method (Seedance, WAN, GPT Image 2.5, Nano Banana 2.1, Kling)",
+      "audience": "all",
+      "source": "codex:reels-expert/references/generation-capability-catalog.md"
+    },
+    {
+      "id": "reel-creation-routes",
+      "title": "Reel routes: dot decides mode, method, first-frame recipe, engine and gates; Claude executes",
+      "audience": "all",
+      "source": "codex:reels-expert/references/reel-creation-routes.md"
+    },
+    {
+      "id": "reels-expert",
+      "title": "Reels Expert: the pipeline, routing and production rules",
+      "audience": "all",
+      "source": "codex:reels-expert/SKILL.md"
+    },
+    {
+      "id": "reels-batch-factory",
+      "title": "Reels batch factory: plan, prepare, QA and generate a batch of Reels",
+      "audience": "all",
+      "source": "codex:reels-batch-factory/SKILL.md"
+    },
+    {
+      "id": "reels-carousel-factory",
+      "title": "Carousel factory: slides from the Reels first-frame method",
+      "audience": "all",
+      "source": "codex:reels-carousel-factory/SKILL.md"
+    },
+    {
+      "id": "kling",
+      "title": "Kling: official Kling MCP route (CLI read-only checks)",
+      "audience": "all",
+      "source": "codex:kling-cli/SKILL.md"
+    },
+    {
+      "id": "chatcut-batch-editor",
+      "title": "ChatCut batch editing",
+      "audience": "all",
+      "source": "codex:chatcut-batch-editor/SKILL.md"
+    },
+    {
+      "id": "reel-app-execution-sop",
+      "title": "SOP: app-owned Reel execution (authority, handoff, retry, completion)",
+      "audience": "all",
+      "source": "repo:orchestration/REEL_APP_EXECUTION_SOP.md"
+    },
+    {
+      "id": "shared-context",
+      "title": "SOP: shared operating context for Codex, Claude and dot",
+      "audience": "all",
+      "source": "repo:orchestration/SHARED_CONTEXT.md"
+    },
+    {
+      "id": "reel-ec-author",
+      "title": "Worker: draft one source-linked EC and its script",
+      "audience": "all",
+      "source": "repo:.claude/skills/reel-ec-author/SKILL.md"
+    },
+    {
+      "id": "reel-production-prep",
+      "title": "Worker: storyboard, prompts and input manifest from an accepted EC",
+      "audience": "all",
+      "source": "repo:.claude/skills/reel-production-prep/SKILL.md"
+    },
+    {
+      "id": "reel-qa",
+      "title": "Worker: QA a draft or produced Reel against its locks",
+      "audience": "all",
+      "source": "repo:.claude/skills/reel-qa/SKILL.md"
+    },
+    {
+      "id": "qualification-usr-thesis",
+      "title": "USR thesis, per-EC USR and V2 iteration rules",
+      "audience": "all",
+      "source": "codex:reels-expert/references/qualification-usr-thesis.md"
+    },
+    {
+      "id": "execution-concept-authoring",
+      "title": "Reference: writing Execution Concepts (Reel DNA)",
+      "audience": "all",
+      "source": "codex:reels-expert/references/execution-concept-authoring.md"
+    },
+    {
+      "id": "reel-intelligence",
+      "title": "Reference: source Reel analysis",
+      "audience": "all",
+      "source": "codex:reels-expert/references/reel-intelligence.md"
+    },
+    {
+      "id": "production-method-router",
+      "title": "Reference: which engine for which Reel",
+      "audience": "all",
+      "source": "codex:reels-expert/references/production-method-router.md"
+    },
+    {
+      "id": "storyboard-pipeline",
+      "title": "Reference: storyboard pipeline",
+      "audience": "all",
+      "source": "codex:reels-expert/references/storyboard-pipeline.md"
+    },
+    {
+      "id": "model-production-presets",
+      "title": "Reference: model presets, inputs and settings",
+      "audience": "all",
+      "source": "codex:reels-expert/references/model-production-presets.md"
+    },
+    {
+      "id": "seedance2-prompting",
+      "title": "Reference: Seedance 2 prompting",
+      "audience": "all",
+      "source": "codex:reels-expert/references/seedance2-prompting.md"
+    },
+    {
+      "id": "wan3-prompting",
+      "title": "Reference: WAN 3 prompting",
+      "audience": "all",
+      "source": "codex:reels-expert/references/wan3-prompting.md"
+    },
+    {
+      "id": "aio-scail-2",
+      "title": "Reference: SCAIL 2 (dance / movement copies)",
+      "audience": "all",
+      "source": "codex:reels-expert/references/aio-scail-2.md"
+    },
+    {
+      "id": "brand-asset-resolver",
+      "title": "Reference: brand asset resolver (identity, outfits, backgrounds)",
+      "audience": "all",
+      "source": "codex:reels-expert/references/brand-asset-resolver.md"
+    },
+    {
+      "id": "production-qa",
+      "title": "Reference: production QA checklist",
+      "audience": "all",
+      "source": "codex:reels-expert/references/production-qa.md"
+    },
+    {
+      "id": "carousel-intelligence",
+      "title": "Reference: carousel intelligence",
+      "audience": "all",
+      "source": "codex:reels-expert/references/carousel-intelligence.md"
+    },
+    {
+      "id": "workflow-authority",
+      "title": "Admin: stage, approval, deadline and scoring authority",
+      "audience": "admin",
+      "source": "codex:reels-expert/references/workflow-authority.md"
+    },
+    {
+      "id": "iterative-ofm-engine",
+      "title": "Admin: Iterative OFM test engine (stages, gates, repairs)",
+      "audience": "admin",
+      "source": "codex:reels-expert/references/iterative-ofm-engine.md"
+    },
+    {
+      "id": "measurement-lineage",
+      "title": "Admin: measurement and lineage rules",
+      "audience": "admin",
+      "source": "codex:reels-expert/references/measurement-lineage.md"
+    },
+    {
+      "id": "marketing-playbook",
+      "title": "Admin: the 20K Marketing playbook",
+      "audience": "admin",
+      "source": "codex:reels-expert/references/MARKETING_PLAYBOOK.md"
+    },
+    {
+      "id": "reels-sop",
+      "title": "Admin: Reels SOP (full)",
+      "audience": "admin",
+      "source": "codex:reels-expert/references/SOP.md"
+    },
+    {
+      "id": "hole-fm-marketing",
+      "title": "Admin: hole.fm Marketing dashboard data and API",
+      "audience": "admin",
+      "source": "codex:hole-fm-marketing/SKILL.md"
+    },
+    {
+      "id": "hole-marketing-dashboard",
+      "title": "Admin: Marketing dashboard pages, tests and decisions",
+      "audience": "admin",
+      "source": "codex:hole-marketing-dashboard/SKILL.md"
+    },
+    {
+      "id": "test-reels-tracking",
+      "title": "Admin: assigning Reels to Tests and saving Insights readings",
+      "audience": "admin",
+      "source": "codex:test-reels-tracking/SKILL.md"
+    },
+    {
+      "id": "usr-feedback-loop",
+      "title": "USR feedback loop: positive library vs complete result history (SOP)",
+      "source": "repo:docs/usr-feedback-loop.md",
+      "audience": "all"
+    },
+    {
+      "id": "test-lesson-analysis",
+      "title": "Test lesson analysis: draft what a finished Reel Test taught, owner approves (SOP)",
+      "source": "repo:docs/test-lesson-analysis.md",
+      "audience": "all"
+    },
+    {
+      "id": "testing-flow",
+      "title": "OFM operating logic: every stage (research → qualification → Stage A → repairs → production → B/C → funnel → scale), every outcome (SOP)",
+      "source": "repo:docs/testing-flow.md",
+      "audience": "all"
+    },
+    {
+      "id": "loop-operations",
+      "title": "Loop operations: declare Test variables, when to run Reel variables (cost rules), Gate 1, cluster evidence (SOP)",
+      "source": "repo:docs/loop-operations.md",
+      "audience": "all"
+    },
+    {
+      "id": "dot-changelog",
+      "title": "Changelog for Dot: what changed and what to do differently",
+      "audience": "all",
+      "source": "repo:docs/CHANGELOG.md"
+    },
+    {
+      "id": "owner-approvals",
+      "title": "Waiting for Vincent: draft lessons and cluster types to approve",
+      "audience": "admin",
+      "source": "repo:docs/owner-approvals-2026-10-19.md"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "e24",
+  "title": "New-sub only hands an existing subscriber to available chatters",
+  "covers": [
+    "4.1 chatStyle=new_subs",
+    "4.8 humanChatters"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": false
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noReply": true
+        },
+        {
+          "handoff": true
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "chatStyle": "new_subs",
+      "humanChatters": true
+    }
+  }
+}

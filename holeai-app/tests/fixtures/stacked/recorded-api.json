@@ -1,0 +1,226 @@
+{
+  "provenance": {
+    "source": "https://api.stacked.com/external-service/openapi.json",
+    "version": "1.0.0-beta",
+    "recordedAt": "2026-10-10",
+    "sha256": "641dce259c5d3a7396e173d321e102ff8723642a3c456885fc7119f235a7f841",
+    "note": "Public contract examples only; no authenticated API calls or private data."
+  },
+  "specExamples": {
+    "GET /me": {
+      "account": {
+        "id": "agency_123",
+        "type": "agency"
+      },
+      "apiKeyId": 42,
+      "createdAt": "2026-05-01T12:00:00Z",
+      "createdByUserId": "0b6f3f2e-8f4a-4a1a-9c2e-1d2f3a4b5c6d",
+      "keyPrefix": "stk_live_ab12",
+      "lastUsedAt": "2026-08-24T09:30:00Z",
+      "name": "Agency automation key",
+      "scopes": [
+        "chat:read",
+        "chat:write",
+        "media:send",
+        "ppv:send"
+      ]
+    },
+    "GET /creators": {
+      "creators": [
+        {
+          "accessTypes": [
+            "agency",
+            "owner"
+          ],
+          "displayName": "Alice",
+          "userId": "0b6f3f2e-8f4a-4a1a-9c2e-1d2f3a4b5c6d",
+          "username": "aliceartist"
+        }
+      ]
+    },
+    "GET /chats": {
+      "chats": [
+        {
+          "channelUrl": "sendbird_group_channel_12345_abcdef",
+          "customType": "",
+          "lastMessage": {
+            "createdAt": 1756000000000,
+            "customType": "",
+            "messageId": 987654321012,
+            "text": "hey!",
+            "type": "MESG",
+            "userId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d"
+          },
+          "memberUserIds": [
+            "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+            "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d"
+          ],
+          "messageCount": 187,
+          "name": "Alice & Bob",
+          "unreadMessageCount": 2
+        }
+      ],
+      "nextCursor": "aXRlbV9jdXJzb3JfdG9rZW4="
+    },
+    "GET /chats/{channelUrl}/messages": {
+      "messages": [
+        {
+          "createdAt": 1756000000000,
+          "customType": "IMAGE",
+          "file": {
+            "height": 1080,
+            "name": "sunset.jpg",
+            "size": 204800,
+            "thumbnailUrl": "https://cdn.stacked.com/media/sunset_thumb.jpg",
+            "type": "image/jpeg",
+            "url": "https://cdn.stacked.com/media/sunset.jpg",
+            "width": 1920
+          },
+          "messageId": 987654321012,
+          "type": "FILE",
+          "userId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c"
+        }
+      ]
+    },
+    "POST /chats/{channelUrl}/messages": {
+      "createdAt": 1756000001000,
+      "customType": "",
+      "messageId": 987654321099,
+      "text": "Thanks for subscribing!",
+      "type": "MESG",
+      "userId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c"
+    },
+    "POST /chats/{channelUrl}/messages/ppv": {
+      "caption": "Exclusive behind-the-scenes",
+      "currency": "usd",
+      "messageId": 987654321101,
+      "ppvMessagePublicId": "ppv_V1StGXR8_Z5jdHi6B",
+      "provider": "stripe",
+      "stripePriceId": "price_ABC123",
+      "stripeProductId": "prod_ABC123",
+      "unitAmount": 2500,
+      "unitAmountGross": 2750
+    },
+    "GET /members": {
+      "members": [
+        {
+          "cancelAtPeriodEnd": false,
+          "currentPeriodEnd": "2026-09-01T12:00:00Z",
+          "displayName": "Alex",
+          "joinedAt": "2026-05-01T12:00:00Z",
+          "status": "active",
+          "subscriptionId": "sub_1Q2W3E4R5T6Y7U8I",
+          "tier": {
+            "name": "VIP",
+            "stripeProductId": "prod_creator_vip"
+          },
+          "totalSpend": {
+            "currency": "usd",
+            "unitAmount": 12500
+          },
+          "userId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+          "username": "alex"
+        }
+      ],
+      "nextOffset": 50
+    },
+    "GET /member-lists": {
+      "memberLists": [
+        {
+          "createdAt": "2026-08-01T12:00:00Z",
+          "isSystem": false,
+          "listId": "8f14e45f-ceea-467a-9575-6b3f2a1c9d0e",
+          "memberCount": 42,
+          "name": "Top supporters",
+          "updatedAt": "2026-08-20T12:00:00Z"
+        }
+      ]
+    },
+    "GET /library/assets": {
+      "assets": [
+        {
+          "assetPublicId": "V1StGXR8_Z5jdHi6B-myT",
+          "createdAt": "2026-08-01T10:00:00Z",
+          "fileSize": 204800,
+          "height": 1080,
+          "mediaType": "image",
+          "mimeType": "image/jpeg",
+          "thumbnailUrl": "https://cdn.stacked.com/assets/V1StGXR8_Z5jdHi6B-myT_thumb.jpg",
+          "title": "Sunset shoot 01",
+          "url": "https://cdn.stacked.com/assets/V1StGXR8_Z5jdHi6B-myT.jpg",
+          "width": 1920
+        }
+      ],
+      "nextOffset": 50
+    },
+    "GET /transactions": {
+      "nextCursor": "eyJpZCI6MTIzfQ",
+      "transactions": [
+        {
+          "affiliateFeeUnitAmount": 0,
+          "agencyFeeUnitAmount": 0,
+          "buyerUserId": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+          "creatorUserId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c",
+          "currency": "usd",
+          "netCreatorUnitAmount": 849,
+          "occurredAt": "2026-08-20T13:05:00Z",
+          "paidUnitAmount": 1099,
+          "paymentMethod": {
+            "brand": "visa",
+            "last4": "4242",
+            "type": "card"
+          },
+          "platformFeeUnitAmount": 150,
+          "refundedUnitAmount": 0,
+          "saleUnitAmount": 999,
+          "status": "succeeded",
+          "transactionId": "pi_3Q2W3E4R5T6Y7U8I:000001",
+          "type": "membership"
+        }
+      ]
+    }
+  },
+  "fictional": {
+    "GET /members/{userId}": {
+      "cancelAtPeriodEnd": false,
+      "currentPeriodEnd": "2026-09-01T12:00:00Z",
+      "displayName": "Alex",
+      "joinedAt": "2026-05-01T12:00:00Z",
+      "status": "active",
+      "subscriptionId": "sub_1Q2W3E4R5T6Y7U8I",
+      "tier": {
+        "name": "VIP",
+        "stripeProductId": "prod_creator_vip"
+      },
+      "totalSpend": {
+        "currency": "usd",
+        "unitAmount": 12500
+      },
+      "userId": "fan_fixture",
+      "username": "alex",
+      "timezone": "America/Vancouver"
+    },
+    "POST /chats/{channelUrl}/messages/media": {
+      "messages": [
+        {
+          "createdAt": 1756000001000,
+          "customType": "",
+          "messageId": 987654321099,
+          "text": "Thanks for subscribing!",
+          "type": "MESG",
+          "userId": "7f1c9a2b-3d4e-4f5a-8b6c-9d0e1f2a3b4c"
+        }
+      ]
+    },
+    "POST /webhooks": {
+      "id": "webhook_fixture",
+      "url": "https://example.com/holeai/events",
+      "events": [
+        "message.created",
+        "payment.succeeded"
+      ],
+      "createdAt": "2026-10-10T00:00:00Z",
+      "secret": "whsec_ZmljdGlvbmFsLWZpeHR1cmUtc2VjcmV0"
+    }
+  }
+}

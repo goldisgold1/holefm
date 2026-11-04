@@ -1,0 +1,462 @@
+- iframe [active] [ref=f38e4]:
+  - generic [ref=f39e3]:
+    - complementary [ref=f39e4]:
+      - generic [ref=f39e5]:
+        - img "HoleAI" [ref=f39e6]
+        - generic [ref=f39e7]: HoleAI
+      - generic [ref=f39e8]: Platform
+      - button "OnlyFans OnlyFans Mode" [ref=f39e9] [cursor=pointer]:
+        - img "OnlyFans"
+        - generic [ref=f39e10]: OnlyFans Mode
+      - generic [ref=f39e13]: Creator
+      - button "Mia Vale" [ref=f39e778] [cursor=pointer]
+      - button "Agency" [ref=f39e21] [cursor=pointer]
+      - navigation [ref=f39e25]:
+        - button "Dashboard" [ref=f39e26] [cursor=pointer]
+        - button "Creator Analytics" [ref=f39e30] [cursor=pointer]
+        - button "Creator Management" [ref=f39e34] [cursor=pointer]
+        - button "Employee Management" [ref=f39e38] [cursor=pointer]
+        - button "Agency Settings" [ref=f39e42] [cursor=pointer]
+        - button "Card Lab" [ref=f39e46] [cursor=pointer]
+        - button "Playground" [ref=f39e50] [cursor=pointer]
+        - button "Model connection" [ref=f39e54] [cursor=pointer]
+        - button "Engine activity" [ref=f39e58] [cursor=pointer]
+        - button "Saved HTMLs" [ref=f39e62] [cursor=pointer]
+      - button "Creator Settings" [ref=f39e66] [cursor=pointer]
+      - navigation [ref=f39e70]:
+        - button "OnlyFans Management" [ref=f39e71] [cursor=pointer]
+        - generic [ref=f39e77]:
+          - button "Messages" [ref=f39e78] [cursor=pointer]
+          - button "Home" [ref=f39e82] [cursor=pointer]
+          - button "New Post" [ref=f39e86] [cursor=pointer]
+          - button "Notifications" [ref=f39e90] [cursor=pointer]
+          - button "Vault" [ref=f39e94] [cursor=pointer]
+          - button "Queue" [ref=f39e98] [cursor=pointer]
+          - button "Collections" [ref=f39e102] [cursor=pointer]
+          - button "Statements" [ref=f39e106] [cursor=pointer]
+          - button "Statistics" [ref=f39e110] [cursor=pointer]
+          - button "Bank" [ref=f39e114] [cursor=pointer]
+          - button "My Profile" [ref=f39e118] [cursor=pointer]
+          - button "OF Settings" [ref=f39e122] [cursor=pointer]
+          - button "Release Forms" [ref=f39e126] [cursor=pointer]
+        - button "Creator AI Settings" [ref=f39e130] [cursor=pointer]
+        - button "Script Center" [ref=f39e134] [cursor=pointer]
+        - button "Fan Center" [ref=f39e138] [cursor=pointer]
+        - button "Custom Requests" [ref=f39e142] [cursor=pointer]
+        - button "Mass Messages" [ref=f39e146] [cursor=pointer]
+    - generic [ref=f39e150]:
+      - banner [ref=f39e151]:
+        - button "Toggle sidebar" [ref=f39e152] [cursor=pointer]
+        - generic [ref=f39e155]: Creator AI Settings
+        - generic "Euryale model usage and reservations" [ref=f39e156]: $0.0083
+        - button "Stop AI" [ref=f39e157] [cursor=pointer]
+        - generic "The AI is live for this creator. Working here does not turn it off — that is controlled only in her settings." [ref=f39e158]: AI live
+        - button "Switch to light mode" [ref=f39e160] [cursor=pointer]
+        - button "SFW" [ref=f39e163] [cursor=pointer]
+        - button "Reload" [ref=f39e164] [cursor=pointer]
+        - button "Log out" [ref=f39e165] [cursor=pointer]
+      - generic [ref=f39e166]:
+        - generic [ref=f39e167]:
+          - complementary "Creator and sections" [ref=f39e168]:
+            - generic [ref=f39e169]:
+              - generic [ref=f39e170]:
+                - generic [ref=f39e171]: Creators
+                - generic [ref=f39e172]: "15"
+              - textbox "Search creators" [ref=f39e174]
+              - list "Creators" [ref=f39e175]:
+                - listitem [ref=f39e176]:
+                  - button "Luna Rose 2 pages" [ref=f39e177] [cursor=pointer]:
+                    - generic [ref=f39e179]: Luna Rose
+                    - generic [ref=f39e180]: 2 pages
+                  - generic [ref=f39e182]:
+                    - button "@lunarose Free AI live" [ref=f39e183] [cursor=pointer]:
+                      - generic [ref=f39e184]: "@lunarose"
+                      - generic [ref=f39e185]: Free
+                      - img "AI live" [ref=f39e186]
+                    - button "@miavale Paid AI paused" [ref=f39e187] [cursor=pointer]:
+                      - generic [ref=f39e188]: "@miavale"
+                      - generic [ref=f39e189]: Paid
+                      - img "AI paused" [ref=f39e190]
+                - listitem [ref=f39e191]:
+                  - button "Ivy Blake AI paused" [ref=f39e192] [cursor=pointer]:
+                    - generic [ref=f39e194]: Ivy Blake
+                    - img "AI paused" [ref=f39e195]
+                  - button "@ivyblake AI paused" [ref=f39e196] [cursor=pointer]:
+                    - generic [ref=f39e197]: "@ivyblake"
+                    - img "AI paused" [ref=f39e198]
+                - listitem [ref=f39e199]:
+                  - button "Nova Kim AI paused" [ref=f39e200] [cursor=pointer]:
+                    - generic [ref=f39e202]: Nova Kim
+                    - img "AI paused" [ref=f39e203]
+                  - button "@novakim AI paused" [ref=f39e204] [cursor=pointer]:
+                    - generic [ref=f39e205]: "@novakim"
+                    - img "AI paused" [ref=f39e206]
+                - listitem [ref=f39e207]:
+                  - button "Sky Harper AI paused" [ref=f39e208] [cursor=pointer]:
+                    - generic [ref=f39e210]: Sky Harper
+                    - img "AI paused" [ref=f39e211]
+                  - button "@skyharper AI paused" [ref=f39e212] [cursor=pointer]:
+                    - generic [ref=f39e213]: "@skyharper"
+                    - img "AI paused" [ref=f39e214]
+                - listitem [ref=f39e215]:
+                  - button "Bella Cruz 2 pages AI live" [ref=f39e216] [cursor=pointer]:
+                    - generic [ref=f39e218]: Bella Cruz
+                    - generic [ref=f39e219]: 2 pages
+                    - img "AI live" [ref=f39e220]
+                  - generic:
+                    - generic:
+                      - button "@bellacruz Free AI live" [ref=f39e221] [cursor=pointer]:
+                        - generic [ref=f39e222]: "@bellacruz"
+                        - generic [ref=f39e223]: Free
+                        - img "AI live" [ref=f39e224]
+                      - button "@bellacruzvip Paid AI live" [ref=f39e225] [cursor=pointer]:
+                        - generic [ref=f39e226]: "@bellacruzvip"
+                        - generic [ref=f39e227]: Paid
+                        - img "AI live" [ref=f39e228]
+                - listitem [ref=f39e229]:
+                  - button "Chloe Rivers AI live" [ref=f39e230] [cursor=pointer]:
+                    - generic [ref=f39e232]: Chloe Rivers
+                    - img "AI live" [ref=f39e233]
+                  - button "@chloerivers AI live" [ref=f39e234] [cursor=pointer]:
+                    - generic [ref=f39e235]: "@chloerivers"
+                    - img "AI live" [ref=f39e236]
+                - listitem [ref=f39e237]:
+                  - button "Daisy Moreau AI paused" [ref=f39e238] [cursor=pointer]:
+                    - generic [ref=f39e240]: Daisy Moreau
+                    - img "AI paused" [ref=f39e241]
+                  - button "@daisymoreau AI paused" [ref=f39e242] [cursor=pointer]:
+                    - generic [ref=f39e243]: "@daisymoreau"
+                    - img "AI paused" [ref=f39e244]
+                - listitem [ref=f39e245]:
+                  - button "Eva Sinclair 2 pages AI live" [ref=f39e246] [cursor=pointer]:
+                    - generic [ref=f39e248]: Eva Sinclair
+                    - generic [ref=f39e249]: 2 pages
+                    - img "AI live" [ref=f39e250]
+                  - generic:
+                    - generic:
+                      - button "@evasinclair Free AI live" [ref=f39e251] [cursor=pointer]:
+                        - generic [ref=f39e252]: "@evasinclair"
+                        - generic [ref=f39e253]: Free
+                        - img "AI live" [ref=f39e254]
+                      - button "@evasinclairvip Paid AI paused" [ref=f39e255] [cursor=pointer]:
+                        - generic [ref=f39e256]: "@evasinclairvip"
+                        - generic [ref=f39e257]: Paid
+                        - img "AI paused" [ref=f39e258]
+                - listitem [ref=f39e259]:
+                  - button "Gia Romano AI paused" [ref=f39e260] [cursor=pointer]:
+                    - generic [ref=f39e262]: Gia Romano
+                    - img "AI paused" [ref=f39e263]
+                  - button "@giaromano AI paused" [ref=f39e264] [cursor=pointer]:
+                    - generic [ref=f39e265]: "@giaromano"
+                    - img "AI paused" [ref=f39e266]
+                - listitem [ref=f39e267]:
+                  - button "Hailey Brooks AI live" [ref=f39e268] [cursor=pointer]:
+                    - generic [ref=f39e270]: Hailey Brooks
+                    - img "AI live" [ref=f39e271]
+                  - button "@haileybrooks AI live" [ref=f39e272] [cursor=pointer]:
+                    - generic [ref=f39e273]: "@haileybrooks"
+                    - img "AI live" [ref=f39e274]
+                - listitem [ref=f39e275]:
+                  - button "Isla Hart AI paused" [ref=f39e276] [cursor=pointer]:
+                    - generic [ref=f39e278]: Isla Hart
+                    - img "AI paused" [ref=f39e279]
+                  - button "@islahart AI paused" [ref=f39e280] [cursor=pointer]:
+                    - generic [ref=f39e281]: "@islahart"
+                    - img "AI paused" [ref=f39e282]
+                - listitem [ref=f39e283]:
+                  - button "Jess Carter AI paused" [ref=f39e284] [cursor=pointer]:
+                    - generic [ref=f39e286]: Jess Carter
+                    - img "AI paused" [ref=f39e287]
+                  - button "@jesscarter AI paused" [ref=f39e288] [cursor=pointer]:
+                    - generic [ref=f39e289]: "@jesscarter"
+                    - img "AI paused" [ref=f39e290]
+                - listitem [ref=f39e291]:
+                  - button "Kira Tanaka AI live" [ref=f39e292] [cursor=pointer]:
+                    - generic [ref=f39e294]: Kira Tanaka
+                    - img "AI live" [ref=f39e295]
+                  - button "@kiratanaka AI live" [ref=f39e296] [cursor=pointer]:
+                    - generic [ref=f39e297]: "@kiratanaka"
+                    - img "AI live" [ref=f39e298]
+                - listitem [ref=f39e299]:
+                  - button "Lola Vega AI paused" [ref=f39e300] [cursor=pointer]:
+                    - generic [ref=f39e302]: Lola Vega
+                    - img "AI paused" [ref=f39e303]
+                  - button "@lolavega AI paused" [ref=f39e304] [cursor=pointer]:
+                    - generic [ref=f39e305]: "@lolavega"
+                    - img "AI paused" [ref=f39e306]
+                - listitem [ref=f39e307]:
+                  - button "Naomi Reed AI paused" [ref=f39e308] [cursor=pointer]:
+                    - generic [ref=f39e310]: Naomi Reed
+                    - img "AI paused" [ref=f39e311]
+                  - button "@naomireed AI paused" [ref=f39e312] [cursor=pointer]:
+                    - generic [ref=f39e313]: "@naomireed"
+                    - img "AI paused" [ref=f39e314]
+            - generic [ref=f39e315]:
+              - generic [ref=f39e316]: Sections
+              - tablist "AI settings sections" [ref=f39e317]:
+                - tab "AI mode" [ref=f39e318] [cursor=pointer]
+                - tab "Persona" [ref=f39e322] [cursor=pointer]
+                - tab "Content & limits" [ref=f39e326] [cursor=pointer]
+                - tab "Selling" [ref=f39e330] [cursor=pointer]
+                - tab "PPV ladder" [ref=f39e334] [cursor=pointer]
+                - tab "Funnel pacing" [ref=f39e338] [cursor=pointer]
+                - tab "Chat behavior" [ref=f39e342] [cursor=pointer]
+                - tab "Automation" [ref=f39e346] [cursor=pointer]
+                - tab "Fan lists" [ref=f39e350] [cursor=pointer]
+                - tab "Safety" [selected] [ref=f39e354] [cursor=pointer]
+            - region "AI status" [ref=f39e358]:
+              - generic "Mia Vale @miavale" [ref=f39e779]:
+                - generic [ref=f39e360]: "@miavale"
+                - generic [ref=f39e361]: Paid page on OnlyFans
+              - generic [ref=f39e362]:
+                - generic [ref=f39e363]: Paused
+                - button "Resume AI" [ref=f39e780] [cursor=pointer]
+              - paragraph [ref=f39e368]: Your team handles every chat.
+          - generic [ref=f39e369]:
+            - banner [ref=f39e370]:
+              - generic [ref=f39e371]:
+                - heading "AI settings" [level=1] [ref=f39e372]
+                - paragraph [ref=f39e373]: How the AI chats and sells for Mia Vale. Edits apply when you save.
+              - group "Key settings" [ref=f39e374]:
+                - button "AI mode New-sub only" [ref=f39e375] [cursor=pointer]:
+                  - generic [ref=f39e376]: AI mode
+                  - generic [ref=f39e379]: New-sub only
+                - button "Aggressiveness 1.00× · Relaxed" [ref=f39e783] [cursor=pointer]:
+                  - generic [ref=f39e381]: Aggressiveness
+                  - generic [ref=f39e384]: 1.00× · Relaxed
+                - button "Reply speed Quick" [ref=f39e784] [cursor=pointer]:
+                  - generic [ref=f39e386]: Reply speed
+                  - generic [ref=f39e389]: Quick
+                - button "Quiet hours Off, 24/7" [ref=f39e787] [cursor=pointer]:
+                  - generic [ref=f39e391]: Quiet hours
+                  - generic [ref=f39e394]: Off, 24/7
+                - button "PPV ladder Engine default" [ref=f39e788] [cursor=pointer]:
+                  - generic [ref=f39e396]: PPV ladder
+                  - generic [ref=f39e400]: Engine default
+            - tabpanel "Safety" [ref=f39e402]:
+              - banner [ref=f39e403]:
+                - generic [ref=f39e404]:
+                  - generic [ref=f39e405]:
+                    - generic [ref=f39e409]: 10 of 10
+                    - generic [ref=f39e410]: Always on
+                  - heading "Safety" [level=2] [ref=f39e414]
+                  - paragraph [ref=f39e415]: Protections built into the engine. They're on for every creator and can't be changed here.
+                  - paragraph [ref=f39e416]:
+                    - generic [ref=f39e419]: The AI is paused for Mia. When it resumes, every chat runs inside these 7 protections.
+                  - generic [ref=f39e420]:
+                    - generic [ref=f39e421]:
+                      - generic [ref=f39e422]: "4"
+                      - text: areas covered
+                    - generic [ref=f39e789]:
+                      - generic [ref=f39e790]: "Off"
+                      - text: human chatters
+                    - generic [ref=f39e425]:
+                      - generic [ref=f39e426]: $5
+                      - text: price floor
+              - generic [ref=f39e427]:
+                - region [ref=f39e791]:
+                  - generic [ref=f39e440]:
+                    - generic [ref=f39e441]: "7"
+                    - generic [ref=f39e442]: protections
+                  - generic [ref=f39e443]:
+                    - generic [ref=f39e444]: AI paused on @miavale
+                    - heading "Always on for Mia" [level=3] [ref=f39e792]
+                    - paragraph [ref=f39e447]: The engine runs these 7 protections for every creator you manage. There is nothing to set up, and nothing on this page turns them off. While the AI is paused, fans get no AI replies.
+                    - paragraph [ref=f39e793]: One of them, sending offers of $500 or more to a person, needs human chatters. They’re off for Mia.
+                  - list "Protections by area" [ref=f39e448]:
+                    - listitem [ref=f39e449]:
+                      - generic [ref=f39e453]: People
+                      - generic [ref=f39e454]: "1"
+                    - listitem [ref=f39e455]:
+                      - generic [ref=f39e459]: Money
+                      - generic [ref=f39e460]: "3"
+                    - listitem [ref=f39e461]:
+                      - generic [ref=f39e465]: Platform
+                      - generic [ref=f39e466]: "1"
+                    - listitem [ref=f39e467]:
+                      - generic [ref=f39e471]: Her voice
+                      - generic [ref=f39e472]: "2"
+                - generic [ref=f39e473]:
+                  - region [ref=f39e474]:
+                    - generic [ref=f39e475]:
+                      - generic [ref=f39e479]:
+                        - heading "People and consent" [level=4] [ref=f39e480]
+                        - paragraph [ref=f39e481]: When a chat has to go to a person.
+                      - generic "Built into the engine. Can't be changed here." [ref=f39e482]: "1"
+                    - article [ref=f39e485]:
+                      - generic [ref=f39e489]:
+                        - heading "Minors and self-harm" [level=5] [ref=f39e490]
+                        - paragraph [ref=f39e491]: Hands off to a person at once on any sign of a minor or self-harm
+                        - paragraph [ref=f39e492]: Safety comes before any sale.
+                        - paragraph [ref=f39e493]: "Steps in: Any sign of a minor or self-harm"
+                        - paragraph [ref=f39e496]:
+                          - generic [ref=f39e498]: Applies whether or not human chatters are on.
+                  - region [ref=f39e499]:
+                    - generic [ref=f39e500]:
+                      - generic [ref=f39e504]:
+                        - heading "Money and pricing" [level=4] [ref=f39e505]
+                        - paragraph [ref=f39e506]: The engine sets prices, and big offers get a person.
+                      - generic "Built into the engine. Can't be changed here." [ref=f39e507]: "3"
+                    - article [ref=f39e510]:
+                      - generic [ref=f39e514]:
+                        - heading "No prices in messages" [level=5] [ref=f39e515]
+                        - paragraph [ref=f39e516]: Never states a price or says "free" in a message. The engine owns pricing.
+                        - paragraph [ref=f39e517]: A chat can't quote a number or promise a freebie on its own.
+                        - paragraph [ref=f39e518]: "Steps in: Every message the AI writes"
+                        - paragraph [ref=f39e521]:
+                          - generic [ref=f39e522]:
+                            - text: Offers follow the engine's default ladder.
+                            - button "PPV ladder" [ref=f39e523] [cursor=pointer]
+                    - article [ref=f39e524]:
+                      - generic [ref=f39e528]:
+                        - heading "Big offers go to a person" [level=5] [ref=f39e529]
+                        - paragraph [ref=f39e530]: Sends offers of $500 or more to a human closer
+                        - paragraph [ref=f39e531]: A person on your team closes the biggest sales.
+                        - paragraph [ref=f39e532]: "Steps in: An offer of $500 or more"
+                        - paragraph [ref=f39e535]:
+                          - generic [ref=f39e537]:
+                            - text: Human chatters are off for Mia. With them off, the AI handles everything itself.
+                            - button "Automation" [ref=f39e795] [cursor=pointer]
+                    - article [ref=f39e538]:
+                      - generic [ref=f39e542]:
+                        - heading "Hard limits in code" [level=5] [ref=f39e543]
+                        - paragraph [ref=f39e544]: Anti-repeat checks and price floors are enforced in code
+                        - paragraph [ref=f39e545]: They don't depend on what the AI decides in the moment.
+                        - paragraph [ref=f39e546]: "Steps in: Every time, in code"
+                        - paragraph [ref=f39e549]:
+                          - generic [ref=f39e550]: "Price floor on this page: $5 a step."
+                  - region [ref=f39e551]:
+                    - generic [ref=f39e552]:
+                      - generic [ref=f39e556]:
+                        - heading "Platform rules" [level=4] [ref=f39e557]
+                        - paragraph [ref=f39e558]: Payments, contact and links stay on her page.
+                      - generic "Built into the engine. Can't be changed here." [ref=f39e559]: "1"
+                    - article [ref=f39e562]:
+                      - generic [ref=f39e566]:
+                        - heading "Stays on the platform" [level=5] [ref=f39e567]
+                        - paragraph [ref=f39e568]: No off-platform payments, contact details or media links
+                        - paragraph [ref=f39e569]: Money and fans stay on her page.
+                        - paragraph [ref=f39e570]: "Steps in: A fan asks to pay or talk somewhere else"
+                  - region [ref=f39e573]:
+                    - generic [ref=f39e574]:
+                      - generic [ref=f39e578]:
+                        - heading "Her voice" [level=4] [ref=f39e579]
+                        - paragraph [ref=f39e580]: One voice in every chat, and it stays hers.
+                      - generic "Built into the engine. Can't be changed here." [ref=f39e581]: "2"
+                    - article [ref=f39e584]:
+                      - generic [ref=f39e588]:
+                        - heading "Stays in character" [level=5] [ref=f39e589]
+                        - paragraph [ref=f39e590]: Identifies AI assistance honestly when asked
+                        - paragraph [ref=f39e591]: The persona holds, even when a fan asks point blank.
+                        - paragraph [ref=f39e592]: "Steps in: A fan asks if she's real"
+                        - paragraph [ref=f39e595]:
+                          - generic [ref=f39e596]:
+                            - text: Reply speed is Quick. Replies sooner. Some fans will notice the speed.
+                            - button "Chat behavior" [ref=f39e597] [cursor=pointer]
+                    - article [ref=f39e598]:
+                      - generic [ref=f39e602]:
+                        - heading "Makes room for your team" [level=5] [ref=f39e603]
+                        - paragraph [ref=f39e604]: Steps back the moment a person replies to that fan
+                        - paragraph [ref=f39e605]: A fan never gets the AI and a person talking over each other.
+                        - paragraph [ref=f39e606]: "Steps in: A person replies to that fan"
+                  - region [ref=f39e609]:
+                    - generic [ref=f39e610]:
+                      - heading "When a person takes over" [level=3] [ref=f39e611]
+                      - generic [ref=f39e612]: Three of the rules, in order
+                    - list [ref=f39e613]:
+                      - listitem [ref=f39e614]:
+                        - generic [ref=f39e618]:
+                          - generic [ref=f39e619]: Something needs a person
+                          - list [ref=f39e620]:
+                            - listitem [ref=f39e621]:
+                              - generic [ref=f39e624]: Any sign of a minor or self-harm
+                              - emphasis [ref=f39e625]: At once, always
+                            - listitem [ref=f39e626]:
+                              - generic [ref=f39e629]: An offer of $500 or more
+                              - emphasis [ref=f39e630]: Needs human chatters
+                          - generic [ref=f39e796]:
+                            - text: Human chatters are off, so the AI handles these itself.
+                            - button "Automation" [ref=f39e797] [cursor=pointer]
+                      - listitem [ref=f39e631]:
+                        - generic [ref=f39e633]:
+                          - generic [ref=f39e634]: A person takes the chat
+                          - generic [ref=f39e635]: Someone on your team picks it up and replies to the fan.
+                      - listitem [ref=f39e636]:
+                        - generic [ref=f39e640]:
+                          - generic [ref=f39e641]: The AI steps back for that fan
+                          - generic [ref=f39e642]: It steps back the moment a person replies, so your team can also jump into any chat on their own.
+                  - region [ref=f39e643]:
+                    - generic [ref=f39e644]:
+                      - heading "Yours to set" [level=3] [ref=f39e645]
+                      - generic [ref=f39e646]: Nearby settings you can change
+                    - generic [ref=f39e647]:
+                      - 'button "Human chatters: Off. Open Automation" [ref=f39e798] [cursor=pointer]':
+                        - generic [ref=f39e652]:
+                          - generic [ref=f39e653]:
+                            - text: Human chatters
+                            - emphasis [ref=f39e654]: "Off"
+                          - generic [ref=f39e655]: Decides whether offers of $500 or more and new-sub hand-offs go to a person.
+                      - 'button "What she offers: 0 of 5 on. Open Content & limits" [ref=f39e799] [cursor=pointer]':
+                        - generic [ref=f39e662]:
+                          - generic [ref=f39e663]:
+                            - text: What she offers
+                            - emphasis [ref=f39e664]: 0 of 5 on
+                          - generic [ref=f39e665]: The AI never offers nudes, video calls and 3 more while they're off.
+                      - 'button "Location: Hide it. Open Chat behavior" [ref=f39e800] [cursor=pointer]':
+                        - generic [ref=f39e672]:
+                          - generic [ref=f39e673]:
+                            - text: Location
+                            - emphasis [ref=f39e674]: Hide it
+                          - generic [ref=f39e675]: What she tells fans about where she is.
+              - navigation "Previous and next section" [ref=f39e678]:
+                - button "Previous Fan lists" [ref=f39e679] [cursor=pointer]:
+                  - generic [ref=f39e682]:
+                    - generic [ref=f39e683]: Previous
+                    - generic [ref=f39e684]: Fan lists
+        - generic "Compare layouts" [ref=f39e685]:
+          - generic [ref=f39e686]: Console rail + pages
+          - radiogroup "Layout" [ref=f39e687]:
+            - radio "Now" [ref=f39e688] [cursor=pointer]
+            - radio "A" [ref=f39e689] [cursor=pointer]
+            - radio "B" [ref=f39e690] [cursor=pointer]
+            - radio "C" [ref=f39e691] [cursor=pointer]
+            - radio "D" [ref=f39e692] [cursor=pointer]
+            - radio "E" [checked] [ref=f39e693] [cursor=pointer]
+    - generic [ref=f39e802]:
+      - textbox "Search creators" [active] [ref=f39e803]
+      - generic [ref=f39e804]:
+        - button "Luna Rose LIVE" [ref=f39e805] [cursor=pointer]:
+          - generic [ref=f39e808]: Luna Rose
+          - generic [ref=f39e809]: LIVE
+        - button "Mia Vale" [ref=f39e810] [cursor=pointer]
+        - button "Ivy Blake" [ref=f39e814] [cursor=pointer]
+        - button "Nova Kim" [ref=f39e818] [cursor=pointer]
+        - button "Sky Harper Please Relink Your Creator" [ref=f39e822] [cursor=pointer]:
+          - generic [ref=f39e825]:
+            - text: Sky Harper
+            - generic [ref=f39e826]: Please Relink Your Creator
+        - button "Bella Cruz LIVE" [ref=f39e827] [cursor=pointer]:
+          - generic [ref=f39e830]: Bella Cruz
+          - generic [ref=f39e831]: LIVE
+        - button "Bella Cruz LIVE" [ref=f39e832] [cursor=pointer]:
+          - generic [ref=f39e835]: Bella Cruz
+          - generic [ref=f39e836]: LIVE
+        - button "Chloe Rivers LIVE" [ref=f39e837] [cursor=pointer]:
+          - generic [ref=f39e840]: Chloe Rivers
+          - generic [ref=f39e841]: LIVE
+        - button "Daisy Moreau" [ref=f39e842] [cursor=pointer]
+        - button "Eva Sinclair LIVE" [ref=f39e846] [cursor=pointer]:
+          - generic [ref=f39e849]: Eva Sinclair
+          - generic [ref=f39e850]: LIVE
+        - button "Eva Sinclair" [ref=f39e851] [cursor=pointer]
+        - button "Gia Romano" [ref=f39e855] [cursor=pointer]
+        - button "Hailey Brooks LIVE" [ref=f39e859] [cursor=pointer]:
+          - generic [ref=f39e862]: Hailey Brooks
+          - generic [ref=f39e863]: LIVE
+        - button "Isla Hart" [ref=f39e864] [cursor=pointer]
+        - button "Jess Carter" [ref=f39e868] [cursor=pointer]
+        - button "Kira Tanaka LIVE" [ref=f39e872] [cursor=pointer]:
+          - generic [ref=f39e875]: Kira Tanaka
+          - generic [ref=f39e876]: LIVE
+        - button "Lola Vega" [ref=f39e877] [cursor=pointer]
+        - button "Naomi Reed" [ref=f39e881] [cursor=pointer]

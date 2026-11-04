@@ -1,0 +1,159 @@
+/* War Map (tasks & projects planner), HoleAI style. Unlayered: overrides the legacy layer. */
+
+.h-app .tasks-projects-planner { padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 1480px; }
+.tasks-projects-planner { font-size: 13px; }
+
+/* Header */
+.tasks-projects-planner .planner-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0; padding: 0; border: 0; background: none; }
+.tasks-projects-planner .planner-header small { display: none; }
+.tasks-projects-planner .planner-header h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -.025em; color: var(--text); }
+.tasks-projects-planner .planner-header p { margin: 4px 0 0; max-width: 640px; font-size: 14px; line-height: 20px; color: var(--muted); }
+.tasks-projects-planner .planner-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tasks-projects-planner .planner-header-actions button,
+.tasks-projects-planner .planner-actions > button,
+.tasks-projects-planner .planner-company-row > button,
+.tasks-projects-planner .planner-bulk-bar button,
+.tasks-projects-planner .planner-month-tabs > button {
+  height: 32px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgb(var(--border-rgb) / .9);
+  border-radius: var(--radius); background: var(--card); color: var(--text); font-size: 13px; font-weight: 500; box-shadow: var(--shadow-xs);
+  cursor: pointer; transition: background-color .15s var(--ease-tw);
+}
+.tasks-projects-planner .planner-header-actions button:hover,
+.tasks-projects-planner .planner-actions > button:hover,
+.tasks-projects-planner .planner-company-row > button:hover { background: rgb(var(--muted-rgb) / .7); }
+.tasks-projects-planner .planner-header-actions button:first-child { border-color: transparent; background: var(--text); color: var(--on-primary); box-shadow: var(--shadow-sm); }
+.tasks-projects-planner .planner-header-actions button:first-child:hover { background: rgb(var(--fg-rgb) / .9); }
+.tasks-projects-planner button:disabled { opacity: .5; pointer-events: none; }
+
+/* View tabs as HoleAI's segmented navigation */
+.tasks-projects-planner .planner-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0; padding: 0; border: 0; }
+.tasks-projects-planner .planner-toolbar nav,
+.tasks-projects-planner .planner-company-views,
+.tasks-projects-planner .planner-filter {
+  display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  border: 1px solid var(--navigation-border); border-radius: 12px; background: var(--navigation-sheen); box-shadow: var(--navigation-inset);
+}
+.tasks-projects-planner .planner-toolbar nav button,
+.tasks-projects-planner .planner-company-views button,
+.tasks-projects-planner .planner-filter button {
+  height: 100%; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; box-shadow: none;
+  font-size: 13px; font-weight: 500; white-space: nowrap; color: color-mix(in oklab, var(--text) 60%, transparent); cursor: pointer;
+}
+.tasks-projects-planner .planner-toolbar nav button:hover,
+.tasks-projects-planner .planner-company-views button:hover,
+.tasks-projects-planner .planner-filter button:hover { color: var(--text); }
+.tasks-projects-planner .planner-toolbar nav button.active,
+.tasks-projects-planner .planner-company-views button.active,
+.tasks-projects-planner .planner-filter button.active { color: var(--text); background: var(--navigation-pill-bg); box-shadow: var(--navigation-pill-shadow); }
+.tasks-projects-planner .planner-week-nav,
+.tasks-projects-planner .planner-planning-year { display: inline-flex; align-items: center; gap: 4px; }
+.tasks-projects-planner .planner-week-nav strong,
+.tasks-projects-planner .planner-planning-year strong { min-width: 150px; text-align: center; font-size: 13px; font-weight: 600; }
+.tasks-projects-planner .planner-week-nav button,
+.tasks-projects-planner .planner-planning-year button {
+  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; border: 1px solid rgb(var(--border-rgb) / .9);
+  background: var(--card); color: var(--text); cursor: pointer;
+}
+
+/* Workspace + filters row */
+.tasks-projects-planner .planner-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding: 0; border: 0; background: none; box-shadow: none; }
+.tasks-projects-planner .planner-company-bar { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; box-shadow: none; }
+.tasks-projects-planner .planner-company-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tasks-projects-planner .planner-company-row > strong { display: none; }
+.tasks-projects-planner .planner-company-row small { font-size: 12px; color: var(--muted); }
+.tasks-projects-planner .planner-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tasks-projects-planner .planner-search { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius); background: rgb(var(--muted-rgb) / .4); }
+.tasks-projects-planner .planner-search span { font-size: 12px; color: var(--muted); }
+.tasks-projects-planner .planner-search input { width: 180px; height: 100%; border: 0; outline: none; background: transparent; color: var(--text); font-size: 13px; }
+.tasks-projects-planner .planner-company-conflicts {
+  display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid rgb(var(--warn-rgb) / .35);
+  border-radius: 12px; background: rgb(var(--warn-rgb) / .08);
+}
+.tasks-projects-planner .planner-company-conflicts > div { display: flex; align-items: center; gap: 8px; }
+.tasks-projects-planner .planner-company-conflicts > div span { flex: 1; min-width: 0; }
+.tasks-projects-planner .planner-company-conflicts button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); font-size: 12px; }
+.tasks-projects-planner .planner-session-filter { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.tasks-projects-planner .planner-session-filter select,
+.tasks-projects-planner .planner-bulk-bar select,
+.tasks-projects-planner .planner-bulk-bar input,
+.tasks-projects-planner .planner-quarter-settings select { height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); font-size: 13px; }
+.tasks-projects-planner .planner-bulk-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgb(var(--border-rgb) / .9); background: var(--card); box-shadow: var(--shadow-sm);
+}
+.tasks-projects-planner .planner-bulk-bar label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.tasks-projects-planner .planner-bulk-bar .planner-bulk-delete { color: var(--danger); }
+.tasks-projects-planner .planner-error {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid rgb(var(--danger-rgb) / .35); background: rgb(var(--danger-rgb) / .08); color: var(--danger);
+}
+.tasks-projects-planner .planner-muted { color: var(--muted); font-size: 12.5px; }
+
+/* Day groups & task rows */
+.tasks-projects-planner .planner-week-content { display: flex; flex-direction: column; gap: 12px; }
+.tasks-projects-planner .planner-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.tasks-projects-planner :is(.planner-task-group, .planner-month-day) {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px; border: 1px solid rgb(var(--border-rgb) / .8);
+  border-radius: 14px; background: var(--card); box-shadow: none;
+}
+.tasks-projects-planner :is(.planner-task-group, .planner-month-day) > header {
+  display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 4px 6px; border: 0; background: none;
+}
+.tasks-projects-planner :is(.planner-task-group, .planner-month-day) > header strong { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: 0; text-transform: none; }
+.tasks-projects-planner :is(.planner-task-group, .planner-month-day) > header small { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tasks-projects-planner :is(.planner-task-group, .planner-month-day) > header button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 26px; height: 26px; padding: 0 6px;
+  border-radius: 8px; border: 0; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer;
+}
+.tasks-projects-planner :is(.planner-task-group, .planner-month-day) > header button:hover { background: var(--panel2); color: var(--text); }
+.tasks-projects-planner :is(.planner-task-group, .planner-month-day).is-today { border-color: rgb(var(--fg-rgb) / .35); box-shadow: 0 0 0 1px rgb(var(--fg-rgb) / .12); }
+.tasks-projects-planner :is(.planner-task-group, .planner-month-day).is-today > header strong::after {
+  content: 'Today'; margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: var(--text); color: var(--on-primary);
+  font-size: 10px; font-weight: 600; letter-spacing: .04em; vertical-align: 1px;
+}
+.tasks-projects-planner .planner-task-group.is-overdue { border-color: rgb(var(--danger-rgb) / .4); }
+.tasks-projects-planner .planner-task-group.is-overdue > header strong { color: var(--danger); }
+.tasks-projects-planner .planner-task-group.is-unscheduled { background: rgb(var(--muted-rgb) / .25); border-style: dashed; }
+.tasks-projects-planner .planner-month-day.is-outside { opacity: .55; }
+
+.tasks-projects-planner .planner-task-row {
+  display: grid; grid-template-columns: 14px 22px minmax(0, 1fr); align-items: start; gap: 4px 6px; padding: 8px 6px; border: 0; border-radius: 10px; background: transparent;
+  box-shadow: none; transition: background-color .12s var(--ease-tw);
+}
+.tasks-projects-planner .planner-task-row > .planner-order-handle { grid-column: 1; grid-row: 1; width: 14px; min-height: 22px; }
+.tasks-projects-planner .planner-task-row > :is(.planner-task-check, .planner-select-check) { grid-column: 2; grid-row: 1; }
+.tasks-projects-planner .planner-task-row > .planner-select-check { margin-top: 4px; }
+.tasks-projects-planner .planner-task-row > :is(.planner-priority, .planner-sync-state) { grid-column: 3; justify-self: start; max-width: 100%; }
+.tasks-projects-planner .planner-task-row:hover { background: rgb(var(--muted-rgb) / .45); }
+.tasks-projects-planner .planner-task-row.is-company { box-shadow: inset 2px 0 0 rgb(var(--info-rgb) / .7); }
+.tasks-projects-planner .planner-task-row.is-done .planner-task-title strong { color: var(--muted); text-decoration: line-through; text-decoration-color: rgb(var(--fg-rgb) / .3); }
+.tasks-projects-planner .planner-task-title { grid-column: 3; grid-row: 1; min-width: 0; width: 100%; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.tasks-projects-planner .planner-task-title strong { font-size: 13px; font-weight: 500; color: var(--text); line-height: 18px; overflow-wrap: break-word; word-break: normal; }
+.tasks-projects-planner .planner-task-title small { font-size: 12px; color: var(--muted); line-height: 1.35; overflow-wrap: break-word; }
+.tasks-projects-planner .planner-company-task-badge.is-mine { display: none; }
+.tasks-projects-planner .planner-company-task-badge.is-company {
+  display: inline-flex; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgb(var(--info-rgb) / .14); color: var(--info);
+  font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px;
+}
+.tasks-projects-planner .planner-task-assignees.is-unassigned { color: var(--warn-strong); }
+.tasks-projects-planner .planner-priority {
+  flex: 0 0 auto; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px;
+  font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: rgb(var(--fg-rgb) / .07); color: var(--muted);
+}
+.tasks-projects-planner .planner-priority.is-mit { background: var(--text); color: var(--on-primary); }
+.tasks-projects-planner .planner-priority.is-delegate { background: rgb(var(--info-rgb) / .14); color: var(--info); }
+
+/* Month, projects and quarter cards */
+.tasks-projects-planner:not(.is-hud) .planner-month-grid { grid-template-columns: repeat(7, minmax(180px, 1fr)); min-width: 1296px; }
+.tasks-projects-planner :is(.planner-month-projects, .planner-project-card, .planner-month-project, .planner-project-quick) {
+  border: 1px solid rgb(var(--border-rgb) / .8); border-radius: 14px; background: var(--card); box-shadow: none;
+}
+.tasks-projects-planner .planner-month-tabs nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.tasks-projects-planner .planner-month-tabs nav button { height: 30px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.tasks-projects-planner .planner-month-tabs nav button.active { background: rgb(var(--fg-rgb) / .09); color: var(--text); font-weight: 500; }
+.tasks-projects-planner .planner-month-tabs nav button small { margin-left: 4px; color: var(--faint); }
+.tasks-projects-planner .planner-month-tabs nav { min-width: 0; max-width: 100%; flex: 1 1 320px; align-items: stretch; }
+.tasks-projects-planner .planner-month-tabs nav button { flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; height: 40px; line-height: 16px; }
+.tasks-projects-planner .planner-month-tabs nav button small { margin: 0; font-size: 10px; line-height: 14px; }
+.tasks-projects-planner .planner-month-tabs, .tasks-projects-planner .planner-year-setting { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tasks-projects-planner .planner-quarter-settings summary { cursor: pointer; font-size: 13px; color: var(--muted); }

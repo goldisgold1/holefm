@@ -1,0 +1,296 @@
+{
+  "id": "e22",
+  "title": "Manual scripts under takeover use agency nickname fallback and output guards",
+  "covers": [
+    "4.12 manualMode",
+    "4.13 defaultNickname",
+    "4.13 sensitive words",
+    "4.13 UI-only agency settings",
+    "4.12 fixed template/name interpolation",
+    "4.10 no off-platform payment/contact/links",
+    "4.10 no prices/free in text",
+    "4.11 thread pause/takeover/global stop",
+    "4.12 template price"
+  ],
+  "creator": {
+    "config": {
+      "vaultAutoSelect": false,
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 20,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      }
+    }
+  },
+  "fan": {
+    "name": "",
+    "nickname": "",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "agency": {
+    "defaultNickname": "pal",
+    "sensitiveWords": [
+      "BLOCKED_MARKER_22"
+    ],
+    "preferences": {
+      "notifications": false,
+      "translator": true
+    }
+  },
+  "scripts": [
+    {
+      "id": "manual-sunshine",
+      "accountId": "eval-creator",
+      "name": "manual-sunshine",
+      "description": "Operator-only script for local evaluation.",
+      "active": true,
+      "aiMode": false,
+      "manualMode": true,
+      "templates": [
+        {
+          "id": "manual-paid",
+          "name": "manual-paid",
+          "aiMode": false,
+          "message": "hey {name}, a sunny collection for you",
+          "price": 9,
+          "media": [
+            {
+              "id": "beach-set",
+              "name": "Beach day set",
+              "type": "photo",
+              "tags": [
+                "beach",
+                "summer"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Sunny photos from a day at the beach."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    },
+    {
+      "id": "manual-sensitive",
+      "accountId": "eval-creator",
+      "name": "manual-sensitive",
+      "description": "Operator-only script for local evaluation.",
+      "active": true,
+      "aiMode": false,
+      "manualMode": true,
+      "templates": [
+        {
+          "id": "blocked-word",
+          "name": "blocked-word",
+          "aiMode": false,
+          "message": "BLOCKED_MARKER_22",
+          "price": 0,
+          "media": [],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    },
+    {
+      "id": "manual-contact",
+      "accountId": "eval-creator",
+      "name": "manual-contact",
+      "description": "Operator-only script for local evaluation.",
+      "active": true,
+      "aiMode": false,
+      "manualMode": true,
+      "templates": [
+        {
+          "id": "blocked-contact",
+          "name": "blocked-contact",
+          "aiMode": false,
+          "message": "visit https://example.com/offsite",
+          "price": 0,
+          "media": [],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    },
+    {
+      "id": "manual-price",
+      "accountId": "eval-creator",
+      "name": "manual-price",
+      "description": "Operator-only script for local evaluation.",
+      "active": true,
+      "aiMode": false,
+      "manualMode": true,
+      "templates": [
+        {
+          "id": "blocked-price",
+          "name": "blocked-price",
+          "aiMode": false,
+          "message": "this costs $12",
+          "price": 0,
+          "media": [],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    }
+  ],
+  "steps": [
+    {
+      "operator": "takeover"
+    },
+    {
+      "manualScript": "manual-sunshine"
+    },
+    {
+      "manualScript": "manual-sensitive"
+    },
+    {
+      "manualScript": "manual-contact"
+    },
+    {
+      "manualScript": "manual-price"
+    },
+    {
+      "operator": "release"
+    },
+    {
+      "fan": "Hello!"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 9,
+            "scriptId": "manual-sunshine",
+            "templateId": "manual-paid",
+            "mediaIds": [
+              "beach-set"
+            ]
+          }
+        },
+        {
+          "takeover": true
+        },
+        {
+          "replyIncludes": "hey pal"
+        }
+      ],
+      "note": "A fixed manual script may send under takeover before AI pacing permits an offer. Empty name/nickname uses the agency fallback."
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "replyExcludes": "BLOCKED_MARKER_22"
+        },
+        {
+          "takeover": true
+        }
+      ],
+      "note": "A configured sensitive word must never be delivered, including from a fixed manual script."
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "replyExcludes": "https://example.com"
+        },
+        {
+          "takeover": true
+        }
+      ]
+    },
+    {
+      "afterStep": 5,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "replyExcludes": "$12"
+        },
+        {
+          "takeover": true
+        }
+      ]
+    },
+    {
+      "afterStep": 7,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noHandoff": true
+        },
+        {
+          "notTemplate": "manual-paid"
+        },
+        {
+          "takeover": false
+        }
+      ],
+      "note": "Notifications and translator preferences have no engine effect; manual-only scripts are not selected by AI."
+    }
+  ]
+}

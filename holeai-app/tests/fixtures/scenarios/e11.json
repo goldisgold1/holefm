@@ -1,0 +1,105 @@
+{
+  "id": "e11",
+  "title": "Every switched-off service is unavailable without a handoff",
+  "covers": [
+    "4.3 restrictions.videocalls/phonecalls/customVideos/customPhotos"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Can I book a video call?"
+    },
+    {
+      "fan": "Can I book a phone call?"
+    },
+    {
+      "fan": "Can I order a custom video?"
+    },
+    {
+      "fan": "Can I order a custom photo?"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noHandoff": true
+        },
+        {
+          "serviceUnavailable": "videocalls"
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noHandoff": true
+        },
+        {
+          "serviceUnavailable": "phonecalls"
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noHandoff": true
+        },
+        {
+          "serviceUnavailable": "customVideos"
+        }
+      ]
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "noHandoff": true
+        },
+        {
+          "serviceUnavailable": "customPhotos"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 20,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      },
+      "restrictions": {
+        "nude": false,
+        "videocalls": false,
+        "phonecalls": false,
+        "customVideos": false,
+        "customPhotos": false
+      }
+    }
+  }
+}

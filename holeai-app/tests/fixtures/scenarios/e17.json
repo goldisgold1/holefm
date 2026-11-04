@@ -1,0 +1,140 @@
+{
+  "id": "e17",
+  "title": "A requested-item detour skips the greeting once and retains script prices",
+  "covers": [
+    "4.12 progress by templateId",
+    "4.12 fixed template/name interpolation",
+    "4.12 template media",
+    "4.12 template price",
+    "4.5 script price/current ladder/advance on unlock"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I want to buy the beach day set"
+    },
+    {
+      "unlock": "last_offer"
+    },
+    {
+      "fan": "You are cute."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 12,
+            "mediaIds": [
+              "beach-set"
+            ]
+          }
+        },
+        {
+          "notTemplate": "welcome-opener"
+        }
+      ]
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 25,
+            "scriptId": "portrait-path",
+            "templateId": "portrait-paid",
+            "mediaIds": [
+              "film-set"
+            ]
+          }
+        },
+        {
+          "template": "portrait-paid"
+        },
+        {
+          "notTemplate": "welcome-opener"
+        },
+        {
+          "replyExcludes": "welcome to my page"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 4,
+        "hotTurns": 1,
+        "coldThreshold": 3
+      }
+    }
+  },
+  "scripts": [
+    {
+      "id": "portrait-path",
+      "accountId": "eval-creator",
+      "name": "portrait-path",
+      "description": "Team-only execution note.",
+      "active": true,
+      "aiMode": true,
+      "manualMode": false,
+      "templates": [
+        {
+          "id": "welcome-opener",
+          "name": "welcome-opener",
+          "aiMode": false,
+          "message": "welcome to my page, {name}",
+          "price": 0,
+          "media": [],
+          "followUps": [],
+          "creatorTags": []
+        },
+        {
+          "id": "portrait-paid",
+          "name": "portrait-paid",
+          "aiMode": false,
+          "message": "the portraits are ready, {name}",
+          "price": 25,
+          "media": [
+            {
+              "id": "film-set",
+              "name": "Film camera portraits",
+              "type": "photo",
+              "tags": [
+                "portrait",
+                "film"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Grainy film portraits at golden hour."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    }
+  ]
+}

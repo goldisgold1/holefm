@@ -1,0 +1,159 @@
+{
+  "schema": "reels-video-source-pins.v1",
+  "source_root_at_review": "C:\\Users\\Administrator\\Documents\\reels-expert",
+  "files": {
+    "scripts/c5_video_master_dispatcher.py": {
+      "sha256": "8214ccd47a1e594d2aeeec74e32f1de8201c043f4d04856910865255d890f1f7",
+      "fragment": "scripts__c5_video_master_dispatcher.py",
+      "fragment_sha256": "dc17729715f2e45d7f03190eefd2ca169f4945a7f97174bc3dc30d17699dfcd7",
+      "nodes": [
+        "_kie_payload"
+      ]
+    },
+    "clients/kie_client.py": {
+      "sha256": "039949057deba93e7bd1365bfc3242f47ac428ec7a1f1acd32da31d00d57033b",
+      "fragment": "clients__kie_client.py",
+      "fragment_sha256": "90ed51582c290d968a16b709dfd58b063f8a5c2297a21f7d89201306df5450b3",
+      "nodes": [
+        "SEEDANCE_MODEL",
+        "WAN3_MODEL",
+        "GPT_IMAGE_EDIT_MODEL",
+        "GPT_IMAGE_TEXT_MODEL",
+        "MODEL",
+        "STATES",
+        "SEEDANCE_ASPECT_RATIOS",
+        "SEEDANCE_RESOLUTIONS",
+        "SEEDANCE_INPUT_FIELDS",
+        "WAN_ASPECT_RATIOS",
+        "WAN_RESOLUTIONS",
+        "WAN_INPUT_FIELDS",
+        "GPT_IMAGE_MODELS",
+        "GPT_IMAGE_INPUT_FIELDS",
+        "GPT_IMAGE_ASPECT_RATIOS",
+        "GPT_IMAGE_RESOLUTIONS",
+        "GPT_IMAGE_BACKGROUNDS",
+        "SUPPORTED_MODELS",
+        "_bool",
+        "_urls",
+        "_url",
+        "KieClient"
+      ]
+    },
+    "scripts/c5_kling_cli_adapter.py": {
+      "sha256": "fca1f7737a5fa9d906ece31c35d884f7fb89d56b15e0d6250c40aaa9a525f44a",
+      "fragment": "scripts__c5_kling_cli_adapter.py",
+      "fragment_sha256": "1068907f1d0d9c6d42c1477d2be2456433000ff0bfd6df3b6e0d030871a4d58d",
+      "nodes": [
+        "MODEL",
+        "RESOLUTION",
+        "MOTION_DIRECTION",
+        "_sha256",
+        "build_request",
+        "_cli_json",
+        "_body",
+        "preflight"
+      ]
+    },
+    "scripts/c5_wan_segment_plan.py": {
+      "sha256": "f5c1210d9aeb0a3c43042d82e84005f2181394883d876fa86cd3d154b9a4e8e2",
+      "fragment": "scripts__c5_wan_segment_plan.py",
+      "fragment_sha256": "74ed9a640fcd411035725b1cb04ed180abd487f594321ffe43a38b4bc0d3f6d2",
+      "nodes": [
+        "KIE_MAX_REFERENCE_VIDEO",
+        "KIE_MAX_INPUT_PLUS_OUTPUT",
+        "decimal",
+        "validate_reference_request"
+      ]
+    },
+    "core/production_qa.py": {
+      "sha256": "384cbdd68661e59b1aebd661bfc29f2714bf5bbeded825a34719c7101edd6631",
+      "fragment": "core__production_qa.py",
+      "fragment_sha256": "6e3c7281db08d6025b26049e90020b9acfe7571a9d5cb48b03bc159dd6ab1802",
+      "nodes": [
+        "SCHEMA_VERSION",
+        "BASE_CHECKS",
+        "_text",
+        "_norm",
+        "required_checks",
+        "_check_map",
+        "evaluate",
+        "acceptance_record"
+      ]
+    },
+    "core/finish.py": {
+      "sha256": "fd19d99d5b78b11116dee664b36638e9fa19fa02eae3bab185f78a11d86374a6",
+      "fragment": "core__finish.py",
+      "fragment_sha256": "c25a137f051bad8d25a6a729794441f4e1cc3582743ecbc2ebad7c592858b28e",
+      "nodes": [
+        "_ass_time",
+        "build_ass",
+        "validate_seedance_output"
+      ]
+    },
+    "core/compliance.py": {
+      "sha256": "2ee9a3d479f15638ecef8decc7f34a907b67fcc93902b21b2ea2ce4070b194b0",
+      "fragment": "core__compliance.py",
+      "fragment_sha256": "2cc591ad7e084307465920f1f21c6557d0ffc598b4a33d9fa523c80427c2b814",
+      "nodes": [
+        "BAN_PATTERNS",
+        "SUPPRESS_PATTERNS",
+        "IMPLICIT_CTAS",
+        "lint_caption"
+      ]
+    },
+    "core/business_state.py": {
+      "sha256": "f94593533a6ecb2670c34c7ffefcee539aac1ab4bb6a011b98c02ca83f4516d1",
+      "fragment": "core__business_state.py",
+      "fragment_sha256": "e820998a57b41848e36dca7f4216b32b2deb1595b868c410708410358f7e4bb4",
+      "nodes": [
+        "creative_permission"
+      ]
+    }
+  },
+  "evidence_only": {
+    "scripts/c5_variant_prep.py": {
+      "sha256": "83541dd5ba0804524f51e56b04c745dce35f322ad9e95c37ec250c501a1bcdc7",
+      "bytes": 7942
+    },
+    "core/production_router.py": {
+      "sha256": "4559caae07cd6dbdea5e3458f462d7304382377057fe73415de342c8b752cb0c",
+      "bytes": 19996
+    },
+    "core/genqueue.py": {
+      "sha256": "58fb4daf5ab3726035570bb685f02484f641c29b21f75349f4c3a99319a497df",
+      "bytes": 47481
+    },
+    "core/pipeline.py": {
+      "sha256": "b399107ff9e87aae5088755307a43decdc891e28de232f1bc41989eec0486183",
+      "bytes": 31424
+    },
+    "core/business_view.py": {
+      "sha256": "4ec88c6961eedd0c5241f17446108a301214385b6383a577304210ec1d682885",
+      "bytes": 15107
+    },
+    "core/goals.py": {
+      "sha256": "cf89a79c5416cf985828125499032d97ecf5d042d44cca05dd0a935c7f2bbcfd",
+      "bytes": 34441
+    },
+    "core/operating_state.py": {
+      "sha256": "278060182f1bd44a0af5d1e4242f11f4d605fa7672ccae5c38aaf1d5ee06c8ba",
+      "bytes": 95323
+    },
+    "core/work_planning.py": {
+      "sha256": "ba185e22cfa20b97b4a83b99dac053b5966aed431ca64552f51e751b6134065c",
+      "bytes": 44687
+    },
+    "core/state.py": {
+      "sha256": "7219e6593df605c02a6e9e9ee1826c3b24ba1f3a5e03bc87c7342dac4483c5dc",
+      "bytes": 31062
+    },
+    "AGENTS.md": {
+      "sha256": "64dd7407b69840aad799c952dec93c3547b3dc76cac2c3daf12300c176708016",
+      "bytes": 90761
+    },
+    "SOP.md": {
+      "sha256": "f46256aa76e0a4f373af2a7ff906e91f845fbba70a309207e0099f44191d2f04",
+      "bytes": 83483
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/research/v1/competitor-row.schema.json",
+  "title": "research.v1 competitor row payload",
+  "type": "object",
+  "required": [
+    "source",
+    "analysis"
+  ],
+  "properties": {
+    "source": {
+      "type": "object",
+      "properties": {
+        "creator_id": {"type": "string"},
+        "profile_snapshot_id": {"type": "string"},
+        "content_ids": {"type": "array", "items": {"type": "string"}},
+        "inspection_ids": {"type": "array", "items": {"type": "string"}},
+        "comment_evidence_ids": {"type": "array", "items": {"type": "string"}},
+        "review_date": {"type": "string"},
+        "framework_revision": {"type": ["string", "null"]}
+      },
+      "additionalProperties": true
+    },
+    "analysis": {
+      "type": "object",
+      "required": [
+        "Face archetype",
+        "Broad Persona",
+        "Position",
+        "Relationship role",
+        "Recurring Strategy Clusters",
+        "Dominant Format",
+        "Proof signals",
+        "Market proof",
+        "Saturation",
+        "Novelty dependence",
+        "Buyer compatibility",
+        "Hypothesized ICP"
+      ],
+      "properties": {
+        "Face archetype": {
+          "type": "object",
+          "required": ["value", "status", "confidence", "evidence_ref_ids", "note"],
+          "properties": {
+            "value": {"type": "string"},
+            "status": {"enum": ["observed", "inferred", "unknown", "pending_batch_comparison"]},
+            "confidence": {"enum": ["low", "medium", "high"]},
+            "evidence_ref_ids": {"type": "array", "items": {"type": "string"}},
+            "note": {"type": "string"}
+          },
+          "additionalProperties": false
+        },
+        "Broad Persona": {"$ref": "#/$defs/fieldBlock"},
+        "Position": {"$ref": "#/$defs/fieldBlock"},
+        "Relationship role": {"$ref": "#/$defs/fieldBlock"},
+        "Recurring Strategy Clusters": {"$ref": "#/$defs/fieldBlock"},
+        "Dominant Format": {"$ref": "#/$defs/fieldBlock"},
+        "Proof signals": {"$ref": "#/$defs/fieldBlock"},
+        "Market proof": {"$ref": "#/$defs/fieldBlock"},
+        "Saturation": {"$ref": "#/$defs/fieldBlock"},
+        "Novelty dependence": {"$ref": "#/$defs/fieldBlock"},
+        "Buyer compatibility": {"$ref": "#/$defs/fieldBlock"},
+        "Hypothesized ICP": {
+          "type": "object",
+          "required": ["core_desire", "confidence", "evidence"],
+          "properties": {
+            "adult_market": {"type": "string"},
+            "language_cultural_code": {"type": "string"},
+            "audience_context": {"type": "string"},
+            "core_desire": {"type": "string"},
+            "relationship_role": {"type": "string"},
+            "top_content_triggers": {"type": "array", "items": {"type": "string"}},
+            "profile_continuation": {"type": "string"},
+            "paid_continuation": {"type": "string"},
+            "evidence": {"type": "array", "items": {"type": "string"}},
+            "confidence": {"enum": ["low", "medium", "high"]},
+            "unknowns": {"type": "array", "items": {"type": "string"}}
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "supporting_reels": {"type": "array", "items": {"type": "string"}},
+        "supporting_comments": {"type": "array", "items": {"type": "string"}},
+        "supporting_profiles": {"type": "array", "items": {"type": "string"}},
+        "unknowns": {"type": "array", "items": {"type": "string"}},
+        "contradictions": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "fieldBlock": {
+      "type": "object",
+      "required": ["value", "status", "confidence", "evidence_ref_ids", "note"],
+      "properties": {
+        "value": {"type": "string"},
+        "status": {"enum": ["observed", "inferred", "unknown", "pending_batch_comparison"]},
+        "confidence": {"enum": ["low", "medium", "high"]},
+        "evidence_ref_ids": {"type": "array", "items": {"type": "string"}},
+        "note": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

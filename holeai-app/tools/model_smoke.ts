@@ -1,0 +1,31 @@
+import 'dotenv/config';
+import {randomUUID} from 'node:crypto';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {Store} from '../server/store.ts';
+import {Engine} from '../server/engine.ts';
+import {INITIAL_CONFIG,INITIAL_STATE,type Conversation,type Creator,type Job,type ProviderConfig} from '../shared/types.ts';
+
+// Non-explicit integration fixture. Credentials are read in memory and never emitted.
+const root=resolve(import.meta.dirname,'..');
+const live=new Store(resolve(root,'data/workspace.sqlite'));
+const cfg=live.get<ProviderConfig>('secret','provider');
+if(!cfg?.key||!cfg.enabled)throw new Error('Configure and enable OpenRouter in Connection first');
+if(live.get<{stopped:boolean}>('meta','control')?.stopped)throw new Error('Global stop is active');
+const db=new Store(':memory:');
+const creator:Creator={id:'connection-test',name:'Connection test',platform:'Local',revision:1,config:{...INITIAL_CONFIG,creatorName:'Alex',bio:'A fictional adult creator used only for a connection check.',systemPrompt:'This is a non-explicit integration test. Reply with a brief friendly greeting, mention the fan-stated hiking hobby, and ask one ordinary question.',replySpeed:'instant'}};
+const conv:Conversation={id:randomUUID(),creatorId:creator.id,fan:{name:'Casey',nickname:'',lists:[],timezone:'UTC',ageStatus:'verified_adult',consent:'granted',newSubscriber:true},state:{...INITIAL_STATE(),turns:1},revision:1,controlEpoch:1,mode:'review',paused:false,takeover:false,updatedAt:Date.now()};
+db.put('creator',creator.id,creator,creator.id);db.put('conversation',conv.id,conv,creator.id);
+const mid=randomUUID();db.put('message',mid,{id:mid,conversationId:conv.id,role:'fan',content:'Hi, my name is Casey and I enjoy hiking. How are you today?',at:Date.now(),status:'received',engagement:'auto'},creator.id);
+const engine=new Engine(db,()=>cfg),liveEngine=new Engine(live,()=>cfg);
+const job=engine.queue(conv.id,'model');
+const spent=liveEngine.budget();if(spent.daily+job.cost>cfg.dailyLimit||spent.total+job.cost>cfg.totalLimit)throw new Error('Spending limit would be exceeded');
+const usageId=randomUUID();live.put('usage',usageId,{id:usageId,model:cfg.model,cost:job.cost,createdAt:Date.now(),status:'reserved',source:'integration_test'});
+await engine.generate(job);
+const result=db.get<Job>('job',job.id)!;
+live.put('usage',usageId,{id:usageId,model:cfg.model,cost:result.cost,inputTokens:result.inputTokens,outputTokens:result.outputTokens,createdAt:Date.now(),status:result.status==='ready'?'reported':'estimated',source:'integration_test'});
+const summary={at:new Date().toISOString(),model:cfg.model,status:result.status,error:result.error,inputTokens:result.inputTokens,outputTokens:result.outputTokens,cost:result.cost,reply:result.content,transport:'live_openrouter',inputScope:'non-explicit fictional integration fixture',privateFanDataUsed:false};
+mkdirSync(resolve(root,'output'),{recursive:true});writeFileSync(resolve(root,'output/model-smoke.json'),JSON.stringify(summary,null,2));
+live.audit('model_connection_test',{model:cfg.model,status:result.status,cost:result.cost});live.close();db.close();
+console.log(JSON.stringify(summary));
+if(result.status!=='ready')process.exitCode=1;

@@ -1,0 +1,1954 @@
+{
+  "schema": "reels-native-video-and-local-rv.v1",
+  "enabled": false,
+  "deployment_state": "source_only_unregistered_candidate",
+  "frozen_core16_sha256": "12cfb31214afc0f1cf9c99543b4034e7c08a11fd85cd5f774be320f902a5f614",
+  "rv_companions": {
+    "schema": "reels-local-rv-mcp.v1",
+    "enabled": false,
+    "tools": [
+      {
+        "name": "local_rv_draft_create",
+        "description": "Save exact timed spoken cues for three fixed native RV treatments of an accepted master. Draft observations and master QA do not authorise editing.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "batch_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 96
+            },
+            "master_job_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 96
+            },
+            "expected_job_revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "expected_draft_revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "cues": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "start": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 120
+                  },
+                  "end": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 120
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  }
+                },
+                "required": [
+                  "start",
+                  "end",
+                  "text"
+                ]
+              }
+            },
+            "request_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 96
+            }
+          },
+          "required": [
+            "batch_id",
+            "master_job_id",
+            "expected_job_revision",
+            "expected_draft_revision",
+            "cues",
+            "request_id"
+          ]
+        },
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "production.read",
+              "production.bind",
+              "marketing.read",
+              "generation.read",
+              "generation.plan",
+              "generation.qa"
+            ]
+          }
+        ],
+        "_meta": {
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": [
+                "production.read",
+                "production.bind",
+                "marketing.read",
+                "generation.read",
+                "generation.plan",
+                "generation.qa"
+              ]
+            }
+          ]
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "local_rv_review_prepare",
+        "description": "Prepare an exact original-grant-bound browser review of saved cues, source master and all three treatments. Only the authenticated owner browser can approve or deny.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rv_draft_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 96
+            },
+            "request_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 96
+            }
+          },
+          "required": [
+            "rv_draft_id",
+            "request_id"
+          ]
+        },
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "production.read",
+              "production.bind",
+              "marketing.read",
+              "generation.read",
+              "generation.plan",
+              "generation.qa"
+            ]
+          }
+        ],
+        "_meta": {
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": [
+                "production.read",
+                "production.bind",
+                "marketing.read",
+                "generation.read",
+                "generation.plan",
+                "generation.qa"
+              ]
+            }
+          ]
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "local_rv_render",
+        "description": "Run the three fixed local caption/emphasis/crop edits only after the exact current browser receipt. Durable run identity prevents duplicate renders; interrupted runs stay held. No provider call or publication.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rv_draft_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 96
+            }
+          },
+          "required": [
+            "rv_draft_id"
+          ]
+        },
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "production.read",
+              "production.bind",
+              "marketing.read",
+              "generation.read",
+              "generation.plan",
+              "generation.qa",
+              "generation.run"
+            ]
+          }
+        ],
+        "_meta": {
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": [
+                "production.read",
+                "production.bind",
+                "marketing.read",
+                "generation.read",
+                "generation.plan",
+                "generation.qa",
+                "generation.run"
+              ]
+            }
+          ]
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "local_rv_status",
+        "description": "Read saved owned local-RV run/hash status while rechecking current source and original browser instruction. No render, provider refresh or QA acceptance.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "run_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 96
+            }
+          },
+          "required": [
+            "run_id"
+          ]
+        },
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "production.read",
+              "production.bind",
+              "marketing.read",
+              "generation.read",
+              "generation.plan",
+              "generation.qa"
+            ]
+          }
+        ],
+        "_meta": {
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": [
+                "production.read",
+                "production.bind",
+                "marketing.read",
+                "generation.read",
+                "generation.plan",
+                "generation.qa"
+              ]
+            }
+          ]
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "local_rv_pack_inspection_draft",
+        "description": "Save hash/timecode-bound draft observations for all three rendered RVs using actual bounded technical probes. This never grants QA acceptance, release, publication or a Test decision.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "batch_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 96
+            },
+            "run_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 96
+            },
+            "expected_draft_revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "checks": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "A": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "identity_consistency": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "body_consistency": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "anatomy_integrity": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "outfit_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "setting_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "story_sequence": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "camera_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "delivery_spec": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "source_motion_and_timing": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "source_performance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "storyboard_panel_order": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "storyboard_continuity": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "audio_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "caption_safe_area": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    }
+                  },
+                  "required": []
+                },
+                "B": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "identity_consistency": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "body_consistency": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "anatomy_integrity": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "outfit_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "setting_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "story_sequence": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "camera_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "delivery_spec": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "source_motion_and_timing": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "source_performance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "storyboard_panel_order": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "storyboard_continuity": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "audio_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "caption_safe_area": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    }
+                  },
+                  "required": []
+                },
+                "C": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "identity_consistency": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "body_consistency": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "anatomy_integrity": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "outfit_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "setting_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "story_sequence": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "camera_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "delivery_spec": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "source_motion_and_timing": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "source_performance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "storyboard_panel_order": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "storyboard_continuity": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "audio_lock": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    },
+                    "caption_safe_area": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "PASS",
+                            "FAIL",
+                            "UNSCORED"
+                          ]
+                        },
+                        "observation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "evidence_refs": {
+                          "type": "array",
+                          "minItems": 0,
+                          "maxItems": 32,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "pattern": "^(?:asset:[0-9a-f]{64}|timecode@[0-9]+(?:\\.[0-9]{1,3})?(?:-[0-9]+(?:\\.[0-9]{1,3})?)?)$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "observation",
+                        "evidence_refs"
+                      ]
+                    }
+                  },
+                  "required": []
+                }
+              },
+              "required": [
+                "A",
+                "B",
+                "C"
+              ]
+            },
+            "request_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+              "maxLength": 96
+            }
+          },
+          "required": [
+            "batch_id",
+            "run_id",
+            "expected_draft_revision",
+            "checks",
+            "request_id"
+          ]
+        },
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "production.read",
+              "production.bind",
+              "marketing.read",
+              "generation.read",
+              "generation.plan",
+              "generation.qa"
+            ]
+          }
+        ],
+        "_meta": {
+          "securitySchemes": [
+            {
+              "type": "oauth2",
+              "scopes": [
+                "production.read",
+                "production.bind",
+                "marketing.read",
+                "generation.read",
+                "generation.plan",
+                "generation.qa"
+              ]
+            }
+          ]
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      }
+    ],
+    "human_purpose": "accept_local_rv_plan",
+    "no_model_decision_tool": true,
+    "state_authority": "application_database",
+    "render_runtime": "bounded fixed local worker; synchronous companion may take up to three per-variant180s deadlines; host must use a reviewed local-worker executor",
+    "interrupted_render": "held; no automatic retry or paid-generation submission",
+    "final_release": "separate current workflow_release browser receipt and generation_batch_release; never publishes",
+    "preview_path": "/production/local-rv-original/<review_id>/<master_sha256>",
+    "output_asset_id": "rvoutput_<rv_run_id>_[ABC]",
+    "result_wrapper": "same MCP text+structuredContent {ok,result|error,server_time} as frozen core16",
+    "clocks": {
+      "server_time": "response time only",
+      "provider_observed_at": null,
+      "render_created": "saved local run creation, not provider freshness"
+    }
+  },
+  "implemented_scope": {
+    "tenant": "main",
+    "owner": "Vincent",
+    "native_task_owner": "ceo",
+    "kling_saved_character_name": "scarlett_1"
+  },
+  "native_source_approval_binding": "gates.route_digest = sha256(canonical_json({native_routes:<exact routes>,native_compiler_source:<reviewed manifest digest>})); source version changes the frozen core plan/approval digest",
+  "source_pins": "native-source-manifest.json; selected original AST bytes plus whole original files/policy dependencies",
+  "native_video_routes": [
+    {
+      "native_engine": "wan3",
+      "native_method": "wan_first_frame",
+      "core_route": "wan_one_take",
+      "provider": "kie",
+      "model": "wan/3-0-video",
+      "unit": "usd_micros"
+    },
+    {
+      "native_engine": "wan3",
+      "native_method": "wan_storyboard",
+      "core_route": "wan_storyboard",
+      "provider": "kie",
+      "model": "wan/3-0-video",
+      "unit": "usd_micros"
+    },
+    {
+      "native_engine": "seedance",
+      "native_method": "seedance_storyboard",
+      "core_route": "seedance_storyboard",
+      "provider": "kie",
+      "model": "bytedance/seedance-2",
+      "unit": "usd_micros"
+    },
+    {
+      "native_engine": "kling_mc",
+      "native_method": "kling_motion_control",
+      "core_route": "kling_motion_control",
+      "provider": "kling",
+      "model": "kling-video-v3_0",
+      "unit": "credits_milli"
+    }
+  ],
+  "private_factory_types": {
+    "VideoInput": [
+      "tenant",
+      "subject",
+      "role",
+      "asset_id",
+      "sha256",
+      "mime",
+      "size",
+      "receipt_id",
+      "qa_reference",
+      "local_path",
+      "upload_url",
+      "upload_reference",
+      "upload_sha256",
+      "upload_expires_at",
+      "duration_ms",
+      "width",
+      "height"
+    ],
+    "VideoFacts": [
+      "tenant",
+      "subject",
+      "native_plan_id",
+      "native_plan_digest",
+      "job_key",
+      "ec_id",
+      "engine",
+      "method",
+      "production_method",
+      "request_digest",
+      "evidence_reference",
+      "source_gates_digest",
+      "inputs",
+      "element_id",
+      "element_name",
+      "element_reference"
+    ],
+    "PriceReceipt": [
+      "tenant",
+      "subject",
+      "provider",
+      "model",
+      "payload_sha256",
+      "maximum_cost",
+      "unit",
+      "expires_at",
+      "reference",
+      "basis",
+      "pricing_source_reference"
+    ],
+    "CompiledVideo": [
+      "provider",
+      "model",
+      "payload_json",
+      "payload_sha256",
+      "request_digest",
+      "facts_digest",
+      "input_role_digest",
+      "evidence_reference",
+      "native_method"
+    ]
+  },
+  "private_factories": {
+    "projection": "NativeVideoProjection.project_native_plan(p,native_plan_id) -> accepted-reels-video-plan.v1; read-only preparation, no acceptance",
+    "creative": "BrowserVideoEvidence.read(p,current_owned_record) -> VerifiedVideoPlan; actual review.require_current(accept_workflow_plan,{native_plan_id})",
+    "facts": "BrowserVideoFacts.read(p,native_plan_id,job_key,resolved_inputs) -> VideoFacts; current original request/owned plan/roles/bytes/technical probe/browser creative instruction; Kie current recorded upload, Kling exact upload consent",
+    "native_export": "OwnedVideoPlanBridge.snapshot/guard -> existing reels-native-batch-export.v1; task opaque64hex revision, current native digest, Test/EC/RV gates",
+    "kie": "NativeKieTransport(existing_authorised_native_client,sources,enabled=False); create_task exact fixed model/input and get_task saved ID only",
+    "kling": "NativeKlingCLI(sources,fixed_executables,hashes,enabled=False); private fixed native discovery/submit/query; submit exactly once after durable core intent",
+    "element": "NativeElementBindings.capture_for_plan(p,native_plan_id,queue_id) service-only native registry→read-only preflight→immutable observation; current() never refreshes",
+    "price": "OperatorCeilingQuotes.current(p,CompiledVideo,prior=None) -> PriceReceipt; immutable exact payload/job/owner/paid-reference upper bound and provenance; no inferred unit conversion",
+    "provider": "NativeVideoProvider.prepare/submit_once/observe/download; frozen app ledger sole dispatcher",
+    "output_qa": "VideoQABridge.qa_report(p,human_reference); actual VideoReviewAdapter.current from current generic workflow_output_qa receipt + hash/probe/native checklist",
+    "rv_edit": "RVPlanSource.for_draft/current -> AcceptedRVPlan; separate accept_local_rv_plan owner browser receipt, masterQA never edit permission",
+    "rv_pack": "RVPackExports.current_for_batch(p,batch_id) -> complete,batch_digest,originals sixfields,packs; evidence only, human_pack_review_required true/export_verified false",
+    "rv_originals": "RVOriginals.open_original(p,rvoutput_<rv_run_id>_[ABC]) -> native-vault-original.v1 held FD/chunks/close; .asset supports authenticated delivery",
+    "original_mux": "RVWorkflowOriginals(frozen_existing_original_mux,rv_originals); no frozen source edits",
+    "browser_mux": "RVWorkflowReviewHTTP(generic_workflow_http,local_rv_http,local_rv_preview,enabled=False); exact saved review ID, collision denies",
+    "release": "Root WorkflowProjector/WorkflowReports genuine workflow_release browser receipt -> frozen generation_batch_release; export never publishes"
+  },
+  "authority_boundaries": {
+    "client": "signed original request/client/grant/session, never tool tenant/owner/client selectors",
+    "qualification": "nine distinct ECs; no independent experiment design, qualification/failure decision or stage advance",
+    "stage_a": "collaborative owner tests; declared3x3 only when saved native plan declares it; no inferred pass/next step",
+    "generation": "one master per EC, exact approved ordered subset+stable key, global committed spent+uncertain+reserved <= approved ceiling; no paid retry after ambiguity",
+    "collection": "saved provider IDs/URLs and original-byte safe downloader; collection retry cannot submit generation",
+    "native_write_fence": "all own SQLite writer transactions join injected shared Linux native admission before database locks; fixed local process initiation is under the same gate",
+    "originals": "saved metadata is not bytes/probe/upload/QA proof; no sanitizer stage; actual original hashes/bytes retained",
+    "proof": "no model approved boolean and no callable model human-decision tool",
+    "publication": "not implemented or authorised by generation, edit, QA or release"
+  },
+  "explicit_gaps": {
+    "native_route_exports": [
+      "wan_reference_video",
+      "seedance_first_frame",
+      "seedance_driving_video",
+      "seedance_direct_prompt",
+      "wan_direct_prompt"
+    ],
+    "route_gap_reason": "native routes exist but frozen core has no honest versioned route export; do not relabel; corresponding explicit owned payload/price/QA extensions still required",
+    "seedance_reference_video": "native static validation lacks complete source duration/price-cap semantics; deny rather than invent paid limits",
+    "scail": "router/guidance names exist; local repo search found no native SCAIL executor and native dispatch explicitly blocks; no provider API invented",
+    "chatcut": "native routing labels post-production only; hosted ChatCut external connector has no native authenticated service adapter here",
+    "uncertain_reconcile": "no verified native provider-account reconciliation evidence factory; uncertain intent held, no retry override",
+    "expired_paid_approval": "frozen core has no renewal API for already-authorised expired planned jobs; held, no silent approval renewal",
+    "segmented_wan": "batch-specific C5 segment scripts are not a general owned-plan backend; no arbitrary segment assembly tool",
+    "other_kling_characters": "this reviewed C5 export binds scarlett_1 only; other native saved Character names need a reviewed owned-profile/QA extension, not an arbitrary Element selector",
+    "multi_ec": "up to16 local pack masters/48 RVs plus16 masters at final review,64 refs/1GiB plus review package160KiB limits; actual size may require smaller immutable batches",
+    "performance": "fixture correctness only; no production latency/large-video streaming or real codec quality proof",
+    "linux": "this Windows increment does not prove shared Linux writer inventory/fence cooperation or executable/provider installation",
+    "source_drift": "business_view.py/goals.py/operating_state.py/work_planning.py retain older desktop pins; activation blocked until root semantic rebase/reverification"
+  },
+  "activation_changes_required": [
+    "approved exact owner/client generation+production tool scope mapping and existing original-grant verifier configuration; no grant created here",
+    "reviewed current VPS native source semantic rebase including four Marketing drift dependencies; never regenerate live pins blindly",
+    "existing Kie/Kling/WaveSpeed account credential reuse for fixed service-only calls, separately reviewed action-time permission",
+    "operator verified fixed provider/upload/download hosts, provider pool/currency caps, trusted exact current price-cap provenance",
+    "route or disable every other generator using each shared provider account before claiming account-wide budget/concurrency; the app ledger only governs its own enrolled callers, admission lock alone is not a reservation ledger",
+    "offline provision connector-owned review/draft/Element/price/localRV SQLite schemas and private output directory; constructors never provision",
+    "approved fixed HTTPS browser paths/Origin routing and existing SSO cookie bridge; no Caddy/route change performed",
+    "shared canonical Linux admission gate with all relevant Node/Python/grant/media/plan writers; no lock/ACL created here",
+    "hash-pinned fixed CLI/ffmpeg/ffprobe workers and reviewed sandbox permissions/background executor wiring",
+    "source-only composition tests on rebased Linux files, synthetic provider transport first; no production-ready claim"
+  ]
+}

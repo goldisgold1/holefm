@@ -1,0 +1,50 @@
+{
+  "schema": "native-studio-context-contract.v1",
+  "active": false,
+  "factory": "factory.build_studio_context; exact actual classes/current original access; no constructors/provisioning",
+  "bundle": [
+    "planner",
+    "sources",
+    "capture",
+    "originals",
+    "port"
+  ],
+  "sources": [
+    "guard(p,request)",
+    "guard_plan(p,dag)",
+    "guard_owned alias"
+  ],
+  "planner": [
+    "draft(p,request,expected_revision,request_id)",
+    "read_owned(p,studio_plan_id)"
+  ],
+  "native_revision": "digest(current_owned_record['native_plan'])",
+  "catalog_action": "capture.capture(p,expected_revision,request_id,owner_instruction)",
+  "catalog_tool": "generation_studio_catalog_capture",
+  "required_existing_scopes": [
+    "generation.read",
+    "generation.plan"
+  ],
+  "separate_existing_vault_requirements": [
+    "generation.vault.read",
+    "generation_vault_asset_detail exact tool allowance",
+    "originals_enabled"
+  ],
+  "catalog_freshness": {
+    "cached_at": "server native cache capture milliseconds",
+    "provider_observed_at": null,
+    "native_ttl_ms": 86400000,
+    "expired": "hold; explicit capture only; never automatic refresh"
+  },
+  "key_use": "exact main owner existing encrypted workspace wavespeed key; no env fallback; disabled until separately activated",
+  "provider_endpoint": "fixed GET native WaveSpeed models only, no submit/upload/poll",
+  "context_hash_budget_default": 268435456,
+  "context_hash_budget_max": 1073741824,
+  "stores": "two separate preprovisioned connector-owned SQLite stores; append-only intent/results/audit + exact request/capture binding",
+  "cross_database_limit": "orphan frozen draft possible; binding missing => fail closed; unchanged explicit same request can complete binding",
+  "native_data_writes": false,
+  "native_overlay_files": [],
+  "linux_evidence": "three authored real Linux cross-process flock/fixed-helper rejection/actual parent death with stdin retained open; Windows skips until Linux verification",
+  "qualification_and_stage_decisions": "owner collaborative decisions only; no transition/test selection/evidence inventions",
+  "existing_frozen_recipe_and_review_unchanged": true
+}

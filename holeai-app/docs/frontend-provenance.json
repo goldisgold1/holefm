@@ -1,0 +1,2518 @@
+{
+  "originalEvidence": "C:\\Users\\Administrator\\Documents\\New project\\output\\playwright\\whalechat-demo-2026-10-10",
+  "runtimeSources": [
+    {
+      "source": "offline/apple-touch-icon.png",
+      "sha256": "8693c73f74d6e5da3c5f031df596f3b7bd8a218a623056c9f63b514485f47718"
+    },
+    {
+      "source": "offline/demo.html",
+      "sha256": "b714bb8f0c8a636bee982d90834c64a7afa0d91da10a1eea14d988cdfe3f9840"
+    },
+    {
+      "source": "offline/favicon.ico",
+      "sha256": "2b69c4b6d5ab01e30563282868656d5ab8531e55b896f70e22d5cc848e4d4a33"
+    },
+    {
+      "source": "offline/favicon.svg",
+      "sha256": "a223dcf50a1305595db538bf55a3b99a2a98a921bd5bb2233d7465268e15c9ae"
+    },
+    {
+      "source": "offline/offline-guard.js",
+      "sha256": "4a6798db10a483501dfec4ac675cbdb150e320f32cd331bdefdc4a50f3afd164"
+    },
+    {
+      "source": "offline/art/abyss-whale.7baa94da.avif",
+      "sha256": "51f3f5e8a8dc8a3af26ec3304ea8e3a075aa648c266ed0776d685fc5070f65b6"
+    },
+    {
+      "source": "offline/art/abyss-whale.7baa94da.webp",
+      "sha256": "b8968c43b0488eef77b362efe73ca23a38e5b7e2c731a65305c185f5079ec516"
+    },
+    {
+      "source": "offline/art/hero-caustics.01ebfce1.avif",
+      "sha256": "27c065186a7d8e90343e49c95b3fea90c7c54d3c439d85b2ba2c57216ff3f8a2"
+    },
+    {
+      "source": "offline/art/hero-caustics.01ebfce1.webp",
+      "sha256": "d75afbbfff6c6afe81bc87684532b61180bfa876c3cc6b39d8513ccea40f6df9"
+    },
+    {
+      "source": "offline/demo/index.html",
+      "sha256": "b714bb8f0c8a636bee982d90834c64a7afa0d91da10a1eea14d988cdfe3f9840"
+    },
+    {
+      "source": "offline/demo-app/index.html",
+      "sha256": "56d52de5a603d2c122ca841c2db4f50cfbd71d404630e9cf282970a697824ae1"
+    },
+    {
+      "source": "offline/demo-app/assets/automation-CVIBoUAj.png",
+      "sha256": "11936aad8893c19a1957a21951298b8a99e08ed472bb6093c91541ebcbb16423"
+    },
+    {
+      "source": "offline/demo-app/assets/automation-handoff-BPGyiYB2.png",
+      "sha256": "058fbe6c3b525dd3e2f853d5a511555c9709d74dc597a83fc67d632b0eb3fc8f"
+    },
+    {
+      "source": "offline/demo-app/assets/automation-solo-Dnwj_Vc9.png",
+      "sha256": "da7392b16aecdb9098feecb16b4dbed08c0680dbf4d4566d082cd9ae364b34df"
+    },
+    {
+      "source": "offline/demo-app/assets/blank-BRIy6RdV.webp",
+      "sha256": "d7dfaf235b8fec32739142179952f166300379568464ad41b6c5bc08bda76b24"
+    },
+    {
+      "source": "offline/demo-app/assets/chat-location-BDUJVmdx.png",
+      "sha256": "308372fdb79f0bc34b7c1f0358886743493a7b76f8f1c59e560352355cc81c28"
+    },
+    {
+      "source": "offline/demo-app/assets/chat-t6tItnaQ.png",
+      "sha256": "4a9a8789d3fcd2011fed54c62c308127967b28f0f3be1575f4c7dbf6bd1d7839"
+    },
+    {
+      "source": "offline/demo-app/assets/content-DTz8VVzS.png",
+      "sha256": "05182af91b959b0d729101c914db38d799d534158de0f511c81bc4c178ee8c95"
+    },
+    {
+      "source": "offline/demo-app/assets/content-menu--5VptijN.png",
+      "sha256": "5defdab0e7ecb1fe4117401cbadb58179a2f07ad47775af183f37702b5952bde"
+    },
+    {
+      "source": "offline/demo-app/assets/crab-CK57-7Zp.webp",
+      "sha256": "2d1426d0e237a95977ff386fbbb6b7f1cc73d8d5e1874e5663fc1f800356eee1"
+    },
+    {
+      "source": "offline/demo-app/assets/crab-D3U8snIq.png",
+      "sha256": "023f46018b28303e91e71a790521aeb0fcd3b70bc029396f6708490f050e1c0f"
+    },
+    {
+      "source": "offline/demo-app/assets/dolphin-D3zw3R0n.webp",
+      "sha256": "50c6a05d7c110ba48e7c6e4fca1a00c1ac59ee7135a3211ef8eac0de54b247ae"
+    },
+    {
+      "source": "offline/demo-app/assets/dolphin-DC9zngLw.png",
+      "sha256": "615363b7d3db355348ead13117f833a65a9d13904d3a6c53e8cf79f6dd1a01ea"
+    },
+    {
+      "source": "offline/demo-app/assets/face-01-4lih7i5H.webp",
+      "sha256": "f8ec7a4cf487e15dcae500c49add74d57525d4aca89287421a645f7f70ec56d0"
+    },
+    {
+      "source": "offline/demo-app/assets/face-02-DyOWg4Jc.webp",
+      "sha256": "b0a157b09f8d5f6e3c85b11af1a3dc7237cc88c3cb9de93ea97896357ebf25c4"
+    },
+    {
+      "source": "offline/demo-app/assets/face-03-DT2Wgb2k.webp",
+      "sha256": "1df964f33016b2a862ef5d0b48886dfdd7ce043ac8f5768148fd2f387769d7d2"
+    },
+    {
+      "source": "offline/demo-app/assets/face-04-DV5Cp-yn.webp",
+      "sha256": "39e1e953843298354f8271002ea19239c85a620b4f755e90f39854d3b93434f4"
+    },
+    {
+      "source": "offline/demo-app/assets/face-05-CQ09CS3Q.webp",
+      "sha256": "74d6c936a478783d44292e7b93ebb8b64891cd75ed46de2c4da40066c969c524"
+    },
+    {
+      "source": "offline/demo-app/assets/face-06-6QNosz9V.webp",
+      "sha256": "530e3fb17ea00d3dfc9b85f8cc7e3da5f7d9a0f6642a99f7cd80f8048f035ce0"
+    },
+    {
+      "source": "offline/demo-app/assets/face-07-BWJHjEOi.webp",
+      "sha256": "2e968bf74ef2077cfbd24ca188ca9e94f08f39c6c37fde4aeed7a2be7a0288fe"
+    },
+    {
+      "source": "offline/demo-app/assets/face-08-DEz19YPW.webp",
+      "sha256": "d0aa471d46d6b664c4eed265eb8660d9b57a821031817efddb4ffd4476ed1e3b"
+    },
+    {
+      "source": "offline/demo-app/assets/face-09-MIKzSZHI.webp",
+      "sha256": "7945f216f6ad2b232326052e4eb6b46e3c59aaae28f40dc9aa93cd3d10515b22"
+    },
+    {
+      "source": "offline/demo-app/assets/face-10-BZ5Zi8jh.webp",
+      "sha256": "0ad45d76b09bb9c7ddc590d913d9dcdb9867218ae8e8426a3b9f72fedca06b25"
+    },
+    {
+      "source": "offline/demo-app/assets/face-11-TbnouiQS.webp",
+      "sha256": "ca339364a267a696b75c958bb3fc66fe3951ca742061d9d8f784b87f2cdbaa61"
+    },
+    {
+      "source": "offline/demo-app/assets/face-12-Digk5h9S.webp",
+      "sha256": "a46650a238faaf4b6e2054e2c3145e8b7c34a5ce5b2821c36b9410b467e7020b"
+    },
+    {
+      "source": "offline/demo-app/assets/face-13-BLCvveCe.webp",
+      "sha256": "af0effeeac535a432fa6cda91a71edd68dc0d48766144ceba4acaeddd8f2a259"
+    },
+    {
+      "source": "offline/demo-app/assets/face-14-CXewm07u.webp",
+      "sha256": "dfd6bb8cba395c972e6502179943f44a30c16d552ab5370b2b4d68ffd83345fa"
+    },
+    {
+      "source": "offline/demo-app/assets/face-15-CtoExzzo.webp",
+      "sha256": "f54df6d9caa3db732de89ede75879eaa4f78947d81b8ac6472f3b416bd34a543"
+    },
+    {
+      "source": "offline/demo-app/assets/face-16-CK33npNJ.webp",
+      "sha256": "b4fd579b62c20bd05d0776cc90f51f9f68ab4613ac920a23e85f75e00a25ade9"
+    },
+    {
+      "source": "offline/demo-app/assets/fish-BddCgS3N.png",
+      "sha256": "0c1e5a300ac013dedfeb578c825d1efd97aeb222e56c97a9054785480dabd8f6"
+    },
+    {
+      "source": "offline/demo-app/assets/fish-Bls3s_ra.webp",
+      "sha256": "7413b9ed57fd891d13fb29937f30492cc77ea9f3a51e9a387c43e06712df5922"
+    },
+    {
+      "source": "offline/demo-app/assets/index-BPkFMevK.css",
+      "sha256": "3ea89cf13630dfa7b06280fdb4300b292fba2785bc88830b7a3a8126db508d50"
+    },
+    {
+      "source": "offline/demo-app/assets/index-DjzBP_OQ.js",
+      "sha256": "f7bea4759511da2de72592898ae972dc7083304813809b242fd127d9a13307e2"
+    },
+    {
+      "source": "offline/demo-app/assets/ladder-auto-C20oTIUc.png",
+      "sha256": "f155de666e33160e22b86b21c3eceafa291e7a299e5b450835cd9f9d77ea0c8d"
+    },
+    {
+      "source": "offline/demo-app/assets/ladder-lATx841i.png",
+      "sha256": "c6342d9ebee8df8048b7ae5a5fb7763a9be52a4cae9381cf63c7ad5974db6f94"
+    },
+    {
+      "source": "offline/demo-app/assets/lists-C57BxLc1.png",
+      "sha256": "0575756297cc1fc5586b0a284bb07a048c248040e2a41492744349940c9b3e58"
+    },
+    {
+      "source": "offline/demo-app/assets/lists-empty-C2_UrkxO.png",
+      "sha256": "5540ad9d6096ce11b6703f3f3b6e201f244a52d9802bf6390892e6e4fefed34d"
+    },
+    {
+      "source": "offline/demo-app/assets/mode-BXcX7uk-.png",
+      "sha256": "bbe30ed44081b9f91226e168e0ea6255d5e46bebdbb33efe4380c38a0cfe99b0"
+    },
+    {
+      "source": "offline/demo-app/assets/pacing-DjnAAUgc.png",
+      "sha256": "1be97a3eecebed8a6b2723f7c2aa415bfa650957a719cf347d6da929e71c1b22"
+    },
+    {
+      "source": "offline/demo-app/assets/pacing-metronome-DjF7sAfW.png",
+      "sha256": "e144f88384892d7d5539cb7691d7e0f6ce5dd9ccbfb25e5dc57e2ced92c62c48"
+    },
+    {
+      "source": "offline/demo-app/assets/panel-texture-YSaGpT2C.webp",
+      "sha256": "92e98e2cffed13190a897edbe25cdf7abf09db931bf802b0f0d269723c5fcdbd"
+    },
+    {
+      "source": "offline/demo-app/assets/persona-CkJEv1np.png",
+      "sha256": "0482fd10fb82d9b01869699673742d29d0a5efe3aa9513109c3008f3580c549f"
+    },
+    {
+      "source": "offline/demo-app/assets/persona-phone-C5IxW8DN.png",
+      "sha256": "66210ba80b15d011285b96d0e7b3b3943ae5f0e228ab1c0792fac42af28b2366"
+    },
+    {
+      "source": "offline/demo-app/assets/platform-fanvue-BdDzaNWm.png",
+      "sha256": "05558a40b36f97e0357190bd2df1a14f38f5f25c7142e8287f8c889e45a5313b"
+    },
+    {
+      "source": "offline/demo-app/assets/platform-onlyfans--k7FujgM.png",
+      "sha256": "146368eb95d01406811ff8c5242c76b716337b3fd8bab4619c0a54951709512f"
+    },
+    {
+      "source": "offline/demo-app/assets/safety-CZUOk3xp.png",
+      "sha256": "a66c2db7316fed08d4c511709970bc5bfc15a3ad07cc799573fdccee2f768962"
+    },
+    {
+      "source": "offline/demo-app/assets/safety-handoff-I_I2XQMf.png",
+      "sha256": "d081e2da1c372961be81bb6f5b6c098dd6ea4d5c23dab1dd03e18752abb95a95"
+    },
+    {
+      "source": "offline/demo-app/assets/selling-DXs-MuAd.png",
+      "sha256": "32496ea10e63f5ffc3368f9f0aee3dc46b7a604718afc90a571e0f87e39479c9"
+    },
+    {
+      "source": "offline/demo-app/assets/selling-vip-CUUGKIpP.png",
+      "sha256": "682130c6ba1a07177d80ee5f29ff4be60bf27f2373a53dc2c09509005ac34fa2"
+    },
+    {
+      "source": "offline/demo-app/assets/shark-12jy3W-0.webp",
+      "sha256": "b4d6b1444c83af7987788146444b1b81cdc80ed64e1b6d70a22f3b9b1ca39995"
+    },
+    {
+      "source": "offline/demo-app/assets/shark-B87zypAK.png",
+      "sha256": "1df7eb4b1ab812772c175366ac1c701d53b83dc86735ef228acf85e4ac3b617f"
+    },
+    {
+      "source": "offline/demo-app/assets/texture-BS74Z56g.webp",
+      "sha256": "4e12aa3040001f2e7703c406aaee887642a5a7d3a3768633798d0f750491f474"
+    },
+    {
+      "source": "offline/demo-app/assets/tiktok-sans-var-latin-Rnsl8r0r.woff2",
+      "sha256": "20e09f0a631bccb3e848f6f5f18a7fcb09df5a4f7576cc4dc22aa1dad51d9f4a"
+    },
+    {
+      "source": "offline/demo-app/assets/whale-icon-BCCh5Yyr.png",
+      "sha256": "171669c9178b8fe95ec8746b6e5523e4417a7ba05b4e0e39b9b6079160768cc5"
+    },
+    {
+      "source": "offline/demo-app/assets/whale-wordmark-BB4j8mnP.png",
+      "sha256": "a1bba8b3a75907a3f216e8b937440a9b53faa285e939f325e8313cc46707e1d7"
+    },
+    {
+      "source": "offline/demo-stills/stop-0.dark.webp",
+      "sha256": "d8dd18d19d5cf13fcf4ca529167191f32883ea41b68cd08e86837c0af5f6a86e"
+    },
+    {
+      "source": "offline/demo-stills/stop-0.light.webp",
+      "sha256": "c1abe6922fb9074a444ac35f44e272df2ea6e0a175d1fedc7995d039ebf20be5"
+    },
+    {
+      "source": "offline/demo-stills/stop-1.dark.webp",
+      "sha256": "e62bb9823eaece1a3a684ab01f42ee0bb7a4f5d6f69dffba3b19e67b32d2ba14"
+    },
+    {
+      "source": "offline/demo-stills/stop-1.light.webp",
+      "sha256": "b374fc31a69487ba55515e1fa0f4ce04637e46281d8a3062103cb89ce4834830"
+    },
+    {
+      "source": "offline/demo-stills/stop-2.dark.webp",
+      "sha256": "24b4e2cb2f88ab0b886ba4d332dd7d4d8abc1a38df3166c8e3a14eabce65fb8f"
+    },
+    {
+      "source": "offline/demo-stills/stop-2.light.webp",
+      "sha256": "d39071daee25c25e2bd5ca09897404c53e3438392e1dea7d16edb923aaf605ed"
+    },
+    {
+      "source": "offline/demo-stills/stop-3.dark.webp",
+      "sha256": "0067ab694b51758a638791e823f748c186294d547c6661a5f316f4fa4230754e"
+    },
+    {
+      "source": "offline/demo-stills/stop-3.light.webp",
+      "sha256": "1caef13252cf3e8d5741296022b5dfc1402fc1cb0d05bdcce37c035ae0b7b182"
+    },
+    {
+      "source": "offline/demo-stills/stop-4.dark.webp",
+      "sha256": "f18b1fdcec28f392e80ae7ef25aa958a519285fdfd69f4fca40326bcac1ed3be"
+    },
+    {
+      "source": "offline/demo-stills/stop-4.light.webp",
+      "sha256": "d3b3441f1c298e27caa6820470867074880e463dd06ea100433f41bc6b016508"
+    },
+    {
+      "source": "offline/demo-stills/stop-5.dark.webp",
+      "sha256": "ad1d6a38c380d6ee39c664530bbbe6992dfa477e5221311e634ae33693beddf6"
+    },
+    {
+      "source": "offline/demo-stills/stop-5.light.webp",
+      "sha256": "e86f29f30745733044896e29a825115db7678a3cae428987820436adb9107a21"
+    },
+    {
+      "source": "offline/demo-stills/stop-6.dark.webp",
+      "sha256": "2b976fd8cae483cdba6f254299e327790cba63c79f414c87c6a716ec5efb53d0"
+    },
+    {
+      "source": "offline/demo-stills/stop-6.light.webp",
+      "sha256": "861808fb941313a74659e8c2cd1d31e9057afddc80427ff4c561a8c2525ffc4e"
+    },
+    {
+      "source": "offline/demo-stills/stop-7.dark.webp",
+      "sha256": "81398262aa874dd8e15b786575817fbdb281ceb191e9d6c3b92a0716e44698aa"
+    },
+    {
+      "source": "offline/demo-stills/stop-7.light.webp",
+      "sha256": "6a8afc8322cf1f882dcdca71963a1a7c7973ce57d7e97f5a00fa5e1272dcb81c"
+    },
+    {
+      "source": "offline/fonts/tiktok-sans-var-latin.woff2",
+      "sha256": "20e09f0a631bccb3e848f6f5f18a7fcb09df5a4f7576cc4dc22aa1dad51d9f4a"
+    },
+    {
+      "source": "offline/shots/dashboard.dark.5aea12f6.1280.avif",
+      "sha256": "2c6287c0a1ca65efda78673498787a9eebd9645adbd56a9472cd01c30acd5c38"
+    },
+    {
+      "source": "offline/shots/dashboard.dark.5aea12f6.1920.avif",
+      "sha256": "99a56203d846dbd8ef537d06ff1b0aee9a8a7ef4c4fa5f046c81510321bbe873"
+    },
+    {
+      "source": "offline/shots/dashboard.dark.5aea12f6.2560.avif",
+      "sha256": "2a30a11effa79cb7166ada84833653bc042c6d04b5d43da92b42c858e60ffa26"
+    },
+    {
+      "source": "offline/shots/dashboard.dark.5aea12f6.640.avif",
+      "sha256": "4828945ce44aae34ce962658ce3052e083a8392fef82fa0bfd2ea5080b753415"
+    },
+    {
+      "source": "offline/shots/dashboard.dark.5aea12f6.960.avif",
+      "sha256": "d11af958236fc93e2764c16c955e6d936bb9caaf2405e76517dfc09b1598f2e3"
+    },
+    {
+      "source": "offline/_astro/Base.astro_astro_type_script_index_0_lang.BukZgMTg.js",
+      "sha256": "30f6744467d0e81ad3d52efd6e4123524aec6d19c4863a588a5e2714989aa543"
+    },
+    {
+      "source": "offline/_astro/DemoStage.astro_astro_type_script_index_0_lang.Cu-e3MaW.js",
+      "sha256": "9209682b695a05a28225f22af1efed10075287a20f6de980b13efcfeb7e18ec1"
+    }
+  ],
+  "htmlCopies": [
+    {
+      "source": "snapshots/010-onlyfans-ai-mode-default.html",
+      "copy": "reference/snapshots/010-onlyfans-ai-mode-default.html",
+      "sourceSha256": "e9def7966d186fcb052325b7e2dd4769d38d2dcd2d0e977354a3e9c6a29c813f"
+    },
+    {
+      "source": "snapshots/020-onlyfans-luna-persona.html",
+      "copy": "reference/snapshots/020-onlyfans-luna-persona.html",
+      "sourceSha256": "7bd76abb717672d993335a21cb7e935e50a0f3092713669de74b4758299e0f5c"
+    },
+    {
+      "source": "snapshots/021-onlyfans-luna-content-limits.html",
+      "copy": "reference/snapshots/021-onlyfans-luna-content-limits.html",
+      "sourceSha256": "ec8c9a52860a0e700e9ae5714047cd8125d78aaeb49bfe4e9728227294c96194"
+    },
+    {
+      "source": "snapshots/022-onlyfans-luna-selling.html",
+      "copy": "reference/snapshots/022-onlyfans-luna-selling.html",
+      "sourceSha256": "4185d1a86d480bb5148dcfbd45f801d36fddb8d888a54823e1d2e9c1b3caa5ca"
+    },
+    {
+      "source": "snapshots/023-onlyfans-luna-ppv-ladder.html",
+      "copy": "reference/snapshots/023-onlyfans-luna-ppv-ladder.html",
+      "sourceSha256": "ff8ca7f244849a746ae4e5e9a77338eeee6723b2aac9b6573a267b24c4af1c79"
+    },
+    {
+      "source": "snapshots/024-onlyfans-luna-funnel-pacing.html",
+      "copy": "reference/snapshots/024-onlyfans-luna-funnel-pacing.html",
+      "sourceSha256": "2aa4bae304ae439817622c6694317373fabc8a914988ecfbd39232299b32ba3d"
+    },
+    {
+      "source": "snapshots/025-onlyfans-luna-chat-behavior.html",
+      "copy": "reference/snapshots/025-onlyfans-luna-chat-behavior.html",
+      "sourceSha256": "8879613ae3b253f4aa22c224c9f2cbc9b6235a1bb026f83cc034cccbc0a646db"
+    },
+    {
+      "source": "snapshots/026-onlyfans-luna-automation.html",
+      "copy": "reference/snapshots/026-onlyfans-luna-automation.html",
+      "sourceSha256": "6bcc74a42d42798f8978cbd0ca23faf2f2def5d13459c9dcb9c7ce9279b51571"
+    },
+    {
+      "source": "snapshots/027-onlyfans-luna-fan-lists.html",
+      "copy": "reference/snapshots/027-onlyfans-luna-fan-lists.html",
+      "sourceSha256": "4a4095dc2b0ebff12ffbf146827e6f3db4e2dc3796959fd609ea97f9d7cd54b1"
+    },
+    {
+      "source": "snapshots/028-onlyfans-luna-safety.html",
+      "copy": "reference/snapshots/028-onlyfans-luna-safety.html",
+      "sourceSha256": "231d9a9d1d5990efb03829984cc3a1ba491783836add3a345ad9f3dbea7fa731"
+    },
+    {
+      "source": "snapshots/030-platform-menu.html",
+      "copy": "reference/snapshots/030-platform-menu.html",
+      "sourceSha256": "a012f3a31032c5b097c9838ee5bf608f5d47c6df81c7d2c95c39a2b45c5e349a"
+    },
+    {
+      "source": "snapshots/040-fanvue-maya-ai-mode.html",
+      "copy": "reference/snapshots/040-fanvue-maya-ai-mode.html",
+      "sourceSha256": "08f9be99978f7fae1afc6ea94d7bdefc2b2facaa0b4001473c592ac127e556d7"
+    },
+    {
+      "source": "snapshots/041-fanvue-maya-persona.html",
+      "copy": "reference/snapshots/041-fanvue-maya-persona.html",
+      "sourceSha256": "c2718b258ddcc5b4009fbaccd42eb8445afd68a0197e5c6e64183c557c0324a4"
+    },
+    {
+      "source": "snapshots/042-fanvue-maya-content-limits.html",
+      "copy": "reference/snapshots/042-fanvue-maya-content-limits.html",
+      "sourceSha256": "cfd429af51b87d27ef94f25cda23127281b1f100dd04094e6cef78b0336d9cd0"
+    },
+    {
+      "source": "snapshots/043-fanvue-maya-selling.html",
+      "copy": "reference/snapshots/043-fanvue-maya-selling.html",
+      "sourceSha256": "00353ef02b33164a32451c22be569b9d52b44f7a8a244550a4f68f0917b28ec6"
+    },
+    {
+      "source": "snapshots/044-fanvue-maya-ppv-ladder.html",
+      "copy": "reference/snapshots/044-fanvue-maya-ppv-ladder.html",
+      "sourceSha256": "16377b04fc94308547ca7ce2e54a3a3428c4cb2a25b63d572d13f65b858dd54c"
+    },
+    {
+      "source": "snapshots/045-fanvue-maya-funnel-pacing.html",
+      "copy": "reference/snapshots/045-fanvue-maya-funnel-pacing.html",
+      "sourceSha256": "bae4559de4ce0a2aeda2af69ee431ca6be23b3a7ef0f922fd42a042c4fedc4cb"
+    },
+    {
+      "source": "snapshots/046-fanvue-maya-chat-behavior.html",
+      "copy": "reference/snapshots/046-fanvue-maya-chat-behavior.html",
+      "sourceSha256": "b3c8f67cb410b1adadf5a1043249c5961752ad7b0e803ddac1f57e5cb4ffc283"
+    },
+    {
+      "source": "snapshots/047-fanvue-maya-automation.html",
+      "copy": "reference/snapshots/047-fanvue-maya-automation.html",
+      "sourceSha256": "529cd611fad67ada859012484a41237e0f699a0edac1dc56589efaffdf01c3a2"
+    },
+    {
+      "source": "snapshots/048-fanvue-maya-fan-lists.html",
+      "copy": "reference/snapshots/048-fanvue-maya-fan-lists.html",
+      "sourceSha256": "475db801e8c44355c73af4e03935169853b9c10afc5f85040735247ab53e39c6"
+    },
+    {
+      "source": "snapshots/049-fanvue-maya-safety.html",
+      "copy": "reference/snapshots/049-fanvue-maya-safety.html",
+      "sourceSha256": "07472a60fbd4e337304be5b12bfd1717d83c9b1f47313b5306ac1b2e0beada54"
+    },
+    {
+      "source": "snapshots/060-fanvue-aria-ai-mode.html",
+      "copy": "reference/snapshots/060-fanvue-aria-ai-mode.html",
+      "sourceSha256": "4ea682679395a3255efd7e529e2bbf54843cb979d4ce248f2dde7368f02a860e"
+    },
+    {
+      "source": "snapshots/061-fanvue-aria-persona.html",
+      "copy": "reference/snapshots/061-fanvue-aria-persona.html",
+      "sourceSha256": "1635dd3a827d460c9fcfc6d0dc4e6d48c2b31507ff294e35e35f0063a57b37d7"
+    },
+    {
+      "source": "snapshots/062-fanvue-aria-content-limits.html",
+      "copy": "reference/snapshots/062-fanvue-aria-content-limits.html",
+      "sourceSha256": "ea75895125a97d6768fdd6c157a8cf33f445e9e0f150a9cdbc22cd2aa772710e"
+    },
+    {
+      "source": "snapshots/063-fanvue-aria-selling.html",
+      "copy": "reference/snapshots/063-fanvue-aria-selling.html",
+      "sourceSha256": "b7d668373e1457a76a7c188d453c07f27bdc37d5eb53bcaab66dbc831854eb51"
+    },
+    {
+      "source": "snapshots/064-fanvue-aria-ppv-ladder.html",
+      "copy": "reference/snapshots/064-fanvue-aria-ppv-ladder.html",
+      "sourceSha256": "bf33b3a5baf1c61a2cf77293f2cb7cffbd17d664e8de95196cb0b4292aa7a0bd"
+    },
+    {
+      "source": "snapshots/065-fanvue-aria-funnel-pacing.html",
+      "copy": "reference/snapshots/065-fanvue-aria-funnel-pacing.html",
+      "sourceSha256": "a4a1e3a0434c1f2ce784d15ab71dca0935dc02ac70f089c75d004906250a1f2e"
+    },
+    {
+      "source": "snapshots/066-fanvue-aria-chat-behavior.html",
+      "copy": "reference/snapshots/066-fanvue-aria-chat-behavior.html",
+      "sourceSha256": "63cea9d18bcd639ec284f2cd413cc5d613e21dfcd222836c81e1282d624880ca"
+    },
+    {
+      "source": "snapshots/067-fanvue-aria-automation.html",
+      "copy": "reference/snapshots/067-fanvue-aria-automation.html",
+      "sourceSha256": "4de2f74d904663df7c42f4c56e6a10d54da09a3f2f20d52c4ffcce2463fb853b"
+    },
+    {
+      "source": "snapshots/068-fanvue-aria-fan-lists.html",
+      "copy": "reference/snapshots/068-fanvue-aria-fan-lists.html",
+      "sourceSha256": "81b9015db8e7588e32eb090a535fa94ef70841d228e364bfcc4537fee8257a94"
+    },
+    {
+      "source": "snapshots/069-fanvue-aria-safety.html",
+      "copy": "reference/snapshots/069-fanvue-aria-safety.html",
+      "sourceSha256": "d4f86e11b14c7c429db76ec46f0293d8245cfaf9eaf4db0edf6f7c5953f778c6"
+    },
+    {
+      "source": "snapshots/080-maya-new-sub-only-unsaved.html",
+      "copy": "reference/snapshots/080-maya-new-sub-only-unsaved.html",
+      "sourceSha256": "3fb1a842a31aac5f7d8d2be008e5b6e1293bc0eb8012207b45e460f87489c27e"
+    },
+    {
+      "source": "snapshots/081-maya-persona-copy-dialog.html",
+      "copy": "reference/snapshots/081-maya-persona-copy-dialog.html",
+      "sourceSha256": "dafa962167c93ee52a44413cf52939cb6a565afa0bf733f4d0bf21c816214274"
+    },
+    {
+      "source": "snapshots/082-maya-automation-copy-disabled.html",
+      "copy": "reference/snapshots/082-maya-automation-copy-disabled.html",
+      "sourceSha256": "529cd611fad67ada859012484a41237e0f699a0edac1dc56589efaffdf01c3a2"
+    },
+    {
+      "source": "snapshots/083-maya-human-chatters-enabled-unsaved.html",
+      "copy": "reference/snapshots/083-maya-human-chatters-enabled-unsaved.html",
+      "sourceSha256": "8426e38597168624eb2bf98fe0064a7e4a6a1330caf1cc4e4f84515d38276458"
+    },
+    {
+      "source": "snapshots/084-maya-chat-behavior-controls.html",
+      "copy": "reference/snapshots/084-maya-chat-behavior-controls.html",
+      "sourceSha256": "af1d20925c9df9a6625e42f13508a25742a80b07ed32a2646db4c157dbc8b1a0"
+    },
+    {
+      "source": "snapshots/085-maya-fan-list-overrides.html",
+      "copy": "reference/snapshots/085-maya-fan-list-overrides.html",
+      "sourceSha256": "475db801e8c44355c73af4e03935169853b9c10afc5f85040735247ab53e39c6"
+    },
+    {
+      "source": "snapshots/086-maya-ai-paused.html",
+      "copy": "reference/snapshots/086-maya-ai-paused.html",
+      "sourceSha256": "6dae9863df5876e2114eea7d44be5c57cf598f43a5ed8e98c473841a765e819d"
+    },
+    {
+      "source": "snapshots/100-guided-tour-dashboard-frame-0.html",
+      "copy": "reference/snapshots/100-guided-tour-dashboard-frame-0.html",
+      "sourceSha256": "a7f7bd74be975e4e0de1c196f4130fb9b186c34b3a837327bd4fc15629805ce2"
+    },
+    {
+      "source": "snapshots/100-guided-tour-dashboard.html",
+      "copy": "reference/snapshots/100-guided-tour-dashboard.html",
+      "sourceSha256": "c893df6c0e69e9fd5df4b94c3e7cd165bf5f59797908286ff44373fba67659b1"
+    },
+    {
+      "source": "snapshots/101-guided-tour-ppv-ladder-frame-0.html",
+      "copy": "reference/snapshots/101-guided-tour-ppv-ladder-frame-0.html",
+      "sourceSha256": "e0957eea0b30795a9c03c2ae1cc5c23ffd33d3449397cdac398237d378eb27c3"
+    },
+    {
+      "source": "snapshots/101-guided-tour-ppv-ladder.html",
+      "copy": "reference/snapshots/101-guided-tour-ppv-ladder.html",
+      "sourceSha256": "c893df6c0e69e9fd5df4b94c3e7cd165bf5f59797908286ff44373fba67659b1"
+    },
+    {
+      "source": "snapshots/102-guided-tour-persona-frame-0.html",
+      "copy": "reference/snapshots/102-guided-tour-persona-frame-0.html",
+      "sourceSha256": "ae071ba7b2fbcedf4d1d30cc29f850d3f2ab6723c61f52fbb8286bef73f4dc17"
+    },
+    {
+      "source": "snapshots/102-guided-tour-persona.html",
+      "copy": "reference/snapshots/102-guided-tour-persona.html",
+      "sourceSha256": "c893df6c0e69e9fd5df4b94c3e7cd165bf5f59797908286ff44373fba67659b1"
+    },
+    {
+      "source": "snapshots/103-guided-tour-selling-frame-0.html",
+      "copy": "reference/snapshots/103-guided-tour-selling-frame-0.html",
+      "sourceSha256": "d259146e42fda29f8f21890cca0f2252c98098a6dc101a63d54e001239039317"
+    },
+    {
+      "source": "snapshots/103-guided-tour-selling.html",
+      "copy": "reference/snapshots/103-guided-tour-selling.html",
+      "sourceSha256": "c893df6c0e69e9fd5df4b94c3e7cd165bf5f59797908286ff44373fba67659b1"
+    },
+    {
+      "source": "snapshots/104-guided-tour-fan-insights-frame-0.html",
+      "copy": "reference/snapshots/104-guided-tour-fan-insights-frame-0.html",
+      "sourceSha256": "c66e98db1ac22fbc8b26001c82c054daa8d9e46a1bccf6c5dc0d9badd65aaef8"
+    },
+    {
+      "source": "snapshots/104-guided-tour-fan-insights.html",
+      "copy": "reference/snapshots/104-guided-tour-fan-insights.html",
+      "sourceSha256": "c893df6c0e69e9fd5df4b94c3e7cd165bf5f59797908286ff44373fba67659b1"
+    },
+    {
+      "source": "snapshots/105-guided-tour-analytics-frame-0.html",
+      "copy": "reference/snapshots/105-guided-tour-analytics-frame-0.html",
+      "sourceSha256": "6280fed71fb835c5755f7468eb198f0f89bb9667a149715b89b3405859ec855a"
+    },
+    {
+      "source": "snapshots/105-guided-tour-analytics.html",
+      "copy": "reference/snapshots/105-guided-tour-analytics.html",
+      "sourceSha256": "c893df6c0e69e9fd5df4b94c3e7cd165bf5f59797908286ff44373fba67659b1"
+    },
+    {
+      "source": "snapshots/106-guided-tour-team-frame-0.html",
+      "copy": "reference/snapshots/106-guided-tour-team-frame-0.html",
+      "sourceSha256": "4530b8b73a7e8b27e78a96151bbb6ad00608868e8688f33bce4df4dc7ee54198"
+    },
+    {
+      "source": "snapshots/106-guided-tour-team.html",
+      "copy": "reference/snapshots/106-guided-tour-team.html",
+      "sourceSha256": "c893df6c0e69e9fd5df4b94c3e7cd165bf5f59797908286ff44373fba67659b1"
+    },
+    {
+      "source": "snapshots/107-guided-tour-billing-frame-0.html",
+      "copy": "reference/snapshots/107-guided-tour-billing-frame-0.html",
+      "sourceSha256": "b253fa27dff5f6ee3825d58de2d6083b3f7bc120b26a617b124d13715b52f769"
+    },
+    {
+      "source": "snapshots/107-guided-tour-billing.html",
+      "copy": "reference/snapshots/107-guided-tour-billing.html",
+      "sourceSha256": "c893df6c0e69e9fd5df4b94c3e7cd165bf5f59797908286ff44373fba67659b1"
+    },
+    {
+      "source": "snapshots/fanops-fv-custom-cancelled-filter.html",
+      "copy": "reference/snapshots/fanops-fv-custom-cancelled-filter.html",
+      "sourceSha256": "193cb6e3bd73f35e2e20efaec3643a645cf544de2fda31ef4702b2b06d080f0d"
+    },
+    {
+      "source": "snapshots/fanops-fv-custom-delivered-filter.html",
+      "copy": "reference/snapshots/fanops-fv-custom-delivered-filter.html",
+      "sourceSha256": "c0f0c280b41ce3296a4c44f1c9ba80291bb5baa1ab50259c6c950096316c246a"
+    },
+    {
+      "source": "snapshots/fanops-fv-custom-in-progress-filter.html",
+      "copy": "reference/snapshots/fanops-fv-custom-in-progress-filter.html",
+      "sourceSha256": "ba8ec84e40876f85328047b0096e8927db131ad80108f427c2a4b738517c5552"
+    },
+    {
+      "source": "snapshots/fanops-fv-custom-paid-filter.html",
+      "copy": "reference/snapshots/fanops-fv-custom-paid-filter.html",
+      "sourceSha256": "8d1036ec95187fa1845af5ca781adecfc40ec7e4a56672351c4f5b3028746895"
+    },
+    {
+      "source": "snapshots/fanops-fv-custom-pending-filter.html",
+      "copy": "reference/snapshots/fanops-fv-custom-pending-filter.html",
+      "sourceSha256": "3e07b895f5d968ad8b74685ebffe53f8a9d4b8481b25fdf06a5414448444c627"
+    },
+    {
+      "source": "snapshots/fanops-fv-custom-requests.html",
+      "copy": "reference/snapshots/fanops-fv-custom-requests.html",
+      "sourceSha256": "ddd14d6d9463b3d12032ed11828880e98b881fee83dc475f482415941662d294"
+    },
+    {
+      "source": "snapshots/fanops-fv-custom-status-options.html",
+      "copy": "reference/snapshots/fanops-fv-custom-status-options.html",
+      "sourceSha256": "ddd14d6d9463b3d12032ed11828880e98b881fee83dc475f482415941662d294"
+    },
+    {
+      "source": "snapshots/fanops-fv-fan-add-list.html",
+      "copy": "reference/snapshots/fanops-fv-fan-add-list.html",
+      "sourceSha256": "07b651337c10c1c936c6a8ad38ac92d0c46ccdf8ceba6330568955359ea5eb97"
+    },
+    {
+      "source": "snapshots/fanops-fv-fan-center-refresh.html",
+      "copy": "reference/snapshots/fanops-fv-fan-center-refresh.html",
+      "sourceSha256": "8a7ccb98868eaecab1baf5ed067cd8ad8171dde868dfc64fc982ac3908f3bded"
+    },
+    {
+      "source": "snapshots/fanops-fv-fan-center.html",
+      "copy": "reference/snapshots/fanops-fv-fan-center.html",
+      "sourceSha256": "8a7ccb98868eaecab1baf5ed067cd8ad8171dde868dfc64fc982ac3908f3bded"
+    },
+    {
+      "source": "snapshots/fanops-fv-fan-profile.html",
+      "copy": "reference/snapshots/fanops-fv-fan-profile.html",
+      "sourceSha256": "45839d25a95791180cc245de658831bed5cea905fa2346221d7e9474435abf2a"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-active-subs.html",
+      "copy": "reference/snapshots/fanops-fv-fans-active-subs.html",
+      "sourceSha256": "b2f1778fe56b7ea4ed7aae4cda6d0c13d48094ff2e675845a41fdf4b387ab18c"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-all-restored.html",
+      "copy": "reference/snapshots/fanops-fv-fans-all-restored.html",
+      "sourceSha256": "85ba0a7ec7d1443aa1967ce82ff52bfa3b8998f5ce45dba0fe94a6bbc5dc8355"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-free-trial.html",
+      "copy": "reference/snapshots/fanops-fv-fans-free-trial.html",
+      "sourceSha256": "3c2f9ae5bdc3434f7392efdca20b73d6487f0b3f7e5a9ad2fb5494852654d01e"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-last-purchase.html",
+      "copy": "reference/snapshots/fanops-fv-fans-last-purchase.html",
+      "sourceSha256": "fa3e3a9175bc144504a679d4bf89a25a2a405527a0cacd212328fbd79a48944d"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-last-seen.html",
+      "copy": "reference/snapshots/fanops-fv-fans-last-seen.html",
+      "sourceSha256": "dabe948bdb52752f1effbac043243d97be34923b868fa3ee2bac10794aadf93a"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-never-spent.html",
+      "copy": "reference/snapshots/fanops-fv-fans-never-spent.html",
+      "sourceSha256": "1e895e7b54f11f5b36ce6a607d6234deda48b9505ce99037a1d1e209c7ba36db"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-paid.html",
+      "copy": "reference/snapshots/fanops-fv-fans-paid.html",
+      "sourceSha256": "27a91d0f2d32fdfaaaa33e0dc96f709d4d49807b0395524329931efd3e496e45"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-platform-regulars.html",
+      "copy": "reference/snapshots/fanops-fv-fans-platform-regulars.html",
+      "sourceSha256": "d1d718ce2b05bf49360ff0336fe6d17363cec4c06e49f4ff000b4896e6cb68b6"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-platform-whales.html",
+      "copy": "reference/snapshots/fanops-fv-fans-platform-whales.html",
+      "sourceSha256": "f41a804227b40bb17b6c05cf47491c094bf1356f83ad147474e58500ba62b671"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-prospects.html",
+      "copy": "reference/snapshots/fanops-fv-fans-prospects.html",
+      "sourceSha256": "259e5cdec844c24ecaacd3a292ac07f00e9c9cad8b432c47aae6090b441de00b"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-search-empty.html",
+      "copy": "reference/snapshots/fanops-fv-fans-search-empty.html",
+      "sourceSha256": "1fbc763e37f8e9d82607dbac05b790831f99269d00333671b09c5603b8896695"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-search-match.html",
+      "copy": "reference/snapshots/fanops-fv-fans-search-match.html",
+      "sourceSha256": "daae9a6b805a3644f8092181fe57b546915b0300522e3d1d9c24da0535d904ca"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-silent-spenders.html",
+      "copy": "reference/snapshots/fanops-fv-fans-silent-spenders.html",
+      "sourceSha256": "edccfd72041c974ed911fe6a9ae072c832bd192ecdacf4eeac1aff43f33fdd9b"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-tippers.html",
+      "copy": "reference/snapshots/fanops-fv-fans-tippers.html",
+      "sourceSha256": "cb735e5c0f8cfe3c0585eccdaea952b2c107c2e34e5e9e5ebd50c292caa57b68"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-whales.html",
+      "copy": "reference/snapshots/fanops-fv-fans-whales.html",
+      "sourceSha256": "6b1652e17172c7336e9bbece85d32e4c11fe4d97b948af48a8bc092bdb0051f7"
+    },
+    {
+      "source": "snapshots/fanops-fv-fans-win-back.html",
+      "copy": "reference/snapshots/fanops-fv-fans-win-back.html",
+      "sourceSha256": "bd4f80ab8633f70a4b7681d5b037f4335094b62ffd6a07fe36333b56ae6c33ee"
+    },
+    {
+      "source": "snapshots/fanops-of-custom-cancelled-filter.html",
+      "copy": "reference/snapshots/fanops-of-custom-cancelled-filter.html",
+      "sourceSha256": "3adbb69acc0abf6c788035318c1b587f180b40d85a11de624f4e9da284a6cf6d"
+    },
+    {
+      "source": "snapshots/fanops-of-custom-delivered-filter.html",
+      "copy": "reference/snapshots/fanops-of-custom-delivered-filter.html",
+      "sourceSha256": "d2df2f1f1845731b00c3c226c36272ec47640209f15cc21d790c9079a1039b77"
+    },
+    {
+      "source": "snapshots/fanops-of-custom-in-progress-filter.html",
+      "copy": "reference/snapshots/fanops-of-custom-in-progress-filter.html",
+      "sourceSha256": "54fddf512a8fb31d5be0effd846938052fa6ecca81358dd6d8a325213e55ab13"
+    },
+    {
+      "source": "snapshots/fanops-of-custom-paid-filter.html",
+      "copy": "reference/snapshots/fanops-of-custom-paid-filter.html",
+      "sourceSha256": "13dcfc039fbf0dd18546065f6a490f2df3735c7f08e328db548a05701915441d"
+    },
+    {
+      "source": "snapshots/fanops-of-custom-pending-filter.html",
+      "copy": "reference/snapshots/fanops-of-custom-pending-filter.html",
+      "sourceSha256": "3795e502ed9d98410f43f74519e0ec5df366e2dfea3260f0ef58e9504f4757e5"
+    },
+    {
+      "source": "snapshots/fanops-of-custom-requests-refresh.html",
+      "copy": "reference/snapshots/fanops-of-custom-requests-refresh.html",
+      "sourceSha256": "8f08f065b6f020cb45b2926c8318b0c38ce08dcef28754b7d1dd7d206c8a9ded"
+    },
+    {
+      "source": "snapshots/fanops-of-custom-requests.html",
+      "copy": "reference/snapshots/fanops-of-custom-requests.html",
+      "sourceSha256": "8f08f065b6f020cb45b2926c8318b0c38ce08dcef28754b7d1dd7d206c8a9ded"
+    },
+    {
+      "source": "snapshots/fanops-of-custom-status-options.html",
+      "copy": "reference/snapshots/fanops-of-custom-status-options.html",
+      "sourceSha256": "8f08f065b6f020cb45b2926c8318b0c38ce08dcef28754b7d1dd7d206c8a9ded"
+    },
+    {
+      "source": "snapshots/fanops-of-fan-add-list.html",
+      "copy": "reference/snapshots/fanops-of-fan-add-list.html",
+      "sourceSha256": "d0f84a614ffc8ec9516008accf779989c004c4ecb05da455387b372bde8bc935"
+    },
+    {
+      "source": "snapshots/fanops-of-fan-center-verified.html",
+      "copy": "reference/snapshots/fanops-of-fan-center-verified.html",
+      "sourceSha256": "8557a4d59c42e75f925855e89cd92d71d4b6f034ff84f8e2dee85a60e877e879"
+    },
+    {
+      "source": "snapshots/fanops-of-fan-center.html",
+      "copy": "reference/snapshots/fanops-of-fan-center.html",
+      "sourceSha256": "651704122fdddc21985ed152582ca7937f08af37693c848e50fcc282888a96da"
+    },
+    {
+      "source": "snapshots/fanops-of-fan-profile.html",
+      "copy": "reference/snapshots/fanops-of-fan-profile.html",
+      "sourceSha256": "d432daeac50f9fc7ecc58d0ccbeef95fc9ac5586a77ac8f7e19379a06ad33f43"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-active-subs.html",
+      "copy": "reference/snapshots/fanops-of-fans-active-subs.html",
+      "sourceSha256": "0a1acf10b0a7e3f62eb3a6ff6314030378b87b622c811db50686ed1ae574b896"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-free-trial.html",
+      "copy": "reference/snapshots/fanops-of-fans-free-trial.html",
+      "sourceSha256": "d23db57aeb9ffdf5cb93a6be09c8a74d6e68a3ed13fd39b3b306be4ff2a9e280"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-last-purchase.html",
+      "copy": "reference/snapshots/fanops-of-fans-last-purchase.html",
+      "sourceSha256": "f3e56d403bfa5cc35e422ead6fee7a6f5be108302d78a46e88e88459c543e1eb"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-last-seen.html",
+      "copy": "reference/snapshots/fanops-of-fans-last-seen.html",
+      "sourceSha256": "7740f3c3bcc29fe65e147760fef367a41e60a1e7ed79282b8cc2ca6c5d3ae4df"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-never-spent.html",
+      "copy": "reference/snapshots/fanops-of-fans-never-spent.html",
+      "sourceSha256": "db86d0a48cbfc3d98c262d04088adc0de055136a3addd90c35f006a9a2b641b5"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-paid.html",
+      "copy": "reference/snapshots/fanops-of-fans-paid.html",
+      "sourceSha256": "e6161575e9b92a406ffe6fcdc2fba75be50085eed5abab9765f2ff4ee083b9d3"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-platform-regulars.html",
+      "copy": "reference/snapshots/fanops-of-fans-platform-regulars.html",
+      "sourceSha256": "17442818c254d5f6d358c558f0a3ef3d5ec364cf7a0851c4b31e92e8f7156ccb"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-platform-whales.html",
+      "copy": "reference/snapshots/fanops-of-fans-platform-whales.html",
+      "sourceSha256": "0c7cd1dcc69cdbe7ca35ebe00ad8c7ee29add1a5a3fb08bd0343d8b9657b6120"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-prospects.html",
+      "copy": "reference/snapshots/fanops-of-fans-prospects.html",
+      "sourceSha256": "5073fbed2b6aba440cb97446c7de1a61ee2dbdb4e2454f178dbe89bdf46e488c"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-search-empty.html",
+      "copy": "reference/snapshots/fanops-of-fans-search-empty.html",
+      "sourceSha256": "053e9243a6a3b2e64b6fd0e558e3a4e411ddf568cced0df029a8a7ccf1cf5c30"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-search-match.html",
+      "copy": "reference/snapshots/fanops-of-fans-search-match.html",
+      "sourceSha256": "0d006e4ad52d753de734867a7049837a78324d401b0c6d052d4491930160f527"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-silent-spenders.html",
+      "copy": "reference/snapshots/fanops-of-fans-silent-spenders.html",
+      "sourceSha256": "457913b6825f0d1beb9bf555f4d86aabe90dec4b796b244029e91fe46a9f1257"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-tippers.html",
+      "copy": "reference/snapshots/fanops-of-fans-tippers.html",
+      "sourceSha256": "0346b4d2f6253bea7e9ed21f26ad3bfc242c89e299e98f9da986d93513d67a86"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-whales.html",
+      "copy": "reference/snapshots/fanops-of-fans-whales.html",
+      "sourceSha256": "01357a5aa3a32904ab09d7effdba3e7cfa29055f2a5e6e1e56280dd4f6f0f71b"
+    },
+    {
+      "source": "snapshots/fanops-of-fans-win-back.html",
+      "copy": "reference/snapshots/fanops-of-fans-win-back.html",
+      "sourceSha256": "17fed7acf92df3bc6ce68e04a63ba2f88ad5df0e7ba9c456202dcd51fa746524"
+    },
+    {
+      "source": "snapshots/fanops-of-mass-messages-refresh.html",
+      "copy": "reference/snapshots/fanops-of-mass-messages-refresh.html",
+      "sourceSha256": "3ada32120fdf0af2d6ae8fe2a683a06c54ffc1205e8dc8320e1f67214d8aaf9f"
+    },
+    {
+      "source": "snapshots/fanops-of-mass-messages.html",
+      "copy": "reference/snapshots/fanops-of-mass-messages.html",
+      "sourceSha256": "3ada32120fdf0af2d6ae8fe2a683a06c54ffc1205e8dc8320e1f67214d8aaf9f"
+    },
+    {
+      "source": "snapshots/fanops-of-mass-sent.html",
+      "copy": "reference/snapshots/fanops-of-mass-sent.html",
+      "sourceSha256": "8ef851a1a4d6e8acd2b6bdc8601b846ca4a9876db998e69f40aed6f7cb344595"
+    },
+    {
+      "source": "snapshots/fanops-of-mass-unsent.html",
+      "copy": "reference/snapshots/fanops-of-mass-unsent.html",
+      "sourceSha256": "5f0668f74507776003a4166983c59d8fd4f8a64c0c41b46ca935655f4cd845c5"
+    },
+    {
+      "source": "snapshots/other-agency-billing.html",
+      "copy": "reference/snapshots/other-agency-billing.html",
+      "sourceSha256": "cab02ac82639f33ab0bba2e8e0c86d79775dbcdd107d9df0a71203c8e1d23f55"
+    },
+    {
+      "source": "snapshots/other-agency-nav-collapsed.html",
+      "copy": "reference/snapshots/other-agency-nav-collapsed.html",
+      "sourceSha256": "44c01e6ebd9873e3c6f1b78276193f0c0bd7795b7e98d8e402c7685d438f58ac"
+    },
+    {
+      "source": "snapshots/other-agency-preferences-dark.html",
+      "copy": "reference/snapshots/other-agency-preferences-dark.html",
+      "sourceSha256": "efa4b99dd2e350ed2f91ecbe3ef4c1697b9154baf4bb7f4ce32f7f1c1e9500b3"
+    },
+    {
+      "source": "snapshots/other-agency-sensitive-words.html",
+      "copy": "reference/snapshots/other-agency-sensitive-words.html",
+      "sourceSha256": "278c747ee05ab933ff6d1d2beac92fe493749322e37ada9cbb2528d6d8883745"
+    },
+    {
+      "source": "snapshots/other-agency-settings.html",
+      "copy": "reference/snapshots/other-agency-settings.html",
+      "sourceSha256": "ca96190e7740a05622e0279c8a2dfcbd38b403fba66359639054f4520d799534"
+    },
+    {
+      "source": "snapshots/other-card-lab-all-platforms.html",
+      "copy": "reference/snapshots/other-card-lab-all-platforms.html",
+      "sourceSha256": "5ac019a7b32a295fa4cf251b3769bf32ebf04c5d0ebb754173952e8825055f34"
+    },
+    {
+      "source": "snapshots/other-card-lab-fanvue.html",
+      "copy": "reference/snapshots/other-card-lab-fanvue.html",
+      "sourceSha256": "0a873b6d2b42148b1d9ad1dda0a27390f934b16200f20ce76835af96830ca522"
+    },
+    {
+      "source": "snapshots/other-card-lab.html",
+      "copy": "reference/snapshots/other-card-lab.html",
+      "sourceSha256": "e0a39300222c9de3a121954afa6517f64867085df4c92bb10937981e425eafc0"
+    },
+    {
+      "source": "snapshots/other-creator-add-fanvue-modal.html",
+      "copy": "reference/snapshots/other-creator-add-fanvue-modal.html",
+      "sourceSha256": "2365b9131d30b15735c1ff14a337e058d45e4632b8d440f25a511de9d8f07c94"
+    },
+    {
+      "source": "snapshots/other-creator-add-modal.html",
+      "copy": "reference/snapshots/other-creator-add-modal.html",
+      "sourceSha256": "89e8b9c2e02189ad939e567231f547a568d6a1f850523744337bbf911c3576d7"
+    },
+    {
+      "source": "snapshots/other-creator-analytics-detail.html",
+      "copy": "reference/snapshots/other-creator-analytics-detail.html",
+      "sourceSha256": "3ff2cb93dfdaed4395b94d05b1dfab5cf4478f285ce080543907de430f573531"
+    },
+    {
+      "source": "snapshots/other-creator-analytics-fanvue-filter.html",
+      "copy": "reference/snapshots/other-creator-analytics-fanvue-filter.html",
+      "sourceSha256": "f91ef1a188b278ac5d7f8c518cadde6f01dd844ba5e52f4e429feb6f627c7cb9"
+    },
+    {
+      "source": "snapshots/other-creator-analytics-full.html",
+      "copy": "reference/snapshots/other-creator-analytics-full.html",
+      "sourceSha256": "7cb5a5aa599d7d581e073b79868b229786da54bb3314a7ca7fd0e9eab6750bf0"
+    },
+    {
+      "source": "snapshots/other-creator-analytics.html",
+      "copy": "reference/snapshots/other-creator-analytics.html",
+      "sourceSha256": "ef99168dfd7dee7e9c7c1e83c1df9376aa0d949eee357ae280cbace83ecf9c6f"
+    },
+    {
+      "source": "snapshots/other-creator-link-pages-modal.html",
+      "copy": "reference/snapshots/other-creator-link-pages-modal.html",
+      "sourceSha256": "146653633d1cb61602e28c14be51ca2e78718b40d7ae3db437c8b590943c5608"
+    },
+    {
+      "source": "snapshots/other-creator-management-full.html",
+      "copy": "reference/snapshots/other-creator-management-full.html",
+      "sourceSha256": "e75b67331d4f6f2bfb69b4208367485039728b931e16dabc1d0493536b4d7dcd"
+    },
+    {
+      "source": "snapshots/other-creator-management-layout-a.html",
+      "copy": "reference/snapshots/other-creator-management-layout-a.html",
+      "sourceSha256": "338291e12e7c82ea1e450b6007aac3fbc97695a0fcaf55a35af74129f51a933e"
+    },
+    {
+      "source": "snapshots/other-creator-management-layout-b.html",
+      "copy": "reference/snapshots/other-creator-management-layout-b.html",
+      "sourceSha256": "9a40b0a8202da0fbf115d814b153119c0f0c282a2e6a93e13df41c8bd4a01d89"
+    },
+    {
+      "source": "snapshots/other-creator-management-layout-c.html",
+      "copy": "reference/snapshots/other-creator-management-layout-c.html",
+      "sourceSha256": "00c6009181c30002bbdf350c3a79088303733f1d9cab545a509c8ab1fd5a90cc"
+    },
+    {
+      "source": "snapshots/other-creator-management-layout-d.html",
+      "copy": "reference/snapshots/other-creator-management-layout-d.html",
+      "sourceSha256": "e3e9abd2f3aec23eb03003fb1af01f38b2a998d71355c9f4f71aa5e804530eaa"
+    },
+    {
+      "source": "snapshots/other-creator-management-lower.html",
+      "copy": "reference/snapshots/other-creator-management-lower.html",
+      "sourceSha256": "a2d0c0ddb71dcdeeee827f19764bb956392a72122d026fe065a82526c67f284f"
+    },
+    {
+      "source": "snapshots/other-creator-management.html",
+      "copy": "reference/snapshots/other-creator-management.html",
+      "sourceSha256": "051c5e84f91b5a8ad6a1b8b171628c59fc8924d7c172724c430e0de10fe2fc91"
+    },
+    {
+      "source": "snapshots/other-creator-settings-collapsed.html",
+      "copy": "reference/snapshots/other-creator-settings-collapsed.html",
+      "sourceSha256": "1b5f949902da931e7b01e8566ce97a5be5b1ce2389dd9223c762375d409fcd72"
+    },
+    {
+      "source": "snapshots/other-dashboard-add-platform.html",
+      "copy": "reference/snapshots/other-dashboard-add-platform.html",
+      "sourceSha256": "0b08150b1b80c60f6d99ddc599bc838ac7c03872da0504998ef1fd6ae7114cf6"
+    },
+    {
+      "source": "snapshots/other-dashboard-fanvue.html",
+      "copy": "reference/snapshots/other-dashboard-fanvue.html",
+      "sourceSha256": "0b08150b1b80c60f6d99ddc599bc838ac7c03872da0504998ef1fd6ae7114cf6"
+    },
+    {
+      "source": "snapshots/other-dashboard-full.html",
+      "copy": "reference/snapshots/other-dashboard-full.html",
+      "sourceSha256": "7ba49e3e7260f18d121623da50f9493cb49d30265be6a73e398d4697c90c1da2"
+    },
+    {
+      "source": "snapshots/other-dashboard-fusion-lower.html",
+      "copy": "reference/snapshots/other-dashboard-fusion-lower.html",
+      "sourceSha256": "66c8d5862b2da2da02b7c255b92c5e1feacd640248819d4bca69779f2a23dac1"
+    },
+    {
+      "source": "snapshots/other-dashboard-gross-today.html",
+      "copy": "reference/snapshots/other-dashboard-gross-today.html",
+      "sourceSha256": "e96b32ad4b3beacc505474ed976a58078621c7452480fa4f48dc94bd2b26ebf7"
+    },
+    {
+      "source": "snapshots/other-dashboard-layout-a.html",
+      "copy": "reference/snapshots/other-dashboard-layout-a.html",
+      "sourceSha256": "2f22adbc25aa9a681ce433d3d1665e432ef563788f47250b60f09fe0eddd7c77"
+    },
+    {
+      "source": "snapshots/other-dashboard-layout-b.html",
+      "copy": "reference/snapshots/other-dashboard-layout-b.html",
+      "sourceSha256": "f92b5946f96c35701432e6bb9c1a36139fab0528932f10aa39a45d76de9742e8"
+    },
+    {
+      "source": "snapshots/other-dashboard-layout-c.html",
+      "copy": "reference/snapshots/other-dashboard-layout-c.html",
+      "sourceSha256": "026b2db55e76a8d8e3e6029bb0aadf272c9ddb5ffab216559a889136fd538a1d"
+    },
+    {
+      "source": "snapshots/other-dashboard-layout-fusion.html",
+      "copy": "reference/snapshots/other-dashboard-layout-fusion.html",
+      "sourceSha256": "c7b874aad1fd30f27549126470b90ab36375072e8ff49b21dc5bcbf1e93a028f"
+    },
+    {
+      "source": "snapshots/other-dashboard-loaded.html",
+      "copy": "reference/snapshots/other-dashboard-loaded.html",
+      "sourceSha256": "3313ff752b1092c0c5eaaf599b4e5613496d91d701142670de83ebfe7a8ebb1e"
+    },
+    {
+      "source": "snapshots/other-dashboard.html",
+      "copy": "reference/snapshots/other-dashboard.html",
+      "sourceSha256": "3313ff752b1092c0c5eaaf599b4e5613496d91d701142670de83ebfe7a8ebb1e"
+    },
+    {
+      "source": "snapshots/other-employee-add-modal-permissions-lower.html",
+      "copy": "reference/snapshots/other-employee-add-modal-permissions-lower.html",
+      "sourceSha256": "bc4d639adb4340757a09f267f7fb3de7329d97a381c57f7147f2d3a97cd39d81"
+    },
+    {
+      "source": "snapshots/other-employee-add-modal.html",
+      "copy": "reference/snapshots/other-employee-add-modal.html",
+      "sourceSha256": "bc4d639adb4340757a09f267f7fb3de7329d97a381c57f7147f2d3a97cd39d81"
+    },
+    {
+      "source": "snapshots/other-employee-analytics-30days.html",
+      "copy": "reference/snapshots/other-employee-analytics-30days.html",
+      "sourceSha256": "d461563a25b59d8be436b49a66d7e772eccc53fa5ba847300b61af13bfbb83ee"
+    },
+    {
+      "source": "snapshots/other-employee-analytics-full.html",
+      "copy": "reference/snapshots/other-employee-analytics-full.html",
+      "sourceSha256": "1b4986f1a5be4e03054769ad31d794897a67abdc8f49d5024454ff4233520bd9"
+    },
+    {
+      "source": "snapshots/other-employee-analytics.html",
+      "copy": "reference/snapshots/other-employee-analytics.html",
+      "sourceSha256": "1b4986f1a5be4e03054769ad31d794897a67abdc8f49d5024454ff4233520bd9"
+    },
+    {
+      "source": "snapshots/other-employee-edit-full.html",
+      "copy": "reference/snapshots/other-employee-edit-full.html",
+      "sourceSha256": "9667124fb171355c449472381a25ce8a0844323d4d9168187d41b84cd2822e89"
+    },
+    {
+      "source": "snapshots/other-employee-edit-taylor-modal.html",
+      "copy": "reference/snapshots/other-employee-edit-taylor-modal.html",
+      "sourceSha256": "d3749db4b6ddf8651e3648d66bd5c3c733084f4f5f0a05001b647e6a16860cb4"
+    },
+    {
+      "source": "snapshots/other-employee-layout-a.html",
+      "copy": "reference/snapshots/other-employee-layout-a.html",
+      "sourceSha256": "a43616df1f7965f8ca95c4fae4cd820790f3d2b1d648ea84ea53176ac350015c"
+    },
+    {
+      "source": "snapshots/other-employee-layout-b.html",
+      "copy": "reference/snapshots/other-employee-layout-b.html",
+      "sourceSha256": "31deb521a883c115e62bae5afdf62921fcf38965bb178f52824d6d9e42bda961"
+    },
+    {
+      "source": "snapshots/other-employee-layout-c.html",
+      "copy": "reference/snapshots/other-employee-layout-c.html",
+      "sourceSha256": "99464ada5c3391d31462377e698e482654e8542b05b9f507f1c4fb996edd2918"
+    },
+    {
+      "source": "snapshots/other-employee-layout-d-all.html",
+      "copy": "reference/snapshots/other-employee-layout-d-all.html",
+      "sourceSha256": "ff40ba4fe49a36d2a224d3817b6004cd7096de3bcac776f6a9f064be44b8bf33"
+    },
+    {
+      "source": "snapshots/other-employee-layout-d.html",
+      "copy": "reference/snapshots/other-employee-layout-d.html",
+      "sourceSha256": "1a732dacbc4c1f9e1a4208a2072f247be7b4f5e6fa85046e2147b4bd1664fada"
+    },
+    {
+      "source": "snapshots/other-employee-management-full.html",
+      "copy": "reference/snapshots/other-employee-management-full.html",
+      "sourceSha256": "78539d9ce7d5e6573cfd4b33dad931be4e43678230789eecdfc4188c0bd543fd"
+    },
+    {
+      "source": "snapshots/other-employee-management.html",
+      "copy": "reference/snapshots/other-employee-management.html",
+      "sourceSha256": "e8785ee9d9fe2a525d00a8382cebc10eaca6e45d4770254626a09ed4d5cc4b1d"
+    },
+    {
+      "source": "snapshots/other-fanvue-creator-dropdown.html",
+      "copy": "reference/snapshots/other-fanvue-creator-dropdown.html",
+      "sourceSha256": "b4483e1e33aad5852208ccac924281f5906fdcacb16e54e966713f0311ef3a04"
+    },
+    {
+      "source": "snapshots/other-fanvue-messages.html",
+      "copy": "reference/snapshots/other-fanvue-messages.html",
+      "sourceSha256": "0478ee5ba321389eb719ee965f56cc18dba61d323a61df3f12e16b1f4eee185d"
+    },
+    {
+      "source": "snapshots/other-fanvue-mode.html",
+      "copy": "reference/snapshots/other-fanvue-mode.html",
+      "sourceSha256": "0478ee5ba321389eb719ee965f56cc18dba61d323a61df3f12e16b1f4eee185d"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-earnings.html",
+      "copy": "reference/snapshots/other-fanvue-native-earnings.html",
+      "sourceSha256": "f8de7c5a7723855893706464608dbad3c4ef3c9adece27d18ed88bd9f0a83242"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-fanvue-settings.html",
+      "copy": "reference/snapshots/other-fanvue-native-fanvue-settings.html",
+      "sourceSha256": "e34b04edfba8f5f78e2e8db70e512822e15fed19a6e6f62b9f73c660556dc4ce"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-home.html",
+      "copy": "reference/snapshots/other-fanvue-native-home.html",
+      "sourceSha256": "23f852e4931672015e075ab8774b0dea83db5259b07293faeb2fe4699f936347"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-insights.html",
+      "copy": "reference/snapshots/other-fanvue-native-insights.html",
+      "sourceSha256": "978a25fa4272d024ebdb8f3ef2409e1743cc635c658f663e6acf95940d656e96"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-lists.html",
+      "copy": "reference/snapshots/other-fanvue-native-lists.html",
+      "sourceSha256": "c4007f46005fc37b0b27612726ae9d944cb32ed90504a4c500ef6f03e28d15cc"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-my-profile.html",
+      "copy": "reference/snapshots/other-fanvue-native-my-profile.html",
+      "sourceSha256": "5a565145641445c0a733275dcf9c2af69da03f7143764ef106bbf88bb5f24f05"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-new-post.html",
+      "copy": "reference/snapshots/other-fanvue-native-new-post.html",
+      "sourceSha256": "4a665dc31dba1d2aa4f694eae9c2bf4caac3107fec1abc519910aa0d30f1f219"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-notifications.html",
+      "copy": "reference/snapshots/other-fanvue-native-notifications.html",
+      "sourceSha256": "95e7813eeb7582c77b00105a9bc584f0fdd8c861691f4c4b3402d0362a06539f"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-payments.html",
+      "copy": "reference/snapshots/other-fanvue-native-payments.html",
+      "sourceSha256": "d13d5ce8fd75a0c09c6fc5b6ef91412944bf370196c6512c49063179a9c91fce"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-queue.html",
+      "copy": "reference/snapshots/other-fanvue-native-queue.html",
+      "sourceSha256": "16615d00173c974023fdcd4b1fb905b6696076861f28dc3c8d32575df2224f76"
+    },
+    {
+      "source": "snapshots/other-fanvue-native-vault.html",
+      "copy": "reference/snapshots/other-fanvue-native-vault.html",
+      "sourceSha256": "c1ec773d423c231367d0466a515c3677d13424a597ec242c7772a2bf3b054421"
+    },
+    {
+      "source": "snapshots/other-fanvue-script-center.html",
+      "copy": "reference/snapshots/other-fanvue-script-center.html",
+      "sourceSha256": "c7cd4fc3a598250d54f58cea2eb5fb96810fb6a0039fff8bfac84a6235d4d0db"
+    },
+    {
+      "source": "snapshots/other-final-dashboard-state.html",
+      "copy": "reference/snapshots/other-final-dashboard-state.html",
+      "sourceSha256": "1e28b6e42094502c3b132c1d279eead960abcff330ac83fb52522e8baac055cf"
+    },
+    {
+      "source": "snapshots/other-messages-insights-complete.html",
+      "copy": "reference/snapshots/other-messages-insights-complete.html",
+      "sourceSha256": "a0a022cff593d59ed1ab1fd927e3f250abaeae59d19902ce461f7dde0f1142c3"
+    },
+    {
+      "source": "snapshots/other-messages-insights-full.html",
+      "copy": "reference/snapshots/other-messages-insights-full.html",
+      "sourceSha256": "a0a022cff593d59ed1ab1fd927e3f250abaeae59d19902ce461f7dde0f1142c3"
+    },
+    {
+      "source": "snapshots/other-messages-insights-scrolled.html",
+      "copy": "reference/snapshots/other-messages-insights-scrolled.html",
+      "sourceSha256": "a0a022cff593d59ed1ab1fd927e3f250abaeae59d19902ce461f7dde0f1142c3"
+    },
+    {
+      "source": "snapshots/other-messages-notes-complete.html",
+      "copy": "reference/snapshots/other-messages-notes-complete.html",
+      "sourceSha256": "906844bd84a70825fae1a76cc6ae7bb3297f638b2477a4ab48347961ae55589c"
+    },
+    {
+      "source": "snapshots/other-messages-notes.html",
+      "copy": "reference/snapshots/other-messages-notes.html",
+      "sourceSha256": "c5cceba2bc19f5ef241f48a241032c6b608c09664f1df035b9a1744ae47489be"
+    },
+    {
+      "source": "snapshots/other-messages-ppv-chart.html",
+      "copy": "reference/snapshots/other-messages-ppv-chart.html",
+      "sourceSha256": "2dd5bd9165e79ff467592b2ce64f8e43c977c276c3e4c0f7d74816a4e8dd90e0"
+    },
+    {
+      "source": "snapshots/other-messages-ppv-complete.html",
+      "copy": "reference/snapshots/other-messages-ppv-complete.html",
+      "sourceSha256": "72e7bd6db25048ee49d2b73fa284b277f65422b6b75ecaecd6fc12bfd06ed97e"
+    },
+    {
+      "source": "snapshots/other-messages-ppv.html",
+      "copy": "reference/snapshots/other-messages-ppv.html",
+      "sourceSha256": "43c6a3a67edccb9e7032b97ea5d36c331c4c180ae8632849bdeb81d68383dd17"
+    },
+    {
+      "source": "snapshots/other-native-bank.html",
+      "copy": "reference/snapshots/other-native-bank.html",
+      "sourceSha256": "14bf31ecb6afa71cc74899a5e98c5a02b54198cf94eb188b4da4ec380ce5af8c"
+    },
+    {
+      "source": "snapshots/other-native-collections.html",
+      "copy": "reference/snapshots/other-native-collections.html",
+      "sourceSha256": "b724befc88798c65e0d87acd211b723b1ff6bc2c2ee5928e6d6ef8cfbd3ffe51"
+    },
+    {
+      "source": "snapshots/other-native-home.html",
+      "copy": "reference/snapshots/other-native-home.html",
+      "sourceSha256": "aaaed3192fd144ce3ed5b5691117a7f6f30df3b6c31006a920c7750ca3ea3bee"
+    },
+    {
+      "source": "snapshots/other-native-my-profile.html",
+      "copy": "reference/snapshots/other-native-my-profile.html",
+      "sourceSha256": "d56762f2f0fbbdb12cd76e50a813a4f29d108e952f07ba0f3077b2097c00262a"
+    },
+    {
+      "source": "snapshots/other-native-new-post.html",
+      "copy": "reference/snapshots/other-native-new-post.html",
+      "sourceSha256": "7950fd723449dd5b16fe5a2d580fee56275ea9272c16284dab0021e81cdad9df"
+    },
+    {
+      "source": "snapshots/other-native-notifications.html",
+      "copy": "reference/snapshots/other-native-notifications.html",
+      "sourceSha256": "e665e723b4ab6528bc1e06e1d63547195305971004bb8672c7a3e0eaf56167d1"
+    },
+    {
+      "source": "snapshots/other-native-of-settings.html",
+      "copy": "reference/snapshots/other-native-of-settings.html",
+      "sourceSha256": "89479a1e0f9aa65b3ba21e9644e17b8877fe8d67c0d917f7945a2fe373ed024c"
+    },
+    {
+      "source": "snapshots/other-native-queue.html",
+      "copy": "reference/snapshots/other-native-queue.html",
+      "sourceSha256": "c380e6daa67f7cf8ca9b278ab13ab38eaf19cbb1344b939173eac036594c9457"
+    },
+    {
+      "source": "snapshots/other-native-release-forms.html",
+      "copy": "reference/snapshots/other-native-release-forms.html",
+      "sourceSha256": "65b7710f439d33f1de387cfd81998730ae01c3d2439d91b8b4b7ae791db9aec3"
+    },
+    {
+      "source": "snapshots/other-native-statements.html",
+      "copy": "reference/snapshots/other-native-statements.html",
+      "sourceSha256": "4796842a7c70f94ff2ffb88dc29e862d158e1431a5135538f84a40a83df65d4d"
+    },
+    {
+      "source": "snapshots/other-native-statistics.html",
+      "copy": "reference/snapshots/other-native-statistics.html",
+      "sourceSha256": "730b688540d372022396f337af12cbc809abc6af83da64f85054967af959b4a4"
+    },
+    {
+      "source": "snapshots/other-native-vault.html",
+      "copy": "reference/snapshots/other-native-vault.html",
+      "sourceSha256": "b2e807aa8b354b308202932dc7f1b96df46f94e724c0ead62d7fb4e4a808aed2"
+    },
+    {
+      "source": "snapshots/other-onlyfans-creator-dropdown.html",
+      "copy": "reference/snapshots/other-onlyfans-creator-dropdown.html",
+      "sourceSha256": "bfa17e3a3f0490cdd463ca7c2d248480ac13c67c8043a4af83f7e9efd3edd8e0"
+    },
+    {
+      "source": "snapshots/other-onlyfans-management-collapsed.html",
+      "copy": "reference/snapshots/other-onlyfans-management-collapsed.html",
+      "sourceSha256": "3bc94d3a133df2cb8b8e1d28e5a09f88304d136b01cb93651a8e869e5486face"
+    },
+    {
+      "source": "snapshots/other-onlyfans-return.html",
+      "copy": "reference/snapshots/other-onlyfans-return.html",
+      "sourceSha256": "097af184ace0386b815a4093a3f9b159530ce9dac8a219d8c8242b43cb45d577"
+    },
+    {
+      "source": "snapshots/other-platform-dropdown.html",
+      "copy": "reference/snapshots/other-platform-dropdown.html",
+      "sourceSha256": "88170d71967b7783f78a9e1d3499a171bbabdda8a41f35335c824a15051af1a8"
+    },
+    {
+      "source": "snapshots/other-script-add-template.html",
+      "copy": "reference/snapshots/other-script-add-template.html",
+      "sourceSha256": "1b71cf0be4bf88ce879f53f867f7c01b8f1860fa17e56fc8102525700ed36b65"
+    },
+    {
+      "source": "snapshots/other-script-analytics.html",
+      "copy": "reference/snapshots/other-script-analytics.html",
+      "sourceSha256": "dd56082455268089a51054c4aafe29733de87311d84b5297f6e4e33b3a6f1c6d"
+    },
+    {
+      "source": "snapshots/other-script-center.html",
+      "copy": "reference/snapshots/other-script-center.html",
+      "sourceSha256": "7a203dd52e94daf1836429236712b4a262dd8351004e4db58a27f0d7e847ce11"
+    },
+    {
+      "source": "snapshots/other-script-list-after-template-inspection.html",
+      "copy": "reference/snapshots/other-script-list-after-template-inspection.html",
+      "sourceSha256": "bfbd76de7b9f2136ffcb4abf83ac269d8def79766bb7e3cdf9c334811d3a47a7"
+    },
+    {
+      "source": "snapshots/other-script-media-complete.html",
+      "copy": "reference/snapshots/other-script-media-complete.html",
+      "sourceSha256": "141b7981d6fbd6759ce457fbf0784b2a6c79e6b0268aae767609c40b30d91247"
+    },
+    {
+      "source": "snapshots/other-script-new-script.html",
+      "copy": "reference/snapshots/other-script-new-script.html",
+      "sourceSha256": "36c8743f0f0f11a398ec9a0aa5dd17bacd5dc0e991e52194ad848f0b767bb1d6"
+    },
+    {
+      "source": "snapshots/other-script-new-subscriber-editor.html",
+      "copy": "reference/snapshots/other-script-new-subscriber-editor.html",
+      "sourceSha256": "a7d01598ec553c67060f5a27ca96fed67ce742af74f59044bcaa93bf542b6763"
+    },
+    {
+      "source": "snapshots/other-script-rules-time-window.html",
+      "copy": "reference/snapshots/other-script-rules-time-window.html",
+      "sourceSha256": "2a8afe2a24151df32a93ce72a25e243b9db31eefb25a038464f6ed7b8da05306"
+    },
+    {
+      "source": "snapshots/other-script-rules.html",
+      "copy": "reference/snapshots/other-script-rules.html",
+      "sourceSha256": "d4030ea5e22592e72ddba6aeae04313a3229bbdaa7fab1ad000755b2d1e3ef84"
+    },
+    {
+      "source": "snapshots/other-script-settings.html",
+      "copy": "reference/snapshots/other-script-settings.html",
+      "sourceSha256": "e321c58e262b5cef88496e1f0539b068e5bd596d958a1f64aff45ec94590898a"
+    },
+    {
+      "source": "snapshots/other-script-template-followups.html",
+      "copy": "reference/snapshots/other-script-template-followups.html",
+      "sourceSha256": "801eb05222b69ee0c4abac725f91e52e26cb19e7ea802d23081bb9e75edc6dd2"
+    },
+    {
+      "source": "snapshots/other-script-template-manual.html",
+      "copy": "reference/snapshots/other-script-template-manual.html",
+      "sourceSha256": "13c80e76ce98e195aa186874d6ffa26b88b9ff08c957be37fd0746e3424c2fc7"
+    },
+    {
+      "source": "snapshots/other-script-template-media.html",
+      "copy": "reference/snapshots/other-script-template-media.html",
+      "sourceSha256": "a98f95b8344e8a2c9c4d023b0a09d7b7033adde86a54d081c2d875e1e93d4c90"
+    },
+    {
+      "source": "snapshots/other-script-template-step1-modal.html",
+      "copy": "reference/snapshots/other-script-template-step1-modal.html",
+      "sourceSha256": "65afeccb65c74029e3c8e741a92870c9e8c1f93101d1b8447c592acda3801c23"
+    },
+    {
+      "source": "snapshots/other-sidebar-collapsed.html",
+      "copy": "reference/snapshots/other-sidebar-collapsed.html",
+      "sourceSha256": "48402f3483aebdf7f1b68e873951ca525ddaf89d33a93afd8d1cd15ee68f5a32"
+    },
+    {
+      "source": "html/010-onlyfans-ai-mode-default.html",
+      "copy": "reference/html/010-onlyfans-ai-mode-default.html",
+      "sourceSha256": "2b68f65eb44502e955281742ed5a0cef45815106fc950b764dc5e89087d0f5c1"
+    },
+    {
+      "source": "html/020-onlyfans-luna-persona.html",
+      "copy": "reference/html/020-onlyfans-luna-persona.html",
+      "sourceSha256": "2248973b90915d243eb8101bd846ce7b1504d56f0929a9c9ea71bde368f56e58"
+    },
+    {
+      "source": "html/021-onlyfans-luna-content-limits.html",
+      "copy": "reference/html/021-onlyfans-luna-content-limits.html",
+      "sourceSha256": "d7fcb2866412b9b80fb2a86e65dddc7cd5fc75e8bbdfe21d53c08232400180cc"
+    },
+    {
+      "source": "html/022-onlyfans-luna-selling.html",
+      "copy": "reference/html/022-onlyfans-luna-selling.html",
+      "sourceSha256": "321974384bfa26b40fc544e13c2bf5588da6791c634a01b5d8cbe0d7ca503ac8"
+    },
+    {
+      "source": "html/023-onlyfans-luna-ppv-ladder.html",
+      "copy": "reference/html/023-onlyfans-luna-ppv-ladder.html",
+      "sourceSha256": "4570cd805503562e65d1875b9edfb67fe5054675ed5ef275dece4a53c55b644e"
+    },
+    {
+      "source": "html/024-onlyfans-luna-funnel-pacing.html",
+      "copy": "reference/html/024-onlyfans-luna-funnel-pacing.html",
+      "sourceSha256": "458c098b305f624bea31f804aae8affac2ec441673b54111c21a5a28f63c96ff"
+    },
+    {
+      "source": "html/025-onlyfans-luna-chat-behavior.html",
+      "copy": "reference/html/025-onlyfans-luna-chat-behavior.html",
+      "sourceSha256": "73ed6dfa77528ab70d35f130203bb22775786f4d1c09c57e5d1851f85a4998da"
+    },
+    {
+      "source": "html/026-onlyfans-luna-automation.html",
+      "copy": "reference/html/026-onlyfans-luna-automation.html",
+      "sourceSha256": "38872faaa1076683783a798525426beca9ce6fd5f0c206c12b40ad364a83d6e1"
+    },
+    {
+      "source": "html/027-onlyfans-luna-fan-lists.html",
+      "copy": "reference/html/027-onlyfans-luna-fan-lists.html",
+      "sourceSha256": "6e4f3b7ef9747bb01128057b44e33fdd403ecb39f31b4f528c25e7606325ef50"
+    },
+    {
+      "source": "html/028-onlyfans-luna-safety.html",
+      "copy": "reference/html/028-onlyfans-luna-safety.html",
+      "sourceSha256": "2fba9690070fe516a3a177f3909b289c3bc556ed063e1c969072d0e2e287162c"
+    },
+    {
+      "source": "html/030-platform-menu.html",
+      "copy": "reference/html/030-platform-menu.html",
+      "sourceSha256": "6a79c91e4ebccaf8e61799c5e34a75e18eb07d98924fc98e5e8d2c558c2fa062"
+    },
+    {
+      "source": "html/040-fanvue-maya-ai-mode.html",
+      "copy": "reference/html/040-fanvue-maya-ai-mode.html",
+      "sourceSha256": "a9e65def1f9320f9bac2d6101c58ed6ef00ca602ebecdb2d68101aebb4542b43"
+    },
+    {
+      "source": "html/041-fanvue-maya-persona.html",
+      "copy": "reference/html/041-fanvue-maya-persona.html",
+      "sourceSha256": "17d543d6a6417c6a5fc54d41d9968acd5b43f7441c5334d9801ee81513050253"
+    },
+    {
+      "source": "html/042-fanvue-maya-content-limits.html",
+      "copy": "reference/html/042-fanvue-maya-content-limits.html",
+      "sourceSha256": "8779bb39c2f729c3fc61c93dd88a2b6f76a175e6127f049ebdd9894ff991696c"
+    },
+    {
+      "source": "html/043-fanvue-maya-selling.html",
+      "copy": "reference/html/043-fanvue-maya-selling.html",
+      "sourceSha256": "735e8f689618a02e1d47b12479e09a52ca9183e72f04d162925bdffd23203575"
+    },
+    {
+      "source": "html/044-fanvue-maya-ppv-ladder.html",
+      "copy": "reference/html/044-fanvue-maya-ppv-ladder.html",
+      "sourceSha256": "4d86dc0095b1eea396c4bb7db144ed63782ff5bba269077ef703df99762d1759"
+    },
+    {
+      "source": "html/045-fanvue-maya-funnel-pacing.html",
+      "copy": "reference/html/045-fanvue-maya-funnel-pacing.html",
+      "sourceSha256": "e05221b3713b897cf3636c38cc995534ca0323610e2aa4c4c7451248d9eda1db"
+    },
+    {
+      "source": "html/046-fanvue-maya-chat-behavior.html",
+      "copy": "reference/html/046-fanvue-maya-chat-behavior.html",
+      "sourceSha256": "8d1d5f1aacdb9ee8601606690599ac3487de86d49b091ac250c3a5567c27978c"
+    },
+    {
+      "source": "html/047-fanvue-maya-automation.html",
+      "copy": "reference/html/047-fanvue-maya-automation.html",
+      "sourceSha256": "67341c5f573a999d52f46807a8642e6ba952e90be1c989bebe30b0bb9581d1fe"
+    },
+    {
+      "source": "html/048-fanvue-maya-fan-lists.html",
+      "copy": "reference/html/048-fanvue-maya-fan-lists.html",
+      "sourceSha256": "fa393c13ff7ecd5716e1da3a8ec2e03bdcab7da09ce97519bed23ae3b8895146"
+    },
+    {
+      "source": "html/049-fanvue-maya-safety.html",
+      "copy": "reference/html/049-fanvue-maya-safety.html",
+      "sourceSha256": "1285c6b839e29f34f512eb54538b3f93d1cda0f8bd1ad05c3e9d696943453c12"
+    },
+    {
+      "source": "html/060-fanvue-aria-ai-mode.html",
+      "copy": "reference/html/060-fanvue-aria-ai-mode.html",
+      "sourceSha256": "ac0205fea699db20c2d93ec74baa0e89e0a84205f4bde76e2b828334a1f2b968"
+    },
+    {
+      "source": "html/061-fanvue-aria-persona.html",
+      "copy": "reference/html/061-fanvue-aria-persona.html",
+      "sourceSha256": "86ddfa169fea6f6ae653e5fcd17e33cfd4b8871ecff0dd2b07074089f9a69d1b"
+    },
+    {
+      "source": "html/062-fanvue-aria-content-limits.html",
+      "copy": "reference/html/062-fanvue-aria-content-limits.html",
+      "sourceSha256": "a91fbc25b1ea75ce937a8c4e8aa26ad3b7c92ca53fb3c7f55a0d611ebb3cab9a"
+    },
+    {
+      "source": "html/063-fanvue-aria-selling.html",
+      "copy": "reference/html/063-fanvue-aria-selling.html",
+      "sourceSha256": "216e86663b9f4c3e1423e2c987b52ff5fe80cd1393091f2321c731acfa716f79"
+    },
+    {
+      "source": "html/064-fanvue-aria-ppv-ladder.html",
+      "copy": "reference/html/064-fanvue-aria-ppv-ladder.html",
+      "sourceSha256": "d4cf227da974b7ab1ddd0578a7cd01b74c9a6042f49e530f494082644baaf53f"
+    },
+    {
+      "source": "html/065-fanvue-aria-funnel-pacing.html",
+      "copy": "reference/html/065-fanvue-aria-funnel-pacing.html",
+      "sourceSha256": "27b7fc06d26e2a7c160c205bdeb7a22edc42cd8531cb40d6ba10de467499687b"
+    },
+    {
+      "source": "html/066-fanvue-aria-chat-behavior.html",
+      "copy": "reference/html/066-fanvue-aria-chat-behavior.html",
+      "sourceSha256": "2061003a429f7c0840636fafb38073b380da297a639542918b1267117877a66d"
+    },
+    {
+      "source": "html/067-fanvue-aria-automation.html",
+      "copy": "reference/html/067-fanvue-aria-automation.html",
+      "sourceSha256": "8721f75641fa3006120e72580e950e3cf514c1d19a75ef2f8fc13dac5aafaac0"
+    },
+    {
+      "source": "html/068-fanvue-aria-fan-lists.html",
+      "copy": "reference/html/068-fanvue-aria-fan-lists.html",
+      "sourceSha256": "c537b614e3d5384e1cc8d5ad950ddd121db2a952f03e84ba660c25420b63be74"
+    },
+    {
+      "source": "html/069-fanvue-aria-safety.html",
+      "copy": "reference/html/069-fanvue-aria-safety.html",
+      "sourceSha256": "9f2735b1cbc0a48c16301a1e8c9d85ce728727c2b6f84d1018c4edbc897d6959"
+    },
+    {
+      "source": "html/080-maya-new-sub-only-unsaved.html",
+      "copy": "reference/html/080-maya-new-sub-only-unsaved.html",
+      "sourceSha256": "7a7c92d70d7a544aa1d829f10608835b614a42c5c43577bcff54ce6061a63955"
+    },
+    {
+      "source": "html/081-maya-persona-copy-dialog.html",
+      "copy": "reference/html/081-maya-persona-copy-dialog.html",
+      "sourceSha256": "028b663941f98c84924817351eda3bb3106a81a7f7627144692b58d3901df324"
+    },
+    {
+      "source": "html/082-maya-automation-copy-disabled.html",
+      "copy": "reference/html/082-maya-automation-copy-disabled.html",
+      "sourceSha256": "67341c5f573a999d52f46807a8642e6ba952e90be1c989bebe30b0bb9581d1fe"
+    },
+    {
+      "source": "html/083-maya-human-chatters-enabled-unsaved.html",
+      "copy": "reference/html/083-maya-human-chatters-enabled-unsaved.html",
+      "sourceSha256": "784b6d17cb19b1131f2b195472b3e687ecb5369854b574e79ab1d0ed190a79f2"
+    },
+    {
+      "source": "html/084-maya-chat-behavior-controls.html",
+      "copy": "reference/html/084-maya-chat-behavior-controls.html",
+      "sourceSha256": "a24925b852537224c4197a3d28c679e1845049e035728ee3f3e49dc4c159003e"
+    },
+    {
+      "source": "html/085-maya-fan-list-overrides.html",
+      "copy": "reference/html/085-maya-fan-list-overrides.html",
+      "sourceSha256": "fa393c13ff7ecd5716e1da3a8ec2e03bdcab7da09ce97519bed23ae3b8895146"
+    },
+    {
+      "source": "html/086-maya-ai-paused.html",
+      "copy": "reference/html/086-maya-ai-paused.html",
+      "sourceSha256": "4262679109c23fe376d09452be7f36cc18edfe3bcf65e56ab63e04d4a8074892"
+    },
+    {
+      "source": "html/100-guided-tour-dashboard-frame-0.html",
+      "copy": "reference/html/100-guided-tour-dashboard-frame-0.html",
+      "sourceSha256": "2db841185eacac208df7f58c24b2b6a45bab774ece93f5608a6dbce7502d5691"
+    },
+    {
+      "source": "html/100-guided-tour-dashboard.html",
+      "copy": "reference/html/100-guided-tour-dashboard.html",
+      "sourceSha256": "5a23c0c570fbae0b88d90a30f179c99d23a930b75c7b354e438c692292a3d8a8"
+    },
+    {
+      "source": "html/101-guided-tour-ppv-ladder-frame-0.html",
+      "copy": "reference/html/101-guided-tour-ppv-ladder-frame-0.html",
+      "sourceSha256": "5720af7599552ae3c7f07feed83b5b6ee03a9bd3f4fe94c49b3c49dcd4adce2f"
+    },
+    {
+      "source": "html/101-guided-tour-ppv-ladder.html",
+      "copy": "reference/html/101-guided-tour-ppv-ladder.html",
+      "sourceSha256": "146dd36f6e5031e0cce72d4f0ecdd746748803fc17e38d103fcf4fdfb095be1f"
+    },
+    {
+      "source": "html/102-guided-tour-persona-frame-0.html",
+      "copy": "reference/html/102-guided-tour-persona-frame-0.html",
+      "sourceSha256": "f70e3207978cbbf9d576f3ec0019b67f841dffcd0896d937f47613c4ab976d1d"
+    },
+    {
+      "source": "html/102-guided-tour-persona.html",
+      "copy": "reference/html/102-guided-tour-persona.html",
+      "sourceSha256": "48b733cea03ecf863bc2589b7cbb77375eee8276c1c9088e6f018e42c43e6d06"
+    },
+    {
+      "source": "html/103-guided-tour-selling-frame-0.html",
+      "copy": "reference/html/103-guided-tour-selling-frame-0.html",
+      "sourceSha256": "1bfe5151c59f39cbdda1b4ab3b23e3dabd579759f32ddd8818635cbb258e150a"
+    },
+    {
+      "source": "html/103-guided-tour-selling.html",
+      "copy": "reference/html/103-guided-tour-selling.html",
+      "sourceSha256": "657b78d12b710077fbebe9c35cb366a74ee7771e34d01a262f84f47a103b8823"
+    },
+    {
+      "source": "html/104-guided-tour-fan-insights-frame-0.html",
+      "copy": "reference/html/104-guided-tour-fan-insights-frame-0.html",
+      "sourceSha256": "e1b344ff7ee5eaf167cb057990e3d4e8ea18a7a817186d5d62637425e615dcc7"
+    },
+    {
+      "source": "html/104-guided-tour-fan-insights.html",
+      "copy": "reference/html/104-guided-tour-fan-insights.html",
+      "sourceSha256": "16eda639a253cc8ca94fe96de71975293453eaa28edaae62b74983002f0c5d1c"
+    },
+    {
+      "source": "html/105-guided-tour-analytics-frame-0.html",
+      "copy": "reference/html/105-guided-tour-analytics-frame-0.html",
+      "sourceSha256": "84f20fa2e23ff2ceb536d05debfd2339d486a4231bbab2c2fc4809272924a65d"
+    },
+    {
+      "source": "html/105-guided-tour-analytics.html",
+      "copy": "reference/html/105-guided-tour-analytics.html",
+      "sourceSha256": "c9c01cdf1c097520e11b47c8f6f27560744864fa18e0c549fed94cf385dcfc0f"
+    },
+    {
+      "source": "html/106-guided-tour-team-frame-0.html",
+      "copy": "reference/html/106-guided-tour-team-frame-0.html",
+      "sourceSha256": "1121dfde12b3c5138ebbfd66fd2b48ae5b188bc24c9d37b0fadb2913a7e6279f"
+    },
+    {
+      "source": "html/106-guided-tour-team.html",
+      "copy": "reference/html/106-guided-tour-team.html",
+      "sourceSha256": "f120651fb06dfc43569058bbe4abe1ca37c2eee6c1e6ca7aa8bdf4c62bed9a07"
+    },
+    {
+      "source": "html/107-guided-tour-billing-frame-0.html",
+      "copy": "reference/html/107-guided-tour-billing-frame-0.html",
+      "sourceSha256": "f20d1db28f2104c5317d325274f91f859fd66a1818fbeab20ea9bb40fb279116"
+    },
+    {
+      "source": "html/107-guided-tour-billing.html",
+      "copy": "reference/html/107-guided-tour-billing.html",
+      "sourceSha256": "fa048849cfdceb3bc9732fe15f8ea1057f60d3c7e71393a59ba151e6452070c9"
+    },
+    {
+      "source": "html/fanops-fv-custom-cancelled-filter.html",
+      "copy": "reference/html/fanops-fv-custom-cancelled-filter.html",
+      "sourceSha256": "40f51cff6814fa60197fe4cffc492c8c95c3b2091b480d056413b6740567462e"
+    },
+    {
+      "source": "html/fanops-fv-custom-delivered-filter.html",
+      "copy": "reference/html/fanops-fv-custom-delivered-filter.html",
+      "sourceSha256": "1e2dd3ad13855122f0ba2ec1d92ce52383dfdf9cd7dd5506f41315f9f700682e"
+    },
+    {
+      "source": "html/fanops-fv-custom-in-progress-filter.html",
+      "copy": "reference/html/fanops-fv-custom-in-progress-filter.html",
+      "sourceSha256": "87a0c59298b6bc7286f94d0c8c95e3988ea4880d78e66cf81b1550c2f8cc4f1c"
+    },
+    {
+      "source": "html/fanops-fv-custom-paid-filter.html",
+      "copy": "reference/html/fanops-fv-custom-paid-filter.html",
+      "sourceSha256": "877f633770c0d8701a50ea0ecf73feddb4f28bad68a0d4eb1daed577ee03843c"
+    },
+    {
+      "source": "html/fanops-fv-custom-pending-filter.html",
+      "copy": "reference/html/fanops-fv-custom-pending-filter.html",
+      "sourceSha256": "8d01ec5c4992c3081fbd89891738494ea325dfd3743b78ad28a1b87a09f98839"
+    },
+    {
+      "source": "html/fanops-fv-custom-requests.html",
+      "copy": "reference/html/fanops-fv-custom-requests.html",
+      "sourceSha256": "2479ab2ebfbe4899c51eca58e6e79c0c7571eebd09d44628bfae90b5ab16b0b2"
+    },
+    {
+      "source": "html/fanops-fv-custom-status-options.html",
+      "copy": "reference/html/fanops-fv-custom-status-options.html",
+      "sourceSha256": "2479ab2ebfbe4899c51eca58e6e79c0c7571eebd09d44628bfae90b5ab16b0b2"
+    },
+    {
+      "source": "html/fanops-fv-fan-add-list.html",
+      "copy": "reference/html/fanops-fv-fan-add-list.html",
+      "sourceSha256": "ec66191e268f3d8bae85e85a71d5b5df476a8aff1dee3d3593d5560f8aec1326"
+    },
+    {
+      "source": "html/fanops-fv-fan-center-refresh.html",
+      "copy": "reference/html/fanops-fv-fan-center-refresh.html",
+      "sourceSha256": "b0b2f3c3fc3f43b0f0e53cc8b1c251e8066a58f4a5bf8656da4b8c3078ebc5e0"
+    },
+    {
+      "source": "html/fanops-fv-fan-center.html",
+      "copy": "reference/html/fanops-fv-fan-center.html",
+      "sourceSha256": "b0b2f3c3fc3f43b0f0e53cc8b1c251e8066a58f4a5bf8656da4b8c3078ebc5e0"
+    },
+    {
+      "source": "html/fanops-fv-fan-profile.html",
+      "copy": "reference/html/fanops-fv-fan-profile.html",
+      "sourceSha256": "d4da357567746a345ef9db3c379664e565966b452eb4578ecc48e629cd238c50"
+    },
+    {
+      "source": "html/fanops-fv-fans-active-subs.html",
+      "copy": "reference/html/fanops-fv-fans-active-subs.html",
+      "sourceSha256": "a1e322f26b57a91b0adff9c2835ebca5691e70ae07128b39b5824dbf3561ebee"
+    },
+    {
+      "source": "html/fanops-fv-fans-all-restored.html",
+      "copy": "reference/html/fanops-fv-fans-all-restored.html",
+      "sourceSha256": "1d7b50c2b8eb527d4ab7f32faac16883bec6fd34553e055c1c4b8770f0a9989b"
+    },
+    {
+      "source": "html/fanops-fv-fans-free-trial.html",
+      "copy": "reference/html/fanops-fv-fans-free-trial.html",
+      "sourceSha256": "e12df7906e18339173675cc47f877cfb1c8646292859cd6a691398458e0fbf30"
+    },
+    {
+      "source": "html/fanops-fv-fans-last-purchase.html",
+      "copy": "reference/html/fanops-fv-fans-last-purchase.html",
+      "sourceSha256": "a9b5ca72ecbfa22e865ab4793234819b38cbd14a1c422b0a81941c8d50cab7cb"
+    },
+    {
+      "source": "html/fanops-fv-fans-last-seen.html",
+      "copy": "reference/html/fanops-fv-fans-last-seen.html",
+      "sourceSha256": "1038286a20f5428405aa895a0fbc5deff4a3d56b7de55397b1de9be9bb3b5678"
+    },
+    {
+      "source": "html/fanops-fv-fans-never-spent.html",
+      "copy": "reference/html/fanops-fv-fans-never-spent.html",
+      "sourceSha256": "69e42578ba1e95d54400e9448c59e567d6d0a235453e2d55aa5901971015cfd3"
+    },
+    {
+      "source": "html/fanops-fv-fans-paid.html",
+      "copy": "reference/html/fanops-fv-fans-paid.html",
+      "sourceSha256": "b24ea7a167cd5c46a4c7e7efd128f0089ed46eab69479f248c202653cadbefa5"
+    },
+    {
+      "source": "html/fanops-fv-fans-platform-regulars.html",
+      "copy": "reference/html/fanops-fv-fans-platform-regulars.html",
+      "sourceSha256": "745c24c660b2890f928903a2cdf9a3eb1dcfc81b058482c4fd71b77d2dea7ff6"
+    },
+    {
+      "source": "html/fanops-fv-fans-platform-whales.html",
+      "copy": "reference/html/fanops-fv-fans-platform-whales.html",
+      "sourceSha256": "5e10c9540429f1567b5526de775775e775d77a88e0e304784cd667c2e99cb851"
+    },
+    {
+      "source": "html/fanops-fv-fans-prospects.html",
+      "copy": "reference/html/fanops-fv-fans-prospects.html",
+      "sourceSha256": "30b7a1c8446570461c475aebb51029ac79dff286ae5a436fa4c84d0c542049e3"
+    },
+    {
+      "source": "html/fanops-fv-fans-search-empty.html",
+      "copy": "reference/html/fanops-fv-fans-search-empty.html",
+      "sourceSha256": "0d6f4cef3a4052512dab42894ed9738612b4c77f645563f7d047c81df505e6c7"
+    },
+    {
+      "source": "html/fanops-fv-fans-search-match.html",
+      "copy": "reference/html/fanops-fv-fans-search-match.html",
+      "sourceSha256": "a9cc071bfffb1e8562bf0abf6cc836d0a485cf96aa1ae8cb1c1f4d1a1b4695e9"
+    },
+    {
+      "source": "html/fanops-fv-fans-silent-spenders.html",
+      "copy": "reference/html/fanops-fv-fans-silent-spenders.html",
+      "sourceSha256": "d25f55a8d4fa161cd28a8b4be91e4c8ed92a811590dae270fe6a8e1909cb5ec6"
+    },
+    {
+      "source": "html/fanops-fv-fans-tippers.html",
+      "copy": "reference/html/fanops-fv-fans-tippers.html",
+      "sourceSha256": "483b2bdca24118ab84b570c67a2e4c64cd2528f1c556e3d361fd6f8167c4b068"
+    },
+    {
+      "source": "html/fanops-fv-fans-whales.html",
+      "copy": "reference/html/fanops-fv-fans-whales.html",
+      "sourceSha256": "f193d49339ab498b2257aa55e5f584d0085c5e2423ce26fd8970e634b4ae727a"
+    },
+    {
+      "source": "html/fanops-fv-fans-win-back.html",
+      "copy": "reference/html/fanops-fv-fans-win-back.html",
+      "sourceSha256": "d49ffa1b9a5ad40f5eefa6038df50abd2b8036d2e14755099004d2ab1ccdb656"
+    },
+    {
+      "source": "html/fanops-of-custom-cancelled-filter.html",
+      "copy": "reference/html/fanops-of-custom-cancelled-filter.html",
+      "sourceSha256": "af191febaf97d5563044f150d5438c99cf8c419fdbf8a94d7e23d184e4bae10d"
+    },
+    {
+      "source": "html/fanops-of-custom-delivered-filter.html",
+      "copy": "reference/html/fanops-of-custom-delivered-filter.html",
+      "sourceSha256": "9d7dcebdc0535e9f1f1f9373b8002b45c4d127551d4aaf2a17c4478cadecf0a7"
+    },
+    {
+      "source": "html/fanops-of-custom-in-progress-filter.html",
+      "copy": "reference/html/fanops-of-custom-in-progress-filter.html",
+      "sourceSha256": "58cbc219778195c5c41aaacdaa5b51db38b515221e4a37fc7999eb17beb8c5c8"
+    },
+    {
+      "source": "html/fanops-of-custom-paid-filter.html",
+      "copy": "reference/html/fanops-of-custom-paid-filter.html",
+      "sourceSha256": "c1822459943785e26ab480f20c4e515c583c5028759d1ba25b7da07574e3a57a"
+    },
+    {
+      "source": "html/fanops-of-custom-pending-filter.html",
+      "copy": "reference/html/fanops-of-custom-pending-filter.html",
+      "sourceSha256": "db0d00b9398f3d531947706b84e1d83e901dbfd35b7b47817f1e675bff4ce646"
+    },
+    {
+      "source": "html/fanops-of-custom-requests-refresh.html",
+      "copy": "reference/html/fanops-of-custom-requests-refresh.html",
+      "sourceSha256": "d11c71b4637bc4d2437dd538672deb5c161bf7af19295279c7f29a2bdd974cbc"
+    },
+    {
+      "source": "html/fanops-of-custom-requests.html",
+      "copy": "reference/html/fanops-of-custom-requests.html",
+      "sourceSha256": "d11c71b4637bc4d2437dd538672deb5c161bf7af19295279c7f29a2bdd974cbc"
+    },
+    {
+      "source": "html/fanops-of-custom-status-options.html",
+      "copy": "reference/html/fanops-of-custom-status-options.html",
+      "sourceSha256": "d11c71b4637bc4d2437dd538672deb5c161bf7af19295279c7f29a2bdd974cbc"
+    },
+    {
+      "source": "html/fanops-of-fan-add-list.html",
+      "copy": "reference/html/fanops-of-fan-add-list.html",
+      "sourceSha256": "f6abe4ac64fe9a615bf94fe5dfa7074df9723939cae865571f775a6349f0245c"
+    },
+    {
+      "source": "html/fanops-of-fan-center-verified.html",
+      "copy": "reference/html/fanops-of-fan-center-verified.html",
+      "sourceSha256": "326e84d26f14db875d0063e989b9dc77b2d20253c98c31fa4995866d9ada03e0"
+    },
+    {
+      "source": "html/fanops-of-fan-center.html",
+      "copy": "reference/html/fanops-of-fan-center.html",
+      "sourceSha256": "f42b3c1f126c5484d93ccf1b600bbc03e0399f283e694e19882e779f6b2e10df"
+    },
+    {
+      "source": "html/fanops-of-fan-profile.html",
+      "copy": "reference/html/fanops-of-fan-profile.html",
+      "sourceSha256": "b2484cd016ac68ad03fb7b85302220a107d421fef4cf8e02b4b51d56aee4d297"
+    },
+    {
+      "source": "html/fanops-of-fans-active-subs.html",
+      "copy": "reference/html/fanops-of-fans-active-subs.html",
+      "sourceSha256": "5ed5f809caaba0812eafedabf5d1bb2b09a0e13b94e423f1815f871bcd158300"
+    },
+    {
+      "source": "html/fanops-of-fans-free-trial.html",
+      "copy": "reference/html/fanops-of-fans-free-trial.html",
+      "sourceSha256": "3d7cf1d3b0f9811ffcba76e57d279c41bd07fccc1aa1d15235e1abac340c12e3"
+    },
+    {
+      "source": "html/fanops-of-fans-last-purchase.html",
+      "copy": "reference/html/fanops-of-fans-last-purchase.html",
+      "sourceSha256": "c4ae800f199b22fad4d7e6c274389b931eed8c8fa2f9e62a6f9c053154fc6ee3"
+    },
+    {
+      "source": "html/fanops-of-fans-last-seen.html",
+      "copy": "reference/html/fanops-of-fans-last-seen.html",
+      "sourceSha256": "b4a85c1f51a595140bc57dfb35a1531c164009e07ed38eed90b061a6e401137d"
+    },
+    {
+      "source": "html/fanops-of-fans-never-spent.html",
+      "copy": "reference/html/fanops-of-fans-never-spent.html",
+      "sourceSha256": "9b8236295197f10f7ece6e5352ebeedb5490c0c0725d127fe91e04298459de8a"
+    },
+    {
+      "source": "html/fanops-of-fans-paid.html",
+      "copy": "reference/html/fanops-of-fans-paid.html",
+      "sourceSha256": "0a9f982dc618ecf0b0c38dd017db5b9f62eccf48d64517b47bac6711a1329309"
+    },
+    {
+      "source": "html/fanops-of-fans-platform-regulars.html",
+      "copy": "reference/html/fanops-of-fans-platform-regulars.html",
+      "sourceSha256": "864f152bde8bc1cddcbb05aaac7d9638e0baa1f2f75cab321404c92649717d78"
+    },
+    {
+      "source": "html/fanops-of-fans-platform-whales.html",
+      "copy": "reference/html/fanops-of-fans-platform-whales.html",
+      "sourceSha256": "d22fe0947f0af6384e77a2bbdf1bd7c5b6d2a25a49d09b45928d0d6d8dc91a42"
+    },
+    {
+      "source": "html/fanops-of-fans-prospects.html",
+      "copy": "reference/html/fanops-of-fans-prospects.html",
+      "sourceSha256": "e518178fdef6c2878c3437e769c73d902aee01bdf13100fc92fe74eead5f5d31"
+    },
+    {
+      "source": "html/fanops-of-fans-search-empty.html",
+      "copy": "reference/html/fanops-of-fans-search-empty.html",
+      "sourceSha256": "3056d7d40e63aa1c5d4b6aed0d2bf265e7f1f8bbdc5730bd0cb1dfd674e3dce9"
+    },
+    {
+      "source": "html/fanops-of-fans-search-match.html",
+      "copy": "reference/html/fanops-of-fans-search-match.html",
+      "sourceSha256": "568704a602ed8e0105134b0b5ef14c1718edfed65897debc6c4b9901eaa2ae5a"
+    },
+    {
+      "source": "html/fanops-of-fans-silent-spenders.html",
+      "copy": "reference/html/fanops-of-fans-silent-spenders.html",
+      "sourceSha256": "685cd0a9fb9037b43e3975a43d211237117f94545b03f6f2faf29cee62c3f505"
+    },
+    {
+      "source": "html/fanops-of-fans-tippers.html",
+      "copy": "reference/html/fanops-of-fans-tippers.html",
+      "sourceSha256": "fa6de35baaad2636bfe6f9ab58f23cda7f880367ec9c77ec6d4d3a01dd420b50"
+    },
+    {
+      "source": "html/fanops-of-fans-whales.html",
+      "copy": "reference/html/fanops-of-fans-whales.html",
+      "sourceSha256": "332611d2e9edefac94b0f12f98dcb33cbdaeee22f1182dc01fb5a453c52548c1"
+    },
+    {
+      "source": "html/fanops-of-fans-win-back.html",
+      "copy": "reference/html/fanops-of-fans-win-back.html",
+      "sourceSha256": "094188032d7fa03e610f1d6d2216a2a40d795e51df3d6e078d355321c1c71bc6"
+    },
+    {
+      "source": "html/fanops-of-mass-messages-refresh.html",
+      "copy": "reference/html/fanops-of-mass-messages-refresh.html",
+      "sourceSha256": "06a5e968cf3488ba59c279d3cd3b523debb379c008c8965b81a1aab7febb56a7"
+    },
+    {
+      "source": "html/fanops-of-mass-messages.html",
+      "copy": "reference/html/fanops-of-mass-messages.html",
+      "sourceSha256": "06a5e968cf3488ba59c279d3cd3b523debb379c008c8965b81a1aab7febb56a7"
+    },
+    {
+      "source": "html/fanops-of-mass-sent.html",
+      "copy": "reference/html/fanops-of-mass-sent.html",
+      "sourceSha256": "c0167ea90541e8b5dbf5bab96a1b1d180471631fde8370c8fa7db0131b72e1ac"
+    },
+    {
+      "source": "html/fanops-of-mass-unsent.html",
+      "copy": "reference/html/fanops-of-mass-unsent.html",
+      "sourceSha256": "a84faf8cb326b4ccc30f54df6b97461eb4db17a920db48fcb102ea676a62bcbf"
+    },
+    {
+      "source": "html/index.html",
+      "copy": "reference/html/index.html",
+      "sourceSha256": "c6e3f634e1c406919c08ed87e765145c43c61cfbbde18bcc24347933eeff4a95"
+    },
+    {
+      "source": "html/other-agency-billing.html",
+      "copy": "reference/html/other-agency-billing.html",
+      "sourceSha256": "fd8f67db5fc64e6a6c0742bfe9f1caa395c925449238c5b376e1fb07b55037f0"
+    },
+    {
+      "source": "html/other-agency-nav-collapsed.html",
+      "copy": "reference/html/other-agency-nav-collapsed.html",
+      "sourceSha256": "beeb61ce49d97cb0fe75a2639b7b0aa11ed3d9e4cb3e68523f8c5a137c964d84"
+    },
+    {
+      "source": "html/other-agency-preferences-dark.html",
+      "copy": "reference/html/other-agency-preferences-dark.html",
+      "sourceSha256": "621730a7c6cae0537a6b0b15bb82948a452b71c652613252322685720a01dc91"
+    },
+    {
+      "source": "html/other-agency-sensitive-words.html",
+      "copy": "reference/html/other-agency-sensitive-words.html",
+      "sourceSha256": "02f1bae960ddcfcf3c28669d0001e6c8e6bbaeb387558340611ea34333dc81c0"
+    },
+    {
+      "source": "html/other-agency-settings.html",
+      "copy": "reference/html/other-agency-settings.html",
+      "sourceSha256": "ee24c489ae8fdd2ec008842bd042bea12bd59e2db0380390cfd61f6562ddecb3"
+    },
+    {
+      "source": "html/other-card-lab-all-platforms.html",
+      "copy": "reference/html/other-card-lab-all-platforms.html",
+      "sourceSha256": "d5b7540d27b3c87f7de86e0f2b36ed5555ebb3021291ee7b5b80c8c017007a00"
+    },
+    {
+      "source": "html/other-card-lab-fanvue.html",
+      "copy": "reference/html/other-card-lab-fanvue.html",
+      "sourceSha256": "90fad6d3efa62a29bb02a3574cdb7e4d7f26f81e4a4aa0c6c06daca50461fc58"
+    },
+    {
+      "source": "html/other-card-lab.html",
+      "copy": "reference/html/other-card-lab.html",
+      "sourceSha256": "3af98caeaaf40ce6e5f44e8709e1289d0d43b9dde56c0e9a1bd2811b0745890f"
+    },
+    {
+      "source": "html/other-creator-add-fanvue-modal.html",
+      "copy": "reference/html/other-creator-add-fanvue-modal.html",
+      "sourceSha256": "bd4e1868ec7b1e3b57cdf175b144fd80934c00d2bb39d6a58e56234779dc0972"
+    },
+    {
+      "source": "html/other-creator-add-modal.html",
+      "copy": "reference/html/other-creator-add-modal.html",
+      "sourceSha256": "17c93051feadbd597eb776f2f82939352c824d29c6f703a487a6efe89d92190d"
+    },
+    {
+      "source": "html/other-creator-analytics-detail.html",
+      "copy": "reference/html/other-creator-analytics-detail.html",
+      "sourceSha256": "7eb83f8e9c3d8f9226c9af76cebfa9fc2e9065f13375485e2429063e35d9c862"
+    },
+    {
+      "source": "html/other-creator-analytics-fanvue-filter.html",
+      "copy": "reference/html/other-creator-analytics-fanvue-filter.html",
+      "sourceSha256": "ee56f9fc9af75944bd83c1b82d3037bb70fe230a31e5b57d00572ca848707eb5"
+    },
+    {
+      "source": "html/other-creator-analytics-full.html",
+      "copy": "reference/html/other-creator-analytics-full.html",
+      "sourceSha256": "38e335dc03f504dac6b1400bdb9bdab8da15651b5664a4b6a058e35b3fc5d25e"
+    },
+    {
+      "source": "html/other-creator-analytics.html",
+      "copy": "reference/html/other-creator-analytics.html",
+      "sourceSha256": "41e17ff7c30a61b2e0a9b51a3c9a4b63584e33da9a48ad7fb126d09bd77c679b"
+    },
+    {
+      "source": "html/other-creator-link-pages-modal.html",
+      "copy": "reference/html/other-creator-link-pages-modal.html",
+      "sourceSha256": "d22870b2154df9be4197d55aa03c5219d6476f779043590982a4cd7753e40a82"
+    },
+    {
+      "source": "html/other-creator-management-full.html",
+      "copy": "reference/html/other-creator-management-full.html",
+      "sourceSha256": "a90e1bc0b3b7a073e9757808370512190563b58356bf3a4213b9161ba6465954"
+    },
+    {
+      "source": "html/other-creator-management-layout-a.html",
+      "copy": "reference/html/other-creator-management-layout-a.html",
+      "sourceSha256": "1fb993b37b59176cc19550db6a3a8baa088b800665e38b05a6df11320cba65a6"
+    },
+    {
+      "source": "html/other-creator-management-layout-b.html",
+      "copy": "reference/html/other-creator-management-layout-b.html",
+      "sourceSha256": "4037d01f862487fc8f43de38a6accc9d4e757b13232d4cb5ae48ec9bb3e91d4b"
+    },
+    {
+      "source": "html/other-creator-management-layout-c.html",
+      "copy": "reference/html/other-creator-management-layout-c.html",
+      "sourceSha256": "929e1758e0db9a20feccf73c35de763bc4d6b3781eea2c35b867cda5854e17db"
+    },
+    {
+      "source": "html/other-creator-management-layout-d.html",
+      "copy": "reference/html/other-creator-management-layout-d.html",
+      "sourceSha256": "1c13d360ef2657146331942ddf9d8fa081cf363c8db205813ed77006d44eb63f"
+    },
+    {
+      "source": "html/other-creator-management-lower.html",
+      "copy": "reference/html/other-creator-management-lower.html",
+      "sourceSha256": "b9675a1f575ed61ea423f0b5f038017171b52760a44f7919e5aacc8d6aa3cf78"
+    },
+    {
+      "source": "html/other-creator-management.html",
+      "copy": "reference/html/other-creator-management.html",
+      "sourceSha256": "a2797f3424b583f661b9c11877fcca047d34ef92950af5bb005daa3835c5c503"
+    },
+    {
+      "source": "html/other-creator-settings-collapsed.html",
+      "copy": "reference/html/other-creator-settings-collapsed.html",
+      "sourceSha256": "01bf8ec7e9bbb58393a616dbe343815378fe9c75d3c6fc586c7d5e20cb8386fa"
+    },
+    {
+      "source": "html/other-dashboard-add-platform.html",
+      "copy": "reference/html/other-dashboard-add-platform.html",
+      "sourceSha256": "4fe0ebc3b70451fcc77ae72930faf788cbf81af86c5913ca03e96260f0ae4c0e"
+    },
+    {
+      "source": "html/other-dashboard-fanvue.html",
+      "copy": "reference/html/other-dashboard-fanvue.html",
+      "sourceSha256": "4fe0ebc3b70451fcc77ae72930faf788cbf81af86c5913ca03e96260f0ae4c0e"
+    },
+    {
+      "source": "html/other-dashboard-full.html",
+      "copy": "reference/html/other-dashboard-full.html",
+      "sourceSha256": "7c855cf56ffc0a8ab6baa2794051b390a7e6dbd524bb1271fed6515e1e74c45e"
+    },
+    {
+      "source": "html/other-dashboard-fusion-lower.html",
+      "copy": "reference/html/other-dashboard-fusion-lower.html",
+      "sourceSha256": "c254b63de2718ea9663f62220ef32e21a2980ea39b68f614e73f3a30d2b0210f"
+    },
+    {
+      "source": "html/other-dashboard-gross-today.html",
+      "copy": "reference/html/other-dashboard-gross-today.html",
+      "sourceSha256": "f0adf41d4f2f21ea8089e60040e441894b388b94b40c572f9f9c5623830e098e"
+    },
+    {
+      "source": "html/other-dashboard-layout-a.html",
+      "copy": "reference/html/other-dashboard-layout-a.html",
+      "sourceSha256": "bdf911b4c3615a553d7d52609a225995599b072b3f91172d93694eadfae00218"
+    },
+    {
+      "source": "html/other-dashboard-layout-b.html",
+      "copy": "reference/html/other-dashboard-layout-b.html",
+      "sourceSha256": "e834c1a29581888cfc00ecc1fd525893ebfeac43104b5299e0780af9abe2c4c4"
+    },
+    {
+      "source": "html/other-dashboard-layout-c.html",
+      "copy": "reference/html/other-dashboard-layout-c.html",
+      "sourceSha256": "60d8cd245804a9d89c7d6dc20a1dd2f34e4668b9c25a74da2e5b1ad6ac70584b"
+    },
+    {
+      "source": "html/other-dashboard-layout-fusion.html",
+      "copy": "reference/html/other-dashboard-layout-fusion.html",
+      "sourceSha256": "44c477ea45c17e464ca117dd2f26bf9939d2f7b6558f4b1f6cceafccb694263c"
+    },
+    {
+      "source": "html/other-dashboard-loaded.html",
+      "copy": "reference/html/other-dashboard-loaded.html",
+      "sourceSha256": "477f1ae4bd2d58832be484b6a1af79a485bb5d1827e55742fd7bebdbbd8541a5"
+    },
+    {
+      "source": "html/other-dashboard.html",
+      "copy": "reference/html/other-dashboard.html",
+      "sourceSha256": "477f1ae4bd2d58832be484b6a1af79a485bb5d1827e55742fd7bebdbbd8541a5"
+    },
+    {
+      "source": "html/other-employee-add-modal-permissions-lower.html",
+      "copy": "reference/html/other-employee-add-modal-permissions-lower.html",
+      "sourceSha256": "2782518bb9dabb5bfbdf11746b899c54cadc54f69d84d01c18dad64ce7d87c10"
+    },
+    {
+      "source": "html/other-employee-add-modal.html",
+      "copy": "reference/html/other-employee-add-modal.html",
+      "sourceSha256": "2782518bb9dabb5bfbdf11746b899c54cadc54f69d84d01c18dad64ce7d87c10"
+    },
+    {
+      "source": "html/other-employee-analytics-30days.html",
+      "copy": "reference/html/other-employee-analytics-30days.html",
+      "sourceSha256": "3c794630ec8821290144e113b5ad522ce276f6891774e20c72b92bc67ff0b282"
+    },
+    {
+      "source": "html/other-employee-analytics-full.html",
+      "copy": "reference/html/other-employee-analytics-full.html",
+      "sourceSha256": "4c8a149a8d67c537036c26a5313bed9c7840031c210176b878f6fbb62713dd35"
+    },
+    {
+      "source": "html/other-employee-analytics.html",
+      "copy": "reference/html/other-employee-analytics.html",
+      "sourceSha256": "4c8a149a8d67c537036c26a5313bed9c7840031c210176b878f6fbb62713dd35"
+    },
+    {
+      "source": "html/other-employee-edit-full.html",
+      "copy": "reference/html/other-employee-edit-full.html",
+      "sourceSha256": "7194e146217eba005fb2f571835352b2df471be9e8f9edfa6496f136cf5c2a45"
+    },
+    {
+      "source": "html/other-employee-edit-taylor-modal.html",
+      "copy": "reference/html/other-employee-edit-taylor-modal.html",
+      "sourceSha256": "c1c61af2e1efd208be5cfee78b51302fa9260324abec41031efd4996c0a5ef71"
+    },
+    {
+      "source": "html/other-employee-layout-a.html",
+      "copy": "reference/html/other-employee-layout-a.html",
+      "sourceSha256": "a918a1d83be2b53bddfa3d2a3b7f1f556c2e7bcfd1b7a63984427ac771a54e88"
+    },
+    {
+      "source": "html/other-employee-layout-b.html",
+      "copy": "reference/html/other-employee-layout-b.html",
+      "sourceSha256": "5203c53a878cdca7f06b8644a050e704112c2e64ab3170f070e283669c980f2e"
+    },
+    {
+      "source": "html/other-employee-layout-c.html",
+      "copy": "reference/html/other-employee-layout-c.html",
+      "sourceSha256": "98416216a7d66e2a79b2cf6bc1b276482de8bd8afade46464b82c932d426e45a"
+    },
+    {
+      "source": "html/other-employee-layout-d-all.html",
+      "copy": "reference/html/other-employee-layout-d-all.html",
+      "sourceSha256": "8aa2eb6b186f033b0898ce200877686297f270aee30ce874c712d9467b812f51"
+    },
+    {
+      "source": "html/other-employee-layout-d.html",
+      "copy": "reference/html/other-employee-layout-d.html",
+      "sourceSha256": "7d295310740540813bb233305c8a5c0c1e762db4df29c1ffe77cb37f9220c4c9"
+    },
+    {
+      "source": "html/other-employee-management-full.html",
+      "copy": "reference/html/other-employee-management-full.html",
+      "sourceSha256": "0520f93faf0597070a7145337abfbbc4233f110b42fe5fef85e593ea3bc19c21"
+    },
+    {
+      "source": "html/other-employee-management.html",
+      "copy": "reference/html/other-employee-management.html",
+      "sourceSha256": "642be49b697f3e6738272319f913caa755b1733f9c493e7ab6e09cd76c668402"
+    },
+    {
+      "source": "html/other-fanvue-creator-dropdown.html",
+      "copy": "reference/html/other-fanvue-creator-dropdown.html",
+      "sourceSha256": "3706e24b746208faa3390d0cc84c3f6427ae32f7d22fa0ee92ff75768ea466f3"
+    },
+    {
+      "source": "html/other-fanvue-messages.html",
+      "copy": "reference/html/other-fanvue-messages.html",
+      "sourceSha256": "b552c746865a4a960d399d75cce91c4d5c815f922895eb643a91d0a506a8eb2a"
+    },
+    {
+      "source": "html/other-fanvue-mode.html",
+      "copy": "reference/html/other-fanvue-mode.html",
+      "sourceSha256": "b552c746865a4a960d399d75cce91c4d5c815f922895eb643a91d0a506a8eb2a"
+    },
+    {
+      "source": "html/other-fanvue-native-earnings.html",
+      "copy": "reference/html/other-fanvue-native-earnings.html",
+      "sourceSha256": "78c9670b15bd3f7b6c048cc9eefc9571aff6cd1c1614b366f7eb3326c20d6ab2"
+    },
+    {
+      "source": "html/other-fanvue-native-fanvue-settings.html",
+      "copy": "reference/html/other-fanvue-native-fanvue-settings.html",
+      "sourceSha256": "4546a66cd913bb716f1b8e84c4f441dacf71daf1aa782080a820c3de6c550368"
+    },
+    {
+      "source": "html/other-fanvue-native-home.html",
+      "copy": "reference/html/other-fanvue-native-home.html",
+      "sourceSha256": "3b221f74bfac2ce21e6c1750524338e4bffa16eeae9bb5cee69defd735b012f2"
+    },
+    {
+      "source": "html/other-fanvue-native-insights.html",
+      "copy": "reference/html/other-fanvue-native-insights.html",
+      "sourceSha256": "ade2f6f5b2fdaaa468c3ebab0f7bb725f86867cc615786b67c7058e57ba4730b"
+    },
+    {
+      "source": "html/other-fanvue-native-lists.html",
+      "copy": "reference/html/other-fanvue-native-lists.html",
+      "sourceSha256": "198aac6447c1308c2822a175ba310dbaef1b1cdcfd66ace0dd13afc6eff7770a"
+    },
+    {
+      "source": "html/other-fanvue-native-my-profile.html",
+      "copy": "reference/html/other-fanvue-native-my-profile.html",
+      "sourceSha256": "a766c3ed5e6aaa232eea2d84319ffad74e713815edfa4f1ee176c2688242d82f"
+    },
+    {
+      "source": "html/other-fanvue-native-new-post.html",
+      "copy": "reference/html/other-fanvue-native-new-post.html",
+      "sourceSha256": "aeb10108ee51a99759078666bca5f537b8a26579074398d787b1db478d7299f5"
+    },
+    {
+      "source": "html/other-fanvue-native-notifications.html",
+      "copy": "reference/html/other-fanvue-native-notifications.html",
+      "sourceSha256": "cdba8a19578a28cf025e84052682003d842aa43283ea2d1e8a9dcf76bf1465c3"
+    },
+    {
+      "source": "html/other-fanvue-native-payments.html",
+      "copy": "reference/html/other-fanvue-native-payments.html",
+      "sourceSha256": "31b0c654a24fd2d6907b0a3861e951e9790ab796e0c4bf42016b158ffcae3e66"
+    },
+    {
+      "source": "html/other-fanvue-native-queue.html",
+      "copy": "reference/html/other-fanvue-native-queue.html",
+      "sourceSha256": "0fcda7fdb0207dbe230590a6d38c8e42c845f71c860a545f09256f638703619c"
+    },
+    {
+      "source": "html/other-fanvue-native-vault.html",
+      "copy": "reference/html/other-fanvue-native-vault.html",
+      "sourceSha256": "a109e14cc59c4dd28405a4ee195798431cb9473fd077a7d98a1dcdfe8dfab211"
+    },
+    {
+      "source": "html/other-fanvue-script-center.html",
+      "copy": "reference/html/other-fanvue-script-center.html",
+      "sourceSha256": "9ffb10204a171648e3f91d2ec2246592437fba380ca74dd3fe378f6f50a1cdc3"
+    },
+    {
+      "source": "html/other-final-dashboard-state.html",
+      "copy": "reference/html/other-final-dashboard-state.html",
+      "sourceSha256": "7ca1ea34f246b7693df74905dae5ebb9fa12b930cb33d03b5afee900a4a43fdf"
+    },
+    {
+      "source": "html/other-messages-insights-complete.html",
+      "copy": "reference/html/other-messages-insights-complete.html",
+      "sourceSha256": "60cddd6eff298ae71f1f63f4f8d55a550b34ca1231f6ce650a650471a95983e5"
+    },
+    {
+      "source": "html/other-messages-insights-full.html",
+      "copy": "reference/html/other-messages-insights-full.html",
+      "sourceSha256": "60cddd6eff298ae71f1f63f4f8d55a550b34ca1231f6ce650a650471a95983e5"
+    },
+    {
+      "source": "html/other-messages-insights-scrolled.html",
+      "copy": "reference/html/other-messages-insights-scrolled.html",
+      "sourceSha256": "60cddd6eff298ae71f1f63f4f8d55a550b34ca1231f6ce650a650471a95983e5"
+    },
+    {
+      "source": "html/other-messages-notes-complete.html",
+      "copy": "reference/html/other-messages-notes-complete.html",
+      "sourceSha256": "6c16ae9a1636662bc8f1f48697a2eb4016181c1e8ad7a86e2e49ba851a1cea08"
+    },
+    {
+      "source": "html/other-messages-notes.html",
+      "copy": "reference/html/other-messages-notes.html",
+      "sourceSha256": "57d4b9944cf5e7162d5601ca531571e99ab4111800021335917ccd969437ef3a"
+    },
+    {
+      "source": "html/other-messages-ppv-chart.html",
+      "copy": "reference/html/other-messages-ppv-chart.html",
+      "sourceSha256": "5e8652a7053b390b88f7d3a0c9ce45773068961fbd578e2437be2f8844993aca"
+    },
+    {
+      "source": "html/other-messages-ppv-complete.html",
+      "copy": "reference/html/other-messages-ppv-complete.html",
+      "sourceSha256": "ce49c7a9cc10f09018c2d887c8bb5edd6a98a34716bd3768913ba68bab690159"
+    },
+    {
+      "source": "html/other-messages-ppv.html",
+      "copy": "reference/html/other-messages-ppv.html",
+      "sourceSha256": "009967382dbd036680a8a096f9a10b7fbfea0abbc80f4dc3e1b346c3765e8ebf"
+    },
+    {
+      "source": "html/other-native-bank.html",
+      "copy": "reference/html/other-native-bank.html",
+      "sourceSha256": "e1a07ba161310f966b74fe25e3160073c2d16e11543e0f4894c19926b21bbdb6"
+    },
+    {
+      "source": "html/other-native-collections.html",
+      "copy": "reference/html/other-native-collections.html",
+      "sourceSha256": "d2102b21dbafba6c9ddaf0290e24f801262157404525931a98e59cece662fe46"
+    },
+    {
+      "source": "html/other-native-home.html",
+      "copy": "reference/html/other-native-home.html",
+      "sourceSha256": "63a3aaf88af0147b8f805fc56bf6b31f38b80b66e79a1168ae0a6ca1b20a18d9"
+    },
+    {
+      "source": "html/other-native-my-profile.html",
+      "copy": "reference/html/other-native-my-profile.html",
+      "sourceSha256": "f931037d9eb59667b20c63bedf358372a0d5206d09f2a1861649e4559be7018f"
+    },
+    {
+      "source": "html/other-native-new-post.html",
+      "copy": "reference/html/other-native-new-post.html",
+      "sourceSha256": "2daf47f8d47ce32d7b1a327a5f3004990a21e2dc7c0dd23eecfd6de743eccc09"
+    },
+    {
+      "source": "html/other-native-notifications.html",
+      "copy": "reference/html/other-native-notifications.html",
+      "sourceSha256": "4cef22a2b6d568e959031215e460e7e1bdefa5f265d0e918cb74f3e311855310"
+    },
+    {
+      "source": "html/other-native-of-settings.html",
+      "copy": "reference/html/other-native-of-settings.html",
+      "sourceSha256": "b512608bfcad9c9d76b057c254cf1066ce894f8bdf4eaac91839a32c1ae15685"
+    },
+    {
+      "source": "html/other-native-queue.html",
+      "copy": "reference/html/other-native-queue.html",
+      "sourceSha256": "27811669614d8e647ba03becf36f8600d471a2893fa77e0e4232916e13b2b4e9"
+    },
+    {
+      "source": "html/other-native-release-forms.html",
+      "copy": "reference/html/other-native-release-forms.html",
+      "sourceSha256": "c51cd233b3a9b855b99633d79d751426e85be1f54eb5eaeccaa4eb2d7bc1e20e"
+    },
+    {
+      "source": "html/other-native-statements.html",
+      "copy": "reference/html/other-native-statements.html",
+      "sourceSha256": "a30fb188e6564a43f44e00513cd484113e6e31a52dd50399e2e7e38f4b74c4c5"
+    },
+    {
+      "source": "html/other-native-statistics.html",
+      "copy": "reference/html/other-native-statistics.html",
+      "sourceSha256": "b29a13cae164362ede4ce1630776352c4b934c633317c92a6a44e325f237ec89"
+    },
+    {
+      "source": "html/other-native-vault.html",
+      "copy": "reference/html/other-native-vault.html",
+      "sourceSha256": "bf0fce7cefe3dbf8e2c13933d13268fd14480083f94a30dda7501d767e644fac"
+    },
+    {
+      "source": "html/other-onlyfans-creator-dropdown.html",
+      "copy": "reference/html/other-onlyfans-creator-dropdown.html",
+      "sourceSha256": "27772809bb1f31384f597927c85d099ac52714b10c6ebe05b3c3334ac8b1fb97"
+    },
+    {
+      "source": "html/other-onlyfans-management-collapsed.html",
+      "copy": "reference/html/other-onlyfans-management-collapsed.html",
+      "sourceSha256": "78daf5ffac511ef9294569b85ab3a4b1e8871d145c99d5b867f3f78307dd9cdc"
+    },
+    {
+      "source": "html/other-onlyfans-return.html",
+      "copy": "reference/html/other-onlyfans-return.html",
+      "sourceSha256": "105141c0e986d2fba0ea3f9d1321ddd24dd9185f25a5bef2793c950e51debb38"
+    },
+    {
+      "source": "html/other-platform-dropdown.html",
+      "copy": "reference/html/other-platform-dropdown.html",
+      "sourceSha256": "a8969d1a8aefbda78f85e62123283caac37f1041027efe6e18d44dfc3feb5d2d"
+    },
+    {
+      "source": "html/other-script-add-template.html",
+      "copy": "reference/html/other-script-add-template.html",
+      "sourceSha256": "b34fe2c23fb552b8bf426deffad83bdf7ed2026ff42c1221b00cfb873731a3af"
+    },
+    {
+      "source": "html/other-script-analytics.html",
+      "copy": "reference/html/other-script-analytics.html",
+      "sourceSha256": "58ff70ab2e0438b0d9d78a66bb35a76e1373fe75ec55940ddb73fbe2366f048c"
+    },
+    {
+      "source": "html/other-script-center.html",
+      "copy": "reference/html/other-script-center.html",
+      "sourceSha256": "b6e7e6c7e65ec817eebc6cfa478dcdd932248db4a748c2041e663c0dc0673f5a"
+    },
+    {
+      "source": "html/other-script-list-after-template-inspection.html",
+      "copy": "reference/html/other-script-list-after-template-inspection.html",
+      "sourceSha256": "173e3b64e0ecd99110a2e1ef89a55852475efde7db0625792b735390051dc398"
+    },
+    {
+      "source": "html/other-script-media-complete.html",
+      "copy": "reference/html/other-script-media-complete.html",
+      "sourceSha256": "b5103ee27d543a62e8a5fd5a35602e169ea52db73f3fd69140034529e5579f7f"
+    },
+    {
+      "source": "html/other-script-new-script.html",
+      "copy": "reference/html/other-script-new-script.html",
+      "sourceSha256": "a26df6d182e350220e9dbbe7938baff3f19e2ebd6935ca9aa3c1446293053052"
+    },
+    {
+      "source": "html/other-script-new-subscriber-editor.html",
+      "copy": "reference/html/other-script-new-subscriber-editor.html",
+      "sourceSha256": "85838abde3c4fe9eab69364a85449f6efc36f673ef6388122aadd268f38d2f49"
+    },
+    {
+      "source": "html/other-script-rules-time-window.html",
+      "copy": "reference/html/other-script-rules-time-window.html",
+      "sourceSha256": "f5458a1552022f3bf155de8777eef8d10648478ff80c96022ed579146cae25c8"
+    },
+    {
+      "source": "html/other-script-rules.html",
+      "copy": "reference/html/other-script-rules.html",
+      "sourceSha256": "5dc5ae1af5d10eaf873ad5dd59ea5ccd09cbc2443da8eb852c5e9a00b223154f"
+    },
+    {
+      "source": "html/other-script-settings.html",
+      "copy": "reference/html/other-script-settings.html",
+      "sourceSha256": "dac5141b6677bc3e1169c2eeea65b0d8878eaa2161f1b534f23fd34969dbe16c"
+    },
+    {
+      "source": "html/other-script-template-followups.html",
+      "copy": "reference/html/other-script-template-followups.html",
+      "sourceSha256": "0bc4bdf320dee00a7429cbe4d6f4645ccad7e653636fb4b38c58128c707d23c4"
+    },
+    {
+      "source": "html/other-script-template-manual.html",
+      "copy": "reference/html/other-script-template-manual.html",
+      "sourceSha256": "654a8ba16b53bc548716f2c81f12eae60261b265f809667d9396a0b109eac58b"
+    },
+    {
+      "source": "html/other-script-template-media.html",
+      "copy": "reference/html/other-script-template-media.html",
+      "sourceSha256": "595db26c99fd8f3cf45954d3e2ae3a858554aafdfebb3f561b738a5e7f5576eb"
+    },
+    {
+      "source": "html/other-script-template-step1-modal.html",
+      "copy": "reference/html/other-script-template-step1-modal.html",
+      "sourceSha256": "0c0546e524289c27bd4242fdcc43e47cc310e083118086ef5ec66e66ab5d277e"
+    },
+    {
+      "source": "html/other-sidebar-collapsed.html",
+      "copy": "reference/html/other-sidebar-collapsed.html",
+      "sourceSha256": "7e03dc7d2d82a1afd6bfb029401dc055610e03d592268ce8d29bdbfb5977b007"
+    }
+  ]
+}

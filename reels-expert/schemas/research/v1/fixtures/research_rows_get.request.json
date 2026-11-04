@@ -1,0 +1,13 @@
+{
+  "schema_version": "research.v1",
+  "tool": "research_rows_get",
+  "approved_only": true,
+  "creator_ids": ["ig-handle:creator_one"],
+  "broad_personas": [],
+  "positions": [],
+  "reviewed_from": null,
+  "reviewed_to": null,
+  "include_evidence": true,
+  "include_history": false,
+  "limit": 100
+}

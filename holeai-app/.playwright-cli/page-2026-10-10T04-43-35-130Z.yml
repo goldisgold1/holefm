@@ -1,0 +1,56 @@
+- generic [ref=f1e3]:
+  - banner [ref=f1e4]:
+    - generic [ref=f1e5]:
+      - generic [ref=f1e6]: H
+      - strong [ref=f1e7]: HoleAI
+      - generic [ref=f1e8]: LOCAL WORKSPACE
+    - navigation [ref=f1e9]:
+      - button "Workspace" [ref=f1e10] [cursor=pointer]
+      - button "Playground" [active] [ref=f1e14] [cursor=pointer]
+      - button "Connection" [ref=f1e17] [cursor=pointer]
+      - button "Activity" [ref=f1e24] [cursor=pointer]
+      - button "HTML library" [ref=f1e27] [cursor=pointer]
+    - generic [ref=f1e30]:
+      - button "Stop engine" [ref=f1e31] [cursor=pointer]
+      - button "Sign out" [ref=f1e34] [cursor=pointer]
+  - generic [ref=f1e38]:
+    - text: Saved AI settings and scripts are connected to the local engine.
+    - generic [ref=f1e40]: "Model: Euryale v2.3 70B · Stacked pending · $0.0000 used"
+  - main [ref=f1e43]:
+    - complementary [ref=f1e44]:
+      - generic [ref=f1e45]: PLAYGROUND
+      - heading "Try the engine." [level=2] [ref=f1e46]
+      - paragraph [ref=f1e47]: Fictional fans. Real saved settings.
+      - generic [ref=f1e48]:
+        - text: Creator
+        - combobox "Playground creator" [ref=f1e49]:
+          - option "Bella Cruz · onlyfans"
+          - option "Bella Cruz · onlyfans"
+          - option "Chloe Rivers · onlyfans"
+          - option "Daisy Moreau · onlyfans"
+          - option "Eva Sinclair · onlyfans"
+          - option "Eva Sinclair · onlyfans"
+          - option "Gia Romano · onlyfans"
+          - option "Hailey Brooks · onlyfans"
+          - option "Isla Hart · onlyfans"
+          - option "Ivy Blake · onlyfans"
+          - option "Luna · onlyfans" [selected]
+          - option "Mia · onlyfans"
+          - option "Nova Kim · onlyfans"
+          - option "Sky Harper · onlyfans"
+          - option "Aria Stone · fanvue"
+          - option "Jess Carter · onlyfans"
+          - option "Kira Tanaka · onlyfans"
+          - option "Lola Vega · onlyfans"
+          - option "Naomi Reed · onlyfans"
+          - option "Maya Quinn · fanvue"
+      - button "New conversation" [ref=f1e50] [cursor=pointer]
+      - generic [ref=f1e53]:
+        - strong [ref=f1e54]: Adult conversation workspace
+        - generic [ref=f1e55]: Test profiles are fictional adults. Consent and eligibility remain visible.
+        - generic [ref=f1e56]: Euryale v2.3 70B
+    - generic [ref=f1e57]:
+      - heading "Your bot, under a microscope." [level=1] [ref=f1e60]
+      - paragraph [ref=f1e61]: Create a conversation to try persona, memory, script priority and funnel pacing.
+      - button "Create a test conversation" [ref=f1e62] [cursor=pointer]
+      - generic [ref=f1e63]: Use Workspace to edit the retained AI settings and Script Center.

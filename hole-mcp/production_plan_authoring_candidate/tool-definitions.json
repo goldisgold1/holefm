@@ -1,0 +1,984 @@
+[
+  {
+    "_meta": {
+      "securitySchemes": [
+        {
+          "scopes": [
+            "production.read",
+            "generation.read",
+            "marketing.read"
+          ],
+          "type": "oauth2"
+        }
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Read current own Marketing task and saved queue context. Legacy rows remain legacy. Never plans, resolves, downloads or refreshes.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "queue_id": {
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+          "type": "string"
+        },
+        "task_id": {
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id"
+      ],
+      "type": "object"
+    },
+    "name": "generation_inbox_context",
+    "securitySchemes": [
+      {
+        "scopes": [
+          "production.read",
+          "generation.read",
+          "marketing.read"
+        ],
+        "type": "oauth2"
+      }
+    ]
+  },
+  {
+    "_meta": {
+      "securitySchemes": [
+        {
+          "scopes": [
+            "production.read",
+            "generation.read",
+            "marketing.read",
+            "generation.plan"
+          ],
+          "type": "oauth2"
+        }
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Stage an own-task native ContentInbox item from existing native media IDs or a linked approved EC/RV. No download, generation, approval or spend.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "assets": {
+          "additionalProperties": false,
+          "properties": {
+            "audio_asset_id": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "first_frame_asset_id": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "references": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "native_asset_id": {
+                    "maxLength": 160,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+                    "type": "string"
+                  },
+                  "role": {
+                    "enum": [
+                      "identity",
+                      "body",
+                      "expression",
+                      "hair",
+                      "wardrobe",
+                      "setting",
+                      "prop",
+                      "supporting_character",
+                      "first_frame",
+                      "storyboard",
+                      "motion",
+                      "audio",
+                      "teeth"
+                    ]
+                  }
+                },
+                "required": [
+                  "role",
+                  "native_asset_id"
+                ],
+                "type": "object"
+              },
+              "maxItems": 8,
+              "type": "array"
+            },
+            "source_video_asset_id": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "storyboard_asset_id": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "source_video_asset_id",
+            "references"
+          ],
+          "type": "object"
+        },
+        "ec_id": {
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+          "type": "string"
+        },
+        "expected_queue_revision": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "expected_task_revision": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": false,
+          "properties": {
+            "background_instruction": {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            "batch_name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "character_profile": {
+              "maxLength": 160,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+              "type": "string"
+            },
+            "characters": {
+              "maximum": 6,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "complex_action": {
+              "type": "boolean"
+            },
+            "engine_policy": {
+              "enum": [
+                "preferred",
+                "locked",
+                "auto"
+              ]
+            },
+            "exact_motion_needed": {
+              "type": "boolean"
+            },
+            "format": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "generation_prompt": {
+              "maxLength": 12000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "instructions": {
+              "maxLength": 12000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "intent": {
+              "enum": [
+                "direct_copy",
+                "remix",
+                "original_creative"
+              ]
+            },
+            "lane": {
+              "enum": [
+                "auto",
+                "kling_mc",
+                "seedance",
+                "kling_web",
+                "carousel",
+                "kling3",
+                "wan3",
+                "scail2"
+              ]
+            },
+            "method": {
+              "enum": [
+                "auto",
+                "driving_video",
+                "first_frame",
+                "storyboard",
+                "direct_prompt",
+                "references"
+              ]
+            },
+            "motion_is_point": {
+              "type": "boolean"
+            },
+            "multi_character": {
+              "type": "boolean"
+            },
+            "needs_captions": {
+              "type": "boolean"
+            },
+            "negative_prompt": {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            "outfit_instruction": {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            "reel_dna": {
+              "additionalProperties": false,
+              "properties": {
+                "central_action": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "hook": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "payoff": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "situation": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "trigger": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "viewer_question": {
+                  "maxLength": 2000,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "hook",
+                "situation",
+                "trigger",
+                "central_action",
+                "viewer_question",
+                "payoff"
+              ],
+              "type": "object"
+            },
+            "scene_count": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "settings_overrides": {
+              "additionalProperties": false,
+              "properties": {
+                "aspect_ratio": {
+                  "enum": [
+                    "9:16",
+                    "16:9",
+                    "1:1"
+                  ]
+                },
+                "audio": {
+                  "type": "boolean"
+                },
+                "duration": {
+                  "maximum": 30,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                "generate_audio": {
+                  "type": "boolean"
+                },
+                "resolution": {
+                  "enum": [
+                    "720p",
+                    "1080p"
+                  ]
+                }
+              },
+              "required": [],
+              "type": "object"
+            },
+            "video_input_mode": {
+              "enum": [
+                "auto",
+                "without_video",
+                "with_video"
+              ]
+            },
+            "volume_priority": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "reason": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "request_id": {
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+          "type": "string"
+        },
+        "rv_id": {
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "manual",
+            "execution_concept"
+          ]
+        },
+        "task_id": {
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "expected_task_revision",
+        "expected_queue_revision",
+        "request_id",
+        "reason",
+        "source",
+        "assets",
+        "options"
+      ],
+      "type": "object"
+    },
+    "name": "generation_inbox_item_create",
+    "securitySchemes": [
+      {
+        "scopes": [
+          "production.read",
+          "generation.read",
+          "marketing.read",
+          "generation.plan"
+        ],
+        "type": "oauth2"
+      }
+    ]
+  },
+  {
+    "_meta": {
+      "securitySchemes": [
+        {
+          "scopes": [
+            "production.read",
+            "generation.read",
+            "marketing.read",
+            "generation.plan"
+          ],
+          "type": "oauth2"
+        }
+      ]
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Edit one exactly owned unexecuted queue item with current revisions; native approval pointers are invalidated. Preserve unrelated manual fields and archives.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "assets": {
+          "additionalProperties": false,
+          "properties": {
+            "audio_asset_id": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "first_frame_asset_id": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "references": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "native_asset_id": {
+                    "maxLength": 160,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+                    "type": "string"
+                  },
+                  "role": {
+                    "enum": [
+                      "identity",
+                      "body",
+                      "expression",
+                      "hair",
+                      "wardrobe",
+                      "setting",
+                      "prop",
+                      "supporting_character",
+                      "first_frame",
+                      "storyboard",
+                      "motion",
+                      "audio",
+                      "teeth"
+                    ]
+                  }
+                },
+                "required": [
+                  "role",
+                  "native_asset_id"
+                ],
+                "type": "object"
+              },
+              "maxItems": 8,
+              "type": "array"
+            },
+            "source_video_asset_id": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "storyboard_asset_id": {
+              "anyOf": [
+                {
+                  "maxLength": 160,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "source_video_asset_id",
+            "references"
+          ],
+          "type": "object"
+        },
+        "expected_item_revision": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "expected_queue_revision": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "expected_task_revision": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "patch": {
+          "additionalProperties": false,
+          "properties": {
+            "background_instruction": {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            "batch_name": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "character_profile": {
+              "maxLength": 160,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+              "type": "string"
+            },
+            "characters": {
+              "maximum": 6,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "complex_action": {
+              "type": "boolean"
+            },
+            "engine_policy": {
+              "enum": [
+                "preferred",
+                "locked",
+                "auto"
+              ]
+            },
+            "exact_motion_needed": {
+              "type": "boolean"
+            },
+            "format": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "generation_prompt": {
+              "maxLength": 12000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "instructions": {
+              "maxLength": 12000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "intent": {
+              "enum": [
+                "direct_copy",
+                "remix",
+                "original_creative"
+              ]
+            },
+            "lane": {
+              "enum": [
+                "auto",
+                "kling_mc",
+                "seedance",
+                "kling_web",
+                "carousel",
+                "kling3",
+                "wan3",
+                "scail2"
+              ]
+            },
+            "method": {
+              "enum": [
+                "auto",
+                "driving_video",
+                "first_frame",
+                "storyboard",
+                "direct_prompt",
+                "references"
+              ]
+            },
+            "motion_is_point": {
+              "type": "boolean"
+            },
+            "multi_character": {
+              "type": "boolean"
+            },
+            "needs_captions": {
+              "type": "boolean"
+            },
+            "negative_prompt": {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            "outfit_instruction": {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            "reel_dna": {
+              "additionalProperties": false,
+              "properties": {
+                "central_action": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "hook": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "payoff": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "situation": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "trigger": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "viewer_question": {
+                  "maxLength": 2000,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "hook",
+                "situation",
+                "trigger",
+                "central_action",
+                "viewer_question",
+                "payoff"
+              ],
+              "type": "object"
+            },
+            "scene_count": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "settings_overrides": {
+              "additionalProperties": false,
+              "properties": {
+                "aspect_ratio": {
+                  "enum": [
+                    "9:16",
+                    "16:9",
+                    "1:1"
+                  ]
+                },
+                "audio": {
+                  "type": "boolean"
+                },
+                "duration": {
+                  "maximum": 30,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                "generate_audio": {
+                  "type": "boolean"
+                },
+                "resolution": {
+                  "enum": [
+                    "720p",
+                    "1080p"
+                  ]
+                }
+              },
+              "required": [],
+              "type": "object"
+            },
+            "video_input_mode": {
+              "enum": [
+                "auto",
+                "without_video",
+                "with_video"
+              ]
+            },
+            "volume_priority": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "queue_id": {
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "request_id": {
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+          "type": "string"
+        },
+        "task_id": {
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "queue_id",
+        "expected_task_revision",
+        "expected_queue_revision",
+        "request_id",
+        "reason",
+        "expected_item_revision",
+        "patch"
+      ],
+      "type": "object"
+    },
+    "name": "generation_inbox_item_edit",
+    "securitySchemes": [
+      {
+        "scopes": [
+          "production.read",
+          "generation.read",
+          "marketing.read",
+          "generation.plan"
+        ],
+        "type": "oauth2"
+      }
+    ]
+  },
+  {
+    "_meta": {
+      "securitySchemes": [
+        {
+          "scopes": [
+            "production.read",
+            "generation.read",
+            "marketing.read"
+          ],
+          "type": "oauth2"
+        }
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Read saved planning inputs and native deterministic route recommendations for exact owned queue IDs. Does not invoke native planning or asset resolution.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "queue_ids": {
+          "items": {
+            "maxLength": 160,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "task_id": {
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "queue_ids"
+      ],
+      "type": "object"
+    },
+    "name": "generation_native_plan_context",
+    "securitySchemes": [
+      {
+        "scopes": [
+          "production.read",
+          "generation.read",
+          "marketing.read"
+        ],
+        "type": "oauth2"
+      }
+    ]
+  },
+  {
+    "_meta": {
+      "securitySchemes": [
+        {
+          "scopes": [
+            "production.read",
+            "generation.read",
+            "marketing.read",
+            "generation.plan"
+          ],
+          "type": "oauth2"
+        }
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Save one exact native immutable awaiting-approval plan and original owner/task/EC origin receipt. No human creative acceptance or paid approval is inferred.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_item_revisions": {
+          "additionalProperties": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "maxProperties": 8,
+          "minProperties": 1,
+          "propertyNames": {
+            "maxLength": 160,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "expected_plan_revision": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "expected_queue_revision": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "expected_task_revision": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "queue_ids": {
+          "items": {
+            "maxLength": 160,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "reason": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "request_id": {
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+          "type": "string"
+        },
+        "task_id": {
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "queue_ids",
+        "expected_task_revision",
+        "expected_queue_revision",
+        "request_id",
+        "reason",
+        "expected_plan_revision",
+        "expected_item_revisions"
+      ],
+      "type": "object"
+    },
+    "name": "generation_native_plan_create",
+    "securitySchemes": [
+      {
+        "scopes": [
+          "production.read",
+          "generation.read",
+          "marketing.read",
+          "generation.plan"
+        ],
+        "type": "oauth2"
+      }
+    ]
+  },
+  {
+    "_meta": {
+      "securitySchemes": [
+        {
+          "scopes": [
+            "production.read",
+            "generation.read",
+            "marketing.read"
+          ],
+          "type": "oauth2"
+        }
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Read an immutable connector-proven native plan projection. Legacy plans never acquire ownership by matching a task, URL, creator or title.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "native_plan_id": {
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "native_plan_id"
+      ],
+      "type": "object"
+    },
+    "name": "generation_owned_plan_context",
+    "securitySchemes": [
+      {
+        "scopes": [
+          "production.read",
+          "generation.read",
+          "marketing.read"
+        ],
+        "type": "oauth2"
+      }
+    ]
+  }
+]

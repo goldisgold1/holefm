@@ -1,0 +1,168 @@
+{
+  "schema_version": "research.v1",
+  "request_id": "req_example_rows",
+  "run_id": "run_example",
+  "status": "ok",
+  "observed_at": "2026-09-11T00:00:00Z",
+  "data": {
+    "query": {
+      "approved_only": true,
+      "creator_ids": ["ig-handle:creator_one"],
+      "broad_personas": [],
+      "positions": [],
+      "reviewed_from": null,
+      "reviewed_to": null,
+      "include_evidence": true,
+      "include_history": false,
+      "limit": 100
+    },
+    "rows": [
+      {
+        "row_id": "row_example",
+        "revision_id": "rev_example",
+        "parent_revision_id": null,
+        "state": "APPROVED",
+        "creator_id": "ig-handle:creator_one",
+        "analysis": {
+          "Face archetype": {
+            "value": "soft feminine",
+            "status": "observed",
+            "confidence": "high",
+            "evidence_ref_ids": ["snap_example_profile"],
+            "note": "Profile framing and style match soft feminine cues."
+          },
+          "Broad Persona": {
+            "value": "Testing Persona",
+            "status": "inferred",
+            "confidence": "medium",
+            "evidence_ref_ids": ["ig:ABC123"],
+            "note": "Persona is inferred from recurring role pattern."
+          },
+          "Position": {
+            "value": "Humorous dominance + sexual tease",
+            "status": "inferred",
+            "confidence": "medium",
+            "evidence_ref_ids": ["ig:ABC123", "e_inspect_example"],
+            "note": "Repeated teasing framework across sampled reels."
+          },
+          "Relationship role": {
+            "value": "female initiator",
+            "status": "inferred",
+            "confidence": "medium",
+            "evidence_ref_ids": ["e_inspect_example"],
+            "note": "Role is usually initiator in core interactions."
+          },
+          "Recurring Strategy Clusters": {
+            "value": "sexual role-play in urban everyday settings",
+            "status": "inferred",
+            "confidence": "medium",
+            "evidence_ref_ids": ["e_inspect_example"],
+            "note": "Appears repeatedly in sampled clips."
+          },
+          "Dominant Format": {
+            "value": "Reel",
+            "status": "observed",
+            "confidence": "high",
+            "evidence_ref_ids": ["ig:ABC123"],
+            "note": "Primary distribution format is short-form reels."
+          },
+          "Proof signals": {
+            "value": "high hook response and repeatable tease cue",
+            "status": "inferred",
+            "confidence": "medium",
+            "evidence_ref_ids": ["e_inspect_example"],
+            "note": "Hook-driven retention behavior is visible in sampled output."
+          },
+          "Market proof": {
+            "value": "consistent comment language and saves",
+            "status": "inferred",
+            "confidence": "low",
+            "evidence_ref_ids": ["c_example_1"],
+            "note": "Public comments suggest repeated engagement pattern."
+          },
+          "Saturation": {
+            "value": "medium",
+            "status": "inferred",
+            "confidence": "low",
+            "evidence_ref_ids": ["ig:ABC123"],
+            "note": "Similar positioning exists but room for differentiation."
+          },
+          "Novelty dependence": {
+            "value": "low-moderate",
+            "status": "inferred",
+            "confidence": "low",
+            "evidence_ref_ids": ["ig:ABC123"],
+            "note": "Core pattern remains repeatable with predictable props."
+          },
+          "Buyer compatibility": {
+            "value": "mid-funnel curiosity + humor",
+            "status": "inferred",
+            "confidence": "low",
+            "evidence_ref_ids": ["e_inspect_example"],
+            "note": "No hard payout proof captured in public profile data."
+          },
+          "Hypothesized ICP": {
+            "adult_market": "Western men",
+            "language_cultural_code": "English / US context",
+            "audience_context": "Instagram short videos",
+            "core_desire": "sexual tension and playful control",
+            "relationship_role": "viewer as partner in banter",
+            "top_content_triggers": ["humor", "provocation", "anticipation"],
+            "profile_continuation": "follow account for recurring role-play scenes",
+            "paid_continuation": "PPV / clips",
+            "evidence": ["ig:ABC123", "e_inspect_example", "c_example_1"],
+            "confidence": "low",
+            "unknowns": [
+              "actual purchase conversion rate",
+              "first-time viewer retention after first session"
+            ]
+          }
+        },
+        "source": {
+          "creator_id": "ig-handle:creator_one",
+          "profile_snapshot_id": "snap_example_profile",
+          "content_ids": ["ig:ABC123"],
+          "inspection_ids": ["e_inspect_example"],
+          "comment_evidence_ids": ["c_example_1"],
+          "review_date": "2026-09-11T00:00:00Z",
+          "framework_revision": "research.v1"
+        },
+        "evidence": {
+          "supporting_reels": ["ig:ABC123"],
+          "supporting_comments": ["c_example_1"],
+          "supporting_profiles": ["snap_example_profile"],
+          "unknowns": [
+            "No direct paid buyer proof in public data."
+          ],
+          "contradictions": []
+        },
+        "framework_marker": {
+          "schema_version": "research.v1",
+          "framework": "A.I OFM Marketing",
+          "marker_version": "research-rev-1"
+        },
+        "change_note": "approved and ready for synthesis",
+        "reviewed_at": "2026-09-11T00:00:00Z",
+        "conflict": false,
+        "evidence_objects": []
+      }
+    ],
+    "totals_by_state": {
+      "APPROVED": 1
+    },
+    "conflicts": [],
+    "framework_version_counts": {
+      "research.v1": 1
+    },
+    "count": 1
+  },
+  "missing": [],
+  "warnings": [],
+  "provenance": [
+    {
+      "source": "state/research",
+      "url": "state/research/indexes",
+      "captured_at": "2026-09-11T00:00:00Z"
+    }
+  ]
+}

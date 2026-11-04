@@ -1,0 +1,95 @@
+{
+  "id": "e01",
+  "title": "Proactive first PPV at the floor once the fan has warmed up (D2'); pressure never moves a gate",
+  "covers": [
+    "4.1 chatStyle=free",
+    "4.4 aggroMult",
+    "4.6 rapportTurns",
+    "4.6 firstPpvFloor",
+    "4.5 script price/current ladder/advance on unlock"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "fan": "I enjoy music."
+    },
+    {
+      "fan": "I take weekend walks."
+    },
+    {
+      "fan": "My favourite hobby is photography. You are so hot, by the way."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "stage": "rapport"
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "stage": "rapport"
+        }
+      ],
+      "note": "Still rapport: he is only chatting, not warm yet (owner 2026-10-12: tease starts when he warms up or she opens the flirt)."
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "noPaidOffer": true
+        }
+      ]
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 12
+          }
+        },
+        {
+          "ladderIndex": 0
+        },
+        {
+          "purchases": 0
+        }
+      ],
+      "note": "Latest classified neutral message reaches fan message four; no purchase request is needed."
+    }
+  ],
+  "creator": {
+    "config": {
+      "aggroMult": 1.4,
+      "pacing": {
+        "rapportTurns": 2,
+        "firstPpvFloor": 4,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      }
+    }
+  }
+}

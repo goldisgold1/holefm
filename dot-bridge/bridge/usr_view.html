@@ -1,0 +1,163 @@
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=TikTok+Sans:wght@400;500;600;700&display=swap">
+<style>
+ .usr{--bg:#0e0e10;--surface:#161618;--surface2:#1d1d20;--line:#2a2a2e;--line2:#232327;--fg:#ececef;--mute:#8b8b93;
+      --acc:#c7b8ff;--acc-soft:#c7b8ff22;--ok:#8fbf9a;--warn:#d6b46a;--err:#d98b8b;--info:#9fb4c7;
+      --mono:"Fira Code",ui-monospace,SFMono-Regular,Menlo,monospace;
+      font:14.5px/1.5 "TikTok Sans",-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);max-width:1440px;margin:0 auto}
+ .usr *{box-sizing:border-box}
+ .usr [hidden]{display:none!important}
+ .usr a{color:var(--acc)}
+ .usr .top{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+ .usr h1{font-size:22px;margin:0;text-wrap:balance}
+ .usr .sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+ .usr .rule{font-size:12.5px;color:var(--mute);border:1px solid var(--line2);background:var(--surface);border-radius:12px;padding:8px 12px;max-width:68ch}
+ .usr .rule b{color:var(--fg)}
+ .usr .grid{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:16px;align-items:start}
+ @media (max-width:880px){.usr .grid{grid-template-columns:minmax(0,1fr)}}
+ .usr .list{display:flex;flex-direction:column;gap:8px}
+ .usr .th{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:11px 13px}
+ .usr .th:hover{border-color:var(--line)}
+ .usr .th:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+ .usr .th[aria-current=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+ .usr .th .t{font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
+ .usr .th .id{font:500 11px var(--mono);color:var(--mute);overflow-wrap:anywhere}
+ .usr .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ .usr .chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--fg);white-space:nowrap}
+ .usr .chip.ok{border-color:#8fbf9a66;color:var(--ok)}
+ .usr .chip.warn{border-color:#d6b46a66;color:var(--warn)}
+ .usr .chip.err{border-color:#d98b8b66;color:var(--err)}
+ .usr .chip.acc{border-color:#c7b8ff66;color:var(--acc)}
+ .usr .chip.mute{color:var(--mute)}
+ .usr .panel{background:var(--surface);border:1px solid var(--line2);border-radius:18px;padding:14px 16px;min-width:0}
+ .usr .panel+.panel{margin-top:14px}
+ .usr h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 10px}
+ .usr h3{font-size:15px;margin:0 0 4px;overflow-wrap:anywhere}
+ .usr .vers{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;margin:8px 0 12px}
+ .usr .vers button{border:0;background:transparent;color:var(--mute);font:600 12.5px inherit;padding:5px 11px;border-radius:9px;cursor:pointer;min-height:30px}
+ .usr .vers button[aria-pressed=true]{background:var(--fg);color:#0e0e10}
+ .usr .scroll{overflow-x:auto}
+ .usr table{border-collapse:collapse;width:100%;font-size:13px}
+ .usr td,.usr th{padding:7px 9px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:top}
+ .usr thead th{font-weight:600;color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+ .usr td.ec{font:500 12px var(--mono);white-space:nowrap}
+ .usr .pick b{font-weight:600}
+ .usr .pick small{display:block;color:var(--mute);font:11px var(--mono)}
+ .usr tr.chg td{background:#c7b8ff10}
+ .usr .fams{display:flex;flex-direction:column;gap:14px}
+ .usr .fam h4{margin:0 0 8px;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ .usr .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+ .usr .it{border:1px solid var(--line2);background:var(--surface2);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+ .usr .it.arch{opacity:.55}
+ .usr .it .img{aspect-ratio:9/16;max-height:200px;background:#000;display:grid;place-items:center;color:var(--mute);font-size:11px}
+ .usr .it .img.none{aspect-ratio:auto;height:40px}
+ .usr .it .img img{width:100%;height:100%;object-fit:cover;display:block}
+ .usr .it .b{padding:7px 9px;display:flex;flex-direction:column;gap:4px}
+ .usr .it .l{font-weight:600;font-size:12.5px;overflow-wrap:anywhere}
+ .usr .it .d{color:var(--mute);font-size:11.5px;overflow-wrap:anywhere}
+ .usr .diffbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:13px}
+ .usr select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:5px 8px;font:13px inherit;min-height:32px}
+ .usr .empty{color:var(--mute);text-align:center;padding:46px 16px;border:1px dashed var(--line);border-radius:18px}
+ .usr .empty b{display:block;color:var(--fg);font-size:15px;margin-bottom:4px}
+ .usr .err{color:var(--err)}
+ .usr .meta{color:var(--mute);font-size:12px}
+ .usr code{font:12px var(--mono)}
+</style>
+<div class=usr>
+ <div class=top>
+  <div>
+   <p class=sub><a href="/bridge/jobs/live">&larr; Mission control</a></p>
+   <h1>USR theses</h1>
+   <p class=sub id=st role=status>Loading…</p>
+  </div>
+  <p class=rule><b>Owner rule (2026-10-19):</b> a USR thesis sets only Outfit, Background and Presentation RV jobs; language,
+   music and CTA come from the source Reel. Each EC gets its own USR (outfit + background, approved or QA-passed), shared by
+   its RVs, before first frame and storyboard. A produced version is frozen; changes go into the next version. Read-only here;
+   edit in Marketing.</p>
+ </div>
+ <div class=grid>
+  <nav class=list id=list aria-label="USR theses"></nav>
+  <main id=detail></main>
+ </div>
+</div>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const FAM_ORDER=['outfit','background','presentation'];
+  const STAT={approved:['ok','approved'],qa_passed:['ok','QA passed'],candidate:['warn','candidate'],excluded:['err','excluded']};
+  let theses=[],sel=decodeURIComponent(location.hash.slice(1)||''),lib=null,versions=[],ver=null,diffSel=null;
+  const get=async q=>{const r=await fetch('/bridge/jobs/usr.json'+(q?'?'+q:''),{credentials:'same-origin',cache:'no-store'});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('error '+r.status));return d;};
+  const when=s=>{if(!s)return'';const d=new Date(s);return isNaN(d)?esc(s):d.toLocaleString([], {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});};
+  const famKeys=fams=>Object.keys(fams||{}).sort((a,b)=>{const i=FAM_ORDER.indexOf(a),j=FAM_ORDER.indexOf(b);return (i<0?9:i)-(j<0?9:j)||a.localeCompare(b);});
+  function readyChips(ready){return famKeys(ready).map(k=>'<span class="chip '+(ready[k]?'ok':'mute')+'">'+esc(k)+' '+ready[k]+'</span>').join('');}
+  function renderList(){
+    if(!theses.length){$('list').innerHTML='<div class=empty><b>No USR theses yet</b>dot creates them in Marketing during Qualification (<code>marketing_usr_package_save</code>).</div>';return;}
+    $('list').innerHTML=theses.map(t=>{const mapped=Object.entries(t.mapped_ecs||{}).map(([v,n])=>'V'+esc(v)+': '+n+' EC'+(n===1?'':'s')).join(' · ');
+      return '<button type=button class=th data-id="'+esc(t.package_id)+'" aria-current="'+(t.package_id===sel)+'">'
+        +'<span class=t>'+esc(t.thesis||'(no thesis text)')+'</span><span class=id>'+esc(t.package_id)+'</span>'
+        +'<span class=row><span class="chip acc">V'+esc(t.latest_version==null?'?':t.latest_version)+'</span>'
+        +(t.latest_frozen?'<span class="chip mute">frozen</span>':'<span class="chip ok">open</span>')+readyChips(t.ready||{})+'</span>'
+        +(mapped?'<span class=meta>'+mapped+'</span>':'<span class=meta>No EC mapped yet</span>')+'</button>';}).join('');
+    $('list').querySelectorAll('.th').forEach(b=>b.onclick=()=>pick(b.dataset.id));}
+  async function pick(id){sel=id;history.replaceState(null,'','#'+encodeURIComponent(id));renderList();
+    $('detail').innerHTML='<div class=panel><p class=meta>Loading '+esc(id)+'…</p></div>';
+    try{const d=await get('package_id='+encodeURIComponent(id));lib=d.library||{};versions=(d.versions||[]).slice().sort((a,b)=>a.version-b.version);
+      const vs=versionList();ver=vs.length?vs[vs.length-1]:null;diffSel=vs.length>1?[vs[vs.length-2],vs[vs.length-1]]:null;renderDetail();}
+    catch(e){$('detail').innerHTML='<div class=panel><p class=err>'+esc(e.message)+'</p></div>';}}
+  function versionList(){const s=new Set(versions.map(v=>String(v.version)));Object.keys(lib.mappings||{}).forEach(v=>s.add(String(v)));return [...s].sort((a,b)=>a-b);}
+  function frozen(v){return (lib.frozen_versions||[]).map(String).includes(String(v));}
+  function mappingTable(v){const m=(lib.mappings||{})[v]||{},ecs=Object.keys(m).sort();
+    if(!ecs.length)return '<p class=meta>No EC has its USR mapped in V'+esc(v)+' yet. dot maps each EC before its first frame (<code>marketing_usr_ec_map</code>).</p>';
+    const fams=famKeys(Object.assign({},lib.families,...ecs.map(e=>m[e].selections||{})));
+    return '<div class=scroll><table><thead><tr><th>EC</th>'+fams.map(f=>'<th>'+esc((lib.families[f]||{}).label||f)+'</th>').join('')
+      +'<th>Stage</th><th>Job</th><th>Reel</th><th>Mapped</th></tr></thead><tbody>'
+      +ecs.map(e=>{const r=m[e],s=r.selections||{},l=r.links||{};
+        return '<tr><td class=ec>'+esc(e)+'</td>'+fams.map(f=>{const x=s[f];if(!x)return '<td class=meta>—</td>';const st=STAT[x.status]||['mute',x.status||''];
+          return '<td class=pick><b>'+esc(x.label)+'</b> <span class="chip '+st[0]+'">'+esc(st[1])+'</span><small>'+esc(x.item_id)+'</small></td>';}).join('')
+          +'<td>'+(l.stage?'<span class="chip acc">'+esc(l.stage)+'</span>':'<span class=meta>—</span>')+'</td>'
+          +'<td>'+(l.job_id?'<a href="/bridge/jobs/'+encodeURIComponent(l.job_id)+'"><code>'+esc(l.job_id)+'</code></a>':'<span class=meta>—</span>')+'</td>'
+          +'<td>'+(l.reel_id?'<code>'+esc(l.reel_id)+'</code>':'<span class=meta>—</span>')+'</td>'
+          +'<td class=meta>'+when(r.at)+(r.by?'<br>'+esc(r.by):'')+(r.note?'<br>'+esc(r.note):'')+'</td></tr>';}).join('')
+      +'</tbody></table></div>';}
+  function libraryHtml(){const fams=famKeys(lib.families);
+    return '<div class=fams>'+fams.map(k=>{const f=lib.families[k],items=(f.items||[]).slice().sort((a,b)=>(a.archived?1:0)-(b.archived?1:0));
+      const c=(lib.counts||{})[k]||{};
+      return '<section class=fam><h4>'+esc(f.label||k)+' <span class="chip ok">'+((c.approved||0)+(c.qa_passed||0))+' ready</span>'
+        +(c.candidate?'<span class="chip warn">'+c.candidate+' candidate</span>':'')+'</h4>'
+        +(items.length?'<div class=items>'+items.map(i=>{const st=STAT[i.status||'candidate']||['mute',i.status];
+          return '<div class="it'+(i.archived?' arch':'')+'">'+(i.image_url&&/^https?:\/\//.test(i.image_url)?'<div class=img><img loading=lazy alt="" src="'+esc(i.image_url)+'"></div>':'<div class="img none">no image</div>')
+            +'<div class=b><span class=l>'+esc(i.label)+'</span><span class=row><span class="chip '+st[0]+'">'+esc(st[1])+'</span>'
+            +(i.locked?'<span class="chip mute" title="Used by a frozen version">locked</span>':'')+(i.archived?'<span class="chip mute">archived</span>':'')
+            +(i.setting_type?'<span class="chip mute">'+esc(i.setting_type)+'</span>':'')+'</span>'
+            +(i.garment_notes?'<span class=d>'+esc(i.garment_notes)+'</span>':'')+(i.description?'<span class=d>'+esc(i.description)+'</span>':'')+'</div></div>';}).join('')+'</div>'
+          :'<p class=meta>No options yet.</p>')+'</section>';}).join('')+'</div>';}
+  async function renderDiff(){const box=$('diff');if(!box||!diffSel)return;box.innerHTML='<p class=meta>Comparing…</p>';
+    try{const d=await get('package_id='+encodeURIComponent(sel)+'&from='+diffSel[0]+'&to='+diffSel[1]);const rows=d.rows||[];
+      box.innerHTML='<p class=row style="margin:0 0 10px">'+((d.changed_families||[]).length?'<span class=meta>Changed:</span>'+d.changed_families.map(f=>'<span class="chip acc">'+esc(f)+'</span>').join(''):'<span class=meta>No family changed.</span>')
+        +((d.held_constant||[]).length?' <span class=meta>Held constant:</span>'+d.held_constant.map(f=>'<span class="chip mute">'+esc(f)+'</span>').join(''):'')+'</p>'
+        +(rows.length?'<div class=scroll><table><thead><tr><th>EC</th><th>Family</th><th>V'+esc(diffSel[0])+'</th><th>V'+esc(diffSel[1])+'</th></tr></thead><tbody>'
+          +rows.map(r=>'<tr class="'+(r.changed?'chg':'')+'"><td class=ec>'+esc(r.ec_id)+'</td><td>'+esc(r.family)+'</td><td>'+esc(r.from||'—')+'</td><td>'+(r.changed?'<b>'+esc(r.to||'—')+'</b>':esc(r.to||'—'))+'</td></tr>').join('')
+          +'</tbody></table></div>':'<p class=meta>Neither version has EC mappings yet.</p>');}
+    catch(e){box.innerHTML='<p class=err>'+esc(e.message)+'</p>';}}
+  function renderDetail(){const t=theses.find(x=>x.package_id===sel)||{},vs=versionList(),pk=versions.find(v=>String(v.version)===String(ver))||{},spec=pk.spec||{};
+    let h='<div class=panel><h3>'+esc(spec.thesis||t.thesis||sel)+'</h3><p class=meta><code>'+esc(sel)+'</code> · library revision '+esc(lib.revision)+'</p>';
+    if(vs.length){h+='<div class=vers role=group aria-label="Version">'+vs.map(v=>'<button type=button data-v="'+esc(v)+'" aria-pressed="'+(String(v)===String(ver))+'">V'+esc(v)+(frozen(v)?' · frozen':'')+'</button>').join('')+'</div>';
+      h+='<p class=row style="margin:0 0 10px">'+(spec.status?'<span class="chip acc">'+esc(spec.status)+'</span>':'')+(pk.frozen_at?'<span class="chip mute">frozen '+when(pk.frozen_at)+'</span>':'<span class="chip ok">open: EC mappings can change</span>')+'</p>';
+      h+='<h2>EC mappings · V'+esc(ver)+'</h2>'+mappingTable(ver);}
+    else h+='<p class=meta>No versions yet.</p>';
+    h+='</div>';
+    if(vs.length>1){h+='<div class=panel><h2>What changed between versions</h2><div class=diffbar><label>From <select id=dA>'+vs.map(v=>'<option'+(String(v)===String(diffSel[0])?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'
+      +'<label>to <select id=dB>'+vs.map(v=>'<option'+(String(v)===String(diffSel[1])?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label></div><div id=diff></div></div>';}
+    h+='<div class=panel><h2>Library</h2>'+libraryHtml()+'</div>';
+    $('detail').innerHTML=h;
+    $('detail').querySelectorAll('.vers button').forEach(b=>b.onclick=()=>{ver=b.dataset.v;renderDetail();});
+    if($('dA')){const ch=()=>{diffSel=[$('dA').value,$('dB').value];renderDiff();};$('dA').onchange=ch;$('dB').onchange=ch;renderDiff();}}
+  async function load(){try{const d=await get('');theses=d.theses||[];
+      $('st').textContent=theses.length+(theses.length===1?' thesis':' theses')+' · read-only from Marketing · updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      if(!sel&&theses.length)sel=theses[0].package_id;renderList();
+      if(sel&&theses.some(t=>t.package_id===sel)){if(!lib)pick(sel);}else if(!theses.length)$('detail').innerHTML='';}
+    catch(e){$('st').innerHTML='<span class=err>'+esc(e.message)+'</span>';}}
+  load();setInterval(()=>{if(!document.hidden)load();},60000);
+})();
+</script>

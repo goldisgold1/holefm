@@ -1,0 +1,18 @@
+{
+  "schema": "native-task-link-context-local-latency.v1",
+  "at": "2026-10-17T03:11:57.209598+00:00",
+  "environment": "Windows Node24, actual native read methods, disposable SQLite/JSON, private anonymous pipe and signed synthetic existing SSO/grant",
+  "tool": "marketing_task_link_context",
+  "milliseconds": [
+    1062.0,
+    860.0,
+    859.0
+  ],
+  "includes_native_process_auth_source_and_revision_checks": true,
+  "excludes_fixture_setup": true,
+  "provider_observed_at": null,
+  "marketing_writes": 0,
+  "self_task_writes": 0,
+  "network_calls": 0,
+  "live_or_chatgpt_latency": false
+}

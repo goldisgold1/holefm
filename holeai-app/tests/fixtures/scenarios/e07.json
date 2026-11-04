@@ -1,0 +1,45 @@
+{
+  "id": "e07",
+  "title": "A clear request for an approved named collection may sell before the floor",
+  "covers": [
+    "4.6 firstPpvFloor",
+    "4.8 vaultAutoSelect",
+    "4.5 script price/current ladder/advance on unlock"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I want to buy the beach day set"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 12,
+            "mediaIds": [
+              "beach-set"
+            ],
+            "origin": "requested_content"
+          }
+        },
+        {
+          "ladderIndex": 0
+        },
+        {
+          "purchases": 0
+        }
+      ]
+    }
+  ]
+}

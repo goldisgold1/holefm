@@ -1,0 +1,50 @@
+{
+  "schema_version": "research.v1",
+  "request_id": "req_example_reels",
+  "run_id": "run_example",
+  "status": "partial",
+  "observed_at": "2026-09-11T00:00:00Z",
+  "data": {
+    "creator_id": "ig-handle:creator_one",
+    "content_items": [
+      {
+        "content_id": "ig:ABC123",
+        "content_type": "reel",
+        "url": "https://www.instagram.com/creator_one/reel/ABC123/",
+        "post_date": "2026-09-10T12:00:00Z",
+        "pinned": false,
+        "views": 56000,
+        "likes": 340,
+        "comments": 21,
+        "shares": null,
+        "caption": "Hook + proof line.",
+        "thumbnail_ref": "competitors/creator_one/research/ABC123/thumb.jpg",
+        "duration_seconds": null,
+        "media_ref": "competitors/creator_one/research/ABC123/vid.mp4",
+        "carousel_slide_refs": [],
+        "selection_bucket": "recent_normal"
+      }
+    ],
+    "recent_median_views": 50000,
+    "recent_sample_size": 1,
+    "older_pool_size": 4,
+    "selection_signal": "views",
+    "selection_bucket_fields": {
+      "recent": 1,
+      "older": 0
+    },
+    "pinned_content_ids": [],
+    "error_code": null
+  },
+  "missing": [
+    {"field": "older_strong_items", "reason": "requested 3 older strong items, found 0"}
+  ],
+  "warnings": [],
+  "provenance": [
+    {
+      "source": "instagram_public",
+      "url": "https://www.instagram.com/creator_one/reels/",
+      "captured_at": "2026-09-11T00:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "sha256": {
+    "ACCESS-PROPOSAL.md": "cf52b463dca3492ab4f4205b8f4e07576fc6d6d8eef35107fb59ddf33b6f6f40",
+    "common.mjs": "ffd0c04f11699d090c82953a589c13489c572a22860377479bfdfdb778c315cc",
+    "freeze.mjs": "99152ebbaa8019accf22c3fe7ec04e0620999f516afd7c8f6d7f0139034f9d04",
+    "native_policy.mjs": "a97fd3d708a68777ea44df1f4547d5c9715ad72bce9dfca39314ab9a5a86d740",
+    "README.md": "9ab0176a6cd86ff1e767d7d665ea85e5bda8cf69fc018c2eda5deb8175e1d5bb",
+    "resolver.mjs": "41b6e526e7185664cdefd0330f3ccb58c992d90cd87b3910da974aee639b89f4",
+    "self_saved.mjs": "5038d3cdaa0b48492d84a6a1203b9e47b38a91e9676dddf0e81a987cd18c61c4",
+    "server-contract.json": "8f8e4699a9000a9112467f9bc50cb57ec9df53901bd3b5929d9ff211df1db2b2",
+    "source-manifest.json": "c840391e04bdf01e1998024e7a08d62c2333bccceb404db712427666af10956a",
+    "test-output.txt": "88019738355674030f0f473ad74f50c1c64d0ffb224d228b2b8643e30b6c0bab",
+    "test_resolver.mjs": "996a8584252f86580dee79ca93c30a61fd200280d0782a2e4bb7792d13fd3e5c"
+  },
+  "source_manifest_sha256": "c840391e04bdf01e1998024e7a08d62c2333bccceb404db712427666af10956a"
+}

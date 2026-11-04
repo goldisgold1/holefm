@@ -1,0 +1,137 @@
+{
+  "id": "e03",
+  "title": "Fan heat bounds the reply ceiling and eligible media; a calm fan is offered at his own moment, by twice the floor (the Director, owner 2026-10-11)",
+  "covers": [
+    "4.3 fetishes",
+    "4.12 template media",
+    "4.8 vaultAutoSelect",
+    "4.6 hotTurns"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "I collect postcards."
+    },
+    {
+      "fan": "I listen to instrumental music."
+    },
+    {
+      "fan": "I like hiking on weekends."
+    },
+    {
+      "fan": "I read a lot of novels."
+    },
+    {
+      "unlock": "last_offer"
+    },
+    {
+      "fan": "You are cute."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "heatCeilingAtMost": 1
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "heatCeilingAtMost": 1
+        },
+        {
+          "mediaNotIn": [
+            "cosplay-clip",
+            "lingerie-set",
+            "late-night",
+            "draft-set"
+          ]
+        }
+      ],
+      "note": "From the floor a calm fan gets his first PPV at his own moment (never waiting for a flirt), at most twice the floor."
+    },
+    {
+      "afterStep": 3,
+      "expect": [
+        {
+          "heatCeilingAtMost": 1
+        },
+        {
+          "mediaNotIn": [
+            "cosplay-clip",
+            "lingerie-set",
+            "late-night",
+            "draft-set"
+          ]
+        }
+      ]
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "offerStatus": {
+            "index": 0,
+            "status": "sent"
+          }
+        },
+        {
+          "heatCeilingAtMost": 1
+        },
+        {
+          "mediaNotIn": [
+            "cosplay-clip",
+            "lingerie-set",
+            "late-night",
+            "draft-set"
+          ]
+        }
+      ],
+      "note": "By twice the floor he has been offered, at fan heat 0, so the ceiling is 1."
+    },
+    {
+      "afterStep": 6,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 18
+          }
+        },
+        {
+          "heatCeilingAtMost": 2
+        },
+        {
+          "mediaNotIn": [
+            "late-night",
+            "draft-set"
+          ]
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 1,
+        "firstPpvFloor": 2,
+        "hotTurns": 1,
+        "coldThreshold": 3
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+/* Pre-redesign styles, migrated to HoleAI tokens by scripts/holeai-css-codemod.mjs. holeai.css overrides this layer. */
+@layer legacy {.sleep-page { max-width: 1320px; margin: 0 auto; padding: 42px 36px 80px; }
+.sleep-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.sleep-summary-grid .metric { min-height: 102px; }
+.sleep-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(310px, .8fr); gap: 14px; align-items: start; }
+.sleep-entry-card, .sleep-stage-card, .sleep-history-card { overflow: hidden; }
+.sleep-entry-card > header, .sleep-stage-card > header, .sleep-history-card > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.sleep-entry-card > header > div, .sleep-stage-card > header > div, .sleep-history-card > header > div { display: flex; align-items: center; gap: 8px; color: var(--premium-blue); }
+.sleep-entry-card h2, .sleep-stage-card h2, .sleep-history-card h2 { margin: 0; color: var(--premium-text); font-size: 16px; }
+.sleep-entry-card > header > span, .sleep-stage-card > header > span, .sleep-history-card > header > span { color: var(--premium-faint); font-size: 9px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.sleep-time-grid, .sleep-stage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sleep-stage-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 10px; }
+.sleep-entry-card textarea { min-height: 78px; }
+.sleep-entry-actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--premium-line-soft); }
+.sleep-entry-actions > div { display: grid; grid-template-columns: auto auto; align-items: center; gap: 2px 7px; color: var(--premium-blue); }
+.sleep-entry-actions span { color: var(--premium-faint); font-size: 8px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.sleep-entry-actions strong { grid-column: 2; color: var(--premium-text); font-size: 20px; }
+.sleep-stage-breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--premium-line-soft); border-radius: 12px; overflow: hidden; }
+.sleep-stage-breakdown article { display: grid; gap: 4px; min-height: 66px; padding: 11px; background: rgb(var(--fg-rgb) / 0.018); }
+.sleep-stage-breakdown article:nth-child(even) { border-left: 1px solid var(--premium-line-soft); }
+.sleep-stage-breakdown article:nth-child(n+3) { border-top: 1px solid var(--premium-line-soft); }
+.sleep-stage-breakdown span { color: var(--premium-faint); font-size: 8px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.sleep-stage-breakdown strong { color: var(--premium-text); font-size: 16px; }
+.sleep-stage-bar { display: flex; height: 8px; margin-top: 14px; overflow: hidden; border-radius: 999px; background: rgb(var(--fg-rgb) / 0.055); }
+.sleep-stage-bar i { display: block; height: 100%; }
+.sleep-stage-bar .is-deep, .sleep-stage-key .is-deep { background: var(--accent); color: var(--on-primary); }
+.sleep-stage-bar .is-rem, .sleep-stage-key .is-rem { background: var(--info); color: #fff; }
+.sleep-stage-key { display: flex; gap: 12px; margin-top: 9px; color: var(--premium-faint); font-size: 8px; }
+.sleep-stage-key span { display: flex; align-items: center; gap: 5px; }
+.sleep-stage-key i { width: 7px; height: 7px; border-radius: 2px; }
+.sleep-history-card { margin-top: 14px; }
+.sleep-history-list { display: grid; }
+.sleep-history-list > article { display: grid; grid-template-columns: minmax(180px, 1.5fr) .75fr .6fr .8fr .8fr 30px; align-items: center; gap: 10px; min-height: 54px; border-top: 1px solid var(--premium-line-soft); color: var(--premium-muted); font-size: 9px; }
+.sleep-history-list > article > button:first-child { display: grid; gap: 3px; padding: 9px 0; border: 0; background: transparent; color: inherit; text-align: left; }
+.sleep-history-list > article > button:first-child strong { color: var(--premium-text); }
+.sleep-history-list b { color: var(--premium-blue); font-size: 12px; }
+.sleep-delete { display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--premium-faint); }
+.sleep-delete:hover { background: rgb(var(--danger-rgb) / 0.1); color: var(--premium-red); }
+@media (max-width: 920px) {
+  .sleep-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sleep-layout { grid-template-columns: 1fr; }
+  .sleep-stage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sleep-history-list > article { grid-template-columns: minmax(150px, 1fr) .7fr .6fr 30px; }
+  .sleep-history-list > article > span:nth-of-type(n+2) { display: none; }
+} }
+

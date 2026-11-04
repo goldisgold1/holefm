@@ -1,0 +1,50 @@
+/* Input goals appear both as narrow cards and inside full-width editors.
+   Size the controls to their card, rather than the surrounding app window. */
+.input-goal-card {
+  container: input-goal / inline-size;
+  min-width: 0;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: none;
+}
+.input-goal-card .input-goal-card-header {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 52px;
+  gap: 10px 8px;
+  align-items: center;
+  padding: 14px;
+}
+.input-goal-card-header > .input-goal-expand { grid-column: 1; grid-row: 1; align-self: start; }
+.input-goal-card-header > div:not(.input-goal-item-actions) { grid-column: 2 / -1; grid-row: 1; min-width: 0; }
+.input-goal-card .input-goal-card-header > div input {
+  width: 100%; min-width: 0; height: 28px; padding: 0; border: 0; background: transparent;
+  color: var(--text); font-size: 13px; line-height: 20px; font-weight: 600; text-overflow: ellipsis;
+}
+.input-goal-card .input-goal-card-header > div > span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 16px; overflow-wrap: break-word; }
+.input-goal-card .workspace-scope-badge { font-size: 10px; }
+.input-goal-card-header > .input-goal-status-select { grid-column: 2; grid-row: 2; }
+.input-goal-card .input-goal-card-header > strong { grid-column: 3; grid-row: 2; color: var(--text); font-size: 15px; text-align: right; }
+.input-goal-card-header > select:not(.input-goal-status-select) { grid-column: 2 / -1; grid-row: 3; }
+.input-goal-card .input-goal-card-header > select {
+  min-width: 0; width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card); color: var(--text); font-size: 12px; font-weight: 500; letter-spacing: normal;
+}
+.input-goal-card-header > .input-goal-item-actions { grid-column: 2 / -1; grid-row: 4; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
+.input-goal-card .input-goal-edit { min-height: 30px; padding: 0 10px; font-size: 12px; font-weight: 500; color: var(--text); border-color: var(--border); }
+.input-goal-card .input-goal-delete { width: 30px; height: 30px; border-color: rgb(var(--danger-rgb) / .25); background: rgb(var(--danger-rgb) / .1); color: var(--danger); }
+.input-goal-card .input-goal-progress { height: 4px; margin: 0 14px 12px; border-radius: 999px; overflow: hidden; }
+.input-goal-card .input-goal-source-canvas { min-width: 0; padding: 14px; }
+.input-goal-card .input-source-section > header { flex-wrap: wrap; gap: 8px; }
+.input-goal-card .input-source-section > header > div { flex-wrap: wrap; }
+.input-goal-card .input-source-section > header strong { font-size: 12px; letter-spacing: normal; text-transform: none; }
+.input-goal-card .input-source-section > header :is(span, select) { font-size: 11px; }
+.input-goal-card .input-source-card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); }
+.input-goal-card .input-source-card-copy :is(input, strong) { font-size: 12px; }
+.input-goal-card .input-source-card-copy span { font-size: 11px; }
+.input-goal-card .input-source-target { font-size: 11px; grid-template-columns: auto minmax(44px, 65px) minmax(0, 1fr); }
+.input-goal-card .input-source-target input { font-size: 12px; }
+
+@container input-goal (min-width: 760px) {
+  .input-goal-card .input-goal-card-header { grid-template-columns: 26px minmax(180px, 1fr) 108px 52px minmax(148px, 190px) auto; }
+  .input-goal-card-header > :is(.input-goal-expand, div:not(.input-goal-item-actions), .input-goal-status-select, strong, select:not(.input-goal-status-select), .input-goal-item-actions) { grid-column: auto; grid-row: 1; }
+}

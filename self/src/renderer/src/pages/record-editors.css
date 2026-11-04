@@ -1,0 +1,124 @@
+/* Record sub-editors inside the record dialog: planning period, result metric, reward,
+   energy, habit, recovery, level and game-rule editors, floor ladder, metric history and
+   project tasks. They share one section + form-grid pattern. Unlayered. */
+
+.dialog-content :is(.goal-period-picker, .outcome-metric-editor, .outcome-goal-reward-editor, .metric-energy-editor, .habit-setup-editor,
+  .floor-stage-editor, .metric-history-manager, .project-record-task-manager) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 16px;
+  border: 1px solid rgb(var(--border-rgb) / .8);
+  border-radius: 14px;
+  background: rgb(var(--muted-rgb) / .22);
+  text-align: left;
+}
+.dialog-content :is(.metric-energy-editor, .habit-setup-editor, .outcome-goal-reward-editor, .floor-stage-editor, .metric-history-manager, .project-record-task-manager) > header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+}
+.dialog-content :is(.metric-energy-editor, .habit-setup-editor, .outcome-goal-reward-editor, .floor-stage-editor, .metric-history-manager, .project-record-task-manager) > header span,
+.dialog-content .habit-connections > div > span {
+  display: block; font-size: 11px; font-weight: 600; letter-spacing: .05em; color: var(--muted);
+}
+.dialog-content :is(.metric-energy-editor, .habit-setup-editor, .outcome-goal-reward-editor, .floor-stage-editor, .metric-history-manager, .project-record-task-manager) > header h3 {
+  margin-top: 2px; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--text);
+}
+.dialog-content :is(.metric-energy-editor, .habit-setup-editor, .outcome-goal-reward-editor, .floor-stage-editor, .metric-history-manager, .project-record-task-manager) > header p,
+.dialog-content .habit-connections p { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--muted); }
+.dialog-content .goal-period-heading, .dialog-content .outcome-metric-editor > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.dialog-content .goal-period-heading strong, .dialog-content .outcome-metric-editor > header strong { font-size: 14px; font-weight: 600; }
+.dialog-content .goal-period-heading small, .dialog-content .outcome-metric-editor > header small { font-size: 12.5px; color: var(--muted); }
+
+.dialog-content :is(.goal-period-controls, .outcome-metric-fields, .outcome-goal-reward-editor > div, .metric-energy-grid, .habit-choice-grid, .habit-energy-row) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+.dialog-content :is(.goal-period-controls, .outcome-metric-fields, .outcome-goal-reward-editor > div, .metric-energy-grid, .habit-choice-grid, .habit-energy-row, .habit-connections) > label:not(.habit-toggle-row, .outcome-goal-market-unlock),
+.dialog-content .outcome-metric-editor > label {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 500; color: var(--text);
+}
+.dialog-content :is(.goal-period-picker, .outcome-metric-editor, .outcome-goal-reward-editor, .metric-energy-editor, .habit-setup-editor) label > span { font-size: 13px; font-weight: 500; color: var(--text); }
+.dialog-content :is(.goal-period-picker, .outcome-metric-editor, .outcome-goal-reward-editor, .metric-energy-editor, .habit-setup-editor, .metric-history-manager, .project-record-task-manager)
+  :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+.dialog-content :is(.goal-period-picker, .outcome-metric-editor, .outcome-goal-reward-editor, .metric-energy-editor, .habit-setup-editor) :is(input, select):focus {
+  border-color: rgb(var(--muted-fg-rgb) / .6); box-shadow: 0 0 0 3px rgb(var(--fg-rgb) / .06);
+}
+.dialog-content :is(.goal-period-picker, .outcome-metric-editor, .outcome-goal-reward-editor, .metric-energy-editor, .habit-setup-editor) small {
+  display: block; font-size: 12px; font-weight: 400; line-height: 16px; color: var(--muted);
+}
+.dialog-content :is(.habit-toggle-row, .outcome-goal-market-unlock) {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--card);
+  border: 1px solid rgb(var(--border-rgb) / .7); cursor: pointer;
+}
+.dialog-content :is(.habit-toggle-row, .outcome-goal-market-unlock) input { margin-top: 2px; flex: 0 0 auto; }
+.dialog-content :is(.habit-toggle-row, .outcome-goal-market-unlock) > span { display: flex; flex-direction: column; gap: 2px; }
+.dialog-content :is(.habit-toggle-row, .outcome-goal-market-unlock) b { font-size: 13px; font-weight: 600; color: var(--text); }
+.dialog-content .habit-connections { display: flex; flex-direction: column; gap: 10px; }
+.dialog-content .goal-period-note, .dialog-content .outcome-metric-warning { font-size: 12px; color: var(--warn-strong); }
+
+/* Floor stage ladder */
+.dialog-content .floor-stage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.dialog-content .floor-stage-grid article { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; border: 1px solid rgb(var(--border-rgb) / .7); background: var(--card); }
+.dialog-content .floor-stage-grid article.active { border-color: rgb(var(--fg-rgb) / .45); box-shadow: 0 0 0 1px rgb(var(--fg-rgb) / .2); }
+.dialog-content .floor-stage-grid article > button { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: .05em; color: var(--muted); }
+.dialog-content .floor-stage-grid article > button b { color: var(--good); letter-spacing: 0; }
+.dialog-content .floor-stage-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.dialog-content .floor-stage-grid input { min-height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: rgb(var(--muted-rgb) / .3); color: var(--text); font-size: 13px; }
+.dialog-content .stage-wave svg { width: 100%; height: 28px; }
+.dialog-content .stage-wave path { fill: none; stroke: rgb(var(--fg-rgb) / .35); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+/* Metric history & project tasks */
+.dialog-content .metric-history-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; }
+.dialog-content .metric-history-list > div { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto auto 32px; align-items: center; gap: 8px; }
+.dialog-content .metric-history-list span, .dialog-content .metric-history-list small { font-size: 12px; color: var(--muted); }
+.dialog-content .metric-history-list button, .dialog-content .project-task-archive { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--muted); }
+.dialog-content .metric-history-list button:hover, .dialog-content .project-task-archive:hover { background: rgb(var(--danger-rgb) / .12); color: var(--danger); }
+.dialog-content .project-task-summary { text-align: right; }
+.dialog-content .project-task-summary strong { display: block; font-size: 22px; font-weight: 600; }
+.dialog-content .project-task-summary span { font-size: 12px; color: var(--muted); }
+.dialog-content .project-task-progress-bar { height: 6px; border-radius: 999px; background: rgb(var(--fg-rgb) / .08); overflow: hidden; }
+.dialog-content .project-task-progress-bar > div { height: 100%; border-radius: inherit; background: var(--text); }
+.dialog-content .project-task-tabs { display: flex; gap: 6px; }
+.dialog-content .project-task-tabs button { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: var(--muted); }
+.dialog-content .project-task-tabs button.active { background: rgb(var(--fg-rgb) / .08); color: var(--text); font-weight: 500; }
+.dialog-content .project-task-quick-add { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); }
+.dialog-content .project-task-quick-add input { border-color: transparent; background: transparent; }
+.dialog-content .project-task-quick-add select { width: auto; }
+.dialog-content .project-task-quick-add > button { height: 30px; padding: 0 12px; border-radius: 8px; background: var(--text); color: var(--on-primary); font-size: 13px; font-weight: 500; }
+.dialog-content .project-task-group-title { display: flex; align-items: center; gap: 6px; width: 100%; height: 30px; font-size: 13px; font-weight: 600; color: var(--text); }
+.dialog-content .project-task-group-title b { font-size: 12px; font-weight: 500; color: var(--muted); }
+.dialog-content .project-task-group-title small { margin-left: auto; font-size: 11px; color: var(--faint); }
+.dialog-content .project-record-task { display: grid; grid-template-columns: 14px 28px minmax(0, 1fr) 120px 190px 28px; align-items: center; gap: 6px; padding: 4px 0; }
+.dialog-content .project-record-task > button:not(.project-task-archive) { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; color: var(--muted); }
+.dialog-content .project-record-task > button.done { color: var(--good); }
+.dialog-content .task-drag-handle { color: var(--faint); cursor: grab; }
+
+/* Relation chips inside property rows */
+.dialog-content .relation-chip-picker { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dialog-content .relation-selected { display: flex; flex-wrap: wrap; gap: 4px; min-height: 26px; align-items: center; }
+.dialog-content .relation-selected > span { font-size: 13px; color: var(--faint); }
+.dialog-content .relation-selected button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; background: rgb(var(--fg-rgb) / .08); font-size: 12px; }
+.dialog-content .relation-options { display: flex; flex-wrap: wrap; gap: 4px; }
+.dialog-content .relation-options button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid rgb(var(--border-rgb) / .8); font-size: 12px; color: var(--muted); }
+.dialog-content .relation-options button.selected { color: var(--text); border-color: rgb(var(--fg-rgb) / .35); }
+
+/* Sharing note: text on the left, action on the right */
+.dialog-content .record-setup-note { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; text-align: left; justify-items: start; }
+.dialog-content .record-setup-note > :is(strong, span) { grid-column: 1; }
+.dialog-content .record-setup-note > :is(.button, button) { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+
+@media (max-width: 860px) {
+  .dialog-content .metric-history-list > div, .dialog-content .project-record-task { grid-template-columns: 1fr 1fr; }
+}

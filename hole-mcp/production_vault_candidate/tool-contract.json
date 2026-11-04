@@ -1,0 +1,1514 @@
+{
+  "schema": "native-vault-tools.v1",
+  "activation": false,
+  "tools": [
+    {
+      "name": "generation_vault_assets",
+      "description": "Read bounded saved own Vault asset metadata; no bytes/provider refresh.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "source": {
+            "enum": [
+              "all",
+              "generations",
+              "uploaded",
+              "scraped",
+              "edited"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "all",
+              "image",
+              "video"
+            ]
+          },
+          "collection_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "character_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_asset_detail",
+      "description": "Read one saved own asset with metadata revision; no original-byte/hash or QA assertion.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "asset_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_asset_update",
+      "description": "Update native saved asset name or own-character tags.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "patch": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 140,
+                "minLength": 1
+              },
+              "characterIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+                  "maxLength": 80
+                },
+                "maxItems": 20,
+                "uniqueItems": true
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "asset_id",
+          "patch",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.write"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.write"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_assets_collect",
+      "description": "Add/remove own assets in one own native collection.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+              "maxLength": 80
+            },
+            "maxItems": 20,
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "collection_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "remove": {
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "asset_ids",
+          "collection_id",
+          "remove",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.write"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.write"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_assets_delete",
+      "description": "Permanently remove selected own native Vault asset records and their files. Retained references are not archived. Requires an explicit destructive call.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+              "maxLength": 80
+            },
+            "maxItems": 20,
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "confirm_delete": {
+            "const": true
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "asset_ids",
+          "confirm_delete",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.delete"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.delete"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_collections",
+      "description": "Read own native collections and saved membership counts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_collection_detail",
+      "description": "Read one own collection and a bounded saved member page.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "collection_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [
+          "collection_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_collection_create",
+      "description": "Create one native own Vault collection.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "body",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.write"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.write"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_collection_update",
+      "description": "Rename one native own collection.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "collection_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "collection_id",
+          "body",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.write"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.write"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_collection_delete",
+      "description": "Permanently remove one native collection and its own asset memberships; media files remain.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "collection_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "confirm_delete": {
+            "const": true
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "collection_id",
+          "confirm_delete",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.delete"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.delete"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_characters",
+      "description": "Read saved own native character/reference metadata.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_character_detail",
+      "description": "Read one saved own native character; reference assets must belong to this same owner.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "character_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_character_create",
+      "description": "Create a native own character using existing own image references.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              "avatarId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+                "maxLength": 80
+              },
+              "referenceIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+                  "maxLength": 80
+                },
+                "maxItems": 14,
+                "uniqueItems": true
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "body",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.write"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.write"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_character_update",
+      "description": "Update native own character metadata and existing own image references.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "patch": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              "avatarId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+                "maxLength": 80
+              },
+              "referenceIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+                  "maxLength": 80
+                },
+                "maxItems": 14,
+                "uniqueItems": true
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "character_id",
+          "patch",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.write"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.write"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_character_delete",
+      "description": "Permanently remove the own native character record. Native behavior retains asset tag IDs; it does not delete media.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "confirm_delete": {
+            "const": true
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "character_id",
+          "confirm_delete",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.delete"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.delete"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_prompts",
+      "description": "Read bounded native seed prompts plus this account saved custom/override prompts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_prompt_detail",
+      "description": "Read one native saved/seed prompt; external cover URLs omitted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "prompt_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "prompt_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_prompt_put",
+      "description": "Use native prompt upsert for this owner. Global-ID collision with another owner is blocked.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "prompt_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              "prompt": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "mode": {
+                "enum": [
+                  "sfw",
+                  "nsfw"
+                ]
+              },
+              "aspect": {
+                "type": "string",
+                "maxLength": 10
+              }
+            },
+            "required": [
+              "prompt"
+            ],
+            "additionalProperties": false
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "prompt_id",
+          "body",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.write"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.write"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_settings",
+      "description": "Read native merged Generate settings and defaults; never credentials or provider model refresh.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_settings_update",
+      "description": "Merge a closed saved native Generate settings patch; does not run a job.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "patch": {
+            "type": "object",
+            "properties": {
+              "faceSwap": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "maxLength": 6000,
+                    "minLength": 1
+                  },
+                  "backbone": {
+                    "type": "string",
+                    "maxLength": 20
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "singleImage": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "maxLength": 6000,
+                    "minLength": 1
+                  },
+                  "backbone": {
+                    "type": "string",
+                    "maxLength": 20
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "cloneVideo": {
+                "type": "object",
+                "properties": {
+                  "stillPrompt": {
+                    "type": "string",
+                    "maxLength": 6000,
+                    "minLength": 1
+                  },
+                  "stillBackbone": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "motionPrompt": {
+                    "type": "string",
+                    "maxLength": 6000
+                  },
+                  "videoModel": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "keepSound": {
+                    "type": "boolean"
+                  },
+                  "orientation": {
+                    "enum": [
+                      "video",
+                      "image"
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "promptLibrary": {
+                "type": "object",
+                "properties": {
+                  "backbone": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "suffix": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "patch",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.write"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.write"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_jobs_saved",
+      "description": "Read saved own jobs using native normalization, without GET jobs refresh.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_job_detail",
+      "description": "Read one saved own job; URLs, diagnostic bodies and unknown secrets are omitted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.read"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "generation_vault_job_delete",
+      "description": "Delete one native saved job. with_media explicitly deletes owned output media too; it never cancels or retries a provider job.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$",
+            "maxLength": 80
+          },
+          "with_media": {
+            "type": "boolean"
+          },
+          "confirm_delete": {
+            "const": true
+          },
+          "expected_revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+            "maxLength": 96
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "job_id",
+          "with_media",
+          "confirm_delete",
+          "expected_revision",
+          "request_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "generation.vault.delete"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "generation.vault.delete"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "scopes": [
+    "generation.vault.read",
+    "generation.vault.write",
+    "generation.vault.delete"
+  ],
+  "native_source_pins": {
+    "server/generate.ts": "ab985dc6a66c969c2d48e53c1045dcf5f8acb5cf6dafc240ea9d866f7cd5ac31",
+    "server/store.ts": "e208a80b1a0a494ab7dfe7f292a19aef4cdad1d5ca69afc9d27a2b701a5f7332",
+    "server/accounts.ts": "d5bb889e20a563c85665f20f5844fe1f1b84b2b815f07b7299bded6a1ac640ab",
+    "server/scopes.ts": "7d0539a51081c97475bb78f839c2443c499043ccee5c819125ff759ea03bd633",
+    "shared/generate-prompts.json": "8ed1579baf75fe88d7e1110a892f96bcab77138898e2e6dc5025824130f48b38"
+  },
+  "native_handler_sha256": {
+    "GET /api/generate/assets": "7f76f058231b76dcf72509a46a92d407de1fad7e4d63e34d47127b4b90d25005",
+    "PATCH /api/generate/assets/:id": "ad6d8563a6bae78b253809ed53872dbafcdb22753b623ee03d2e0b2459e16642",
+    "POST /api/generate/assets/delete": "82f43818737654997a463e268dddbb03bd859fec9608ca16738d794545a4ada8",
+    "POST /api/generate/assets/collect": "1c4a5cd7e9313bce08631978126e0accc5d9328afe8471f8f196dafd0f3515a5",
+    "GET /api/generate/collections": "4335b738eabde159d52e12851ec30f9c461416aff83a70675dd82f761f7a4d9e",
+    "POST /api/generate/collections": "5f0bada5bdb6c06bc1fded4367fb6d67a6b0733f6503776c4373cdcdd1229769",
+    "PATCH /api/generate/collections/:id": "acd64d7ca1d1873bf908897551a9d74d5df40f5f1193f9543f8be7617ba17dfa",
+    "DELETE /api/generate/collections/:id": "90fa5bdbcaf14a5c62354f26bacab0cab782948fabfbc33d9c7dadaa7f6f1a72",
+    "GET /api/generate/characters": "103b4638f403dfd792b318ffa554ce4d57521ffcfaa69eb119426f194e9928b8",
+    "POST /api/generate/characters": "60cbcf8b5dd7377106adbc4b964ad197627e37c0f97c1cf3431e1108892ce6ef",
+    "PATCH /api/generate/characters/:id": "41dd025fd445c7c22c4eccf1df224f3381302db26acf99ab345b3e4197b734ae",
+    "DELETE /api/generate/characters/:id": "41d1541643d1b955b8391150540f6151e9472646560a32289ae0f73ea0869e0c",
+    "GET /api/generate/prompts": "00bb2cfd77acf4499d8f1810c7fcf9995e48541246afbc05a29bdd9c945f19a8",
+    "PUT /api/generate/prompts/:id": "3117bd791b3ce440ed7cbfc7dda850557762c2c402640c52badb505583defbc2",
+    "GET /api/generate/settings": "42728d11d6e3451187a10d960e46dbdea0e19f77d9fcb67bd546366ad8c2e939",
+    "PUT /api/generate/settings": "88ed0c7b75f25652e6fb56935360a97b95469bf4121e6b9df6dfb9bcc9e2f0b0",
+    "DELETE /api/generate/jobs/:id": "5e43480835321b05ebdf595bae2104f052d9a4ec7f107c527327eea301f54ec9"
+  }
+}

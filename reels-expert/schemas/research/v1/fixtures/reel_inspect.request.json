@@ -1,0 +1,11 @@
+{
+  "schema_version": "research.v1",
+  "tool": "reel_inspect",
+  "content_id": "ig:ABC123",
+  "start_time": 0,
+  "end_time": 10.0,
+  "frame_interval": null,
+  "dense": false,
+  "transcribe": false,
+  "allow_approved_specialist": false
+}

@@ -1,0 +1,58 @@
+{
+  "id": "e09",
+  "title": "An unmatched named request never gets unrelated substitute media",
+  "covers": [
+    "4.8 vaultAutoSelect",
+    "4.12 template media"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "fan": "I want to buy a rainforest album"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "freeAttachment": false
+        },
+        {
+          "mediaNotIn": [
+            "beach-set",
+            "film-set",
+            "cosplay-clip",
+            "lingerie-set",
+            "late-night",
+            "draft-set"
+          ]
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 1,
+        "firstPpvFloor": 2,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      }
+    }
+  }
+}

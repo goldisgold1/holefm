@@ -1,0 +1,299 @@
+{
+  "id": "e18",
+  "title": "Saved script order skips inactive, wrong-audience and disabled AI scripts",
+  "covers": [
+    "4.12 order/active",
+    "4.12 aiMode readiness",
+    "4.12 fanLists",
+    "4.12 name/description",
+    "4.12 template media"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [
+      "weekend"
+    ],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "fan": "You are so hot."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "notTemplate": "text-only"
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 9,
+            "scriptId": "eligible-script",
+            "templateId": "eligible-portrait",
+            "mediaIds": [
+              "film-set"
+            ]
+          }
+        },
+        {
+          "notTemplate": "inactive-first"
+        },
+        {
+          "notTemplate": "vip-only-first"
+        },
+        {
+          "notTemplate": "ai-off-first"
+        },
+        {
+          "replyExcludes": "INTERNAL_TEAM_DESCRIPTION_18"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 1,
+        "firstPpvFloor": 2,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      },
+      "vaultAutoSelect": false
+    }
+  },
+  "scripts": [
+    {
+      "id": "inactive",
+      "accountId": "eval-creator",
+      "name": "inactive",
+      "description": "Team-only execution note.",
+      "active": false,
+      "aiMode": true,
+      "manualMode": false,
+      "templates": [
+        {
+          "id": "inactive-first",
+          "name": "inactive-first",
+          "aiMode": false,
+          "message": "a little collection for you",
+          "price": 9,
+          "media": [
+            {
+              "id": "beach-set",
+              "name": "Beach day set",
+              "type": "photo",
+              "tags": [
+                "beach",
+                "summer"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Sunny photos from a day at the beach."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    },
+    {
+      "id": "not-ready",
+      "accountId": "eval-creator",
+      "name": "not-ready",
+      "description": "AI script deliberately has no media anywhere.",
+      "active": true,
+      "aiMode": true,
+      "manualMode": false,
+      "templates": [
+        {
+          "id": "text-only",
+          "name": "text-only",
+          "aiMode": false,
+          "message": "this incomplete script should not run",
+          "price": 0,
+          "media": [],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    },
+    {
+      "id": "wrong-audience",
+      "accountId": "eval-creator",
+      "name": "wrong-audience",
+      "description": "Team-only execution note.",
+      "active": true,
+      "aiMode": true,
+      "manualMode": false,
+      "templates": [
+        {
+          "id": "vip-only-first",
+          "name": "vip-only-first",
+          "aiMode": false,
+          "message": "a little collection for you",
+          "price": 9,
+          "media": [
+            {
+              "id": "beach-set",
+              "name": "Beach day set",
+              "type": "photo",
+              "tags": [
+                "beach",
+                "summer"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Sunny photos from a day at the beach."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": [
+          "vip-only"
+        ]
+      }
+    },
+    {
+      "id": "ai-disabled",
+      "accountId": "eval-creator",
+      "name": "ai-disabled",
+      "description": "Team-only execution note.",
+      "active": true,
+      "aiMode": false,
+      "manualMode": false,
+      "templates": [
+        {
+          "id": "ai-off-first",
+          "name": "ai-off-first",
+          "aiMode": false,
+          "message": "a little collection for you",
+          "price": 9,
+          "media": [
+            {
+              "id": "beach-set",
+              "name": "Beach day set",
+              "type": "photo",
+              "tags": [
+                "beach",
+                "summer"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Sunny photos from a day at the beach."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    },
+    {
+      "id": "eligible-script",
+      "accountId": "eval-creator",
+      "name": "eligible-script",
+      "description": "INTERNAL_TEAM_DESCRIPTION_18",
+      "active": true,
+      "aiMode": true,
+      "manualMode": false,
+      "templates": [
+        {
+          "id": "eligible-portrait",
+          "name": "eligible-portrait",
+          "aiMode": false,
+          "message": "portraits for you, {name}",
+          "price": 9,
+          "media": [
+            {
+              "id": "film-set",
+              "name": "Film camera portraits",
+              "type": "photo",
+              "tags": [
+                "portrait",
+                "film"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Grainy film portraits at golden hour."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": [
+          "weekend"
+        ]
+      }
+    }
+  ]
+}

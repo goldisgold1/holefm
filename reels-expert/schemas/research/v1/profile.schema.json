@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/research/v1/profile.schema.json",
+  "title": "research.v1 competitor_profile_get data",
+  "type": "object",
+  "required": [
+    "creator_id",
+    "normalized_handle",
+    "profile_url",
+    "snapshot_id",
+    "review_date",
+    "visible_funnel_route",
+    "grid_screenshot_refs"
+  ],
+  "properties": {
+    "creator_id": {"type": "string"},
+    "normalized_handle": {"type": "string"},
+    "profile_url": {"type": "string", "format": "uri"},
+    "bio": {"type": ["string", "null"]},
+    "follower_count": {"type": ["integer", "null"], "minimum": 0},
+    "external_link": {"type": ["string", "null"]},
+    "visible_funnel_route": {"type": ["string", "null"]},
+    "pinned_content_ids": {"type": "array", "items": {"type": "string"}},
+    "profile_screenshot_ref": {"type": "string"},
+    "grid_screenshot_refs": {"type": "array", "items": {"type": "string"}},
+    "review_date": {"type": "string"},
+    "snapshot_id": {"type": ["string", "null"]},
+    "status": {"enum": ["ok", "partial"]},
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["field", "reason"],
+        "properties": {
+          "field": {"type": "string"},
+          "reason": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

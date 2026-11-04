@@ -1,0 +1,219 @@
+- iframe [active] [ref=f8e4]:
+  - generic [ref=f9e1]:
+    - generic [ref=f9e3]:
+      - complementary [ref=f9e4]:
+        - img "HoleAI" [ref=f9e6]
+        - button "OnlyFans" [ref=f9e7] [cursor=pointer]:
+          - img "OnlyFans"
+        - button "Luna Rose" [ref=f9e8] [cursor=pointer]
+        - navigation [ref=f9e11]:
+          - button "Dashboard" [ref=f9e12] [cursor=pointer]
+          - button "Creator Analytics" [ref=f9e15] [cursor=pointer]
+          - button "Creator Management" [ref=f9e18] [cursor=pointer]
+          - button "Employee Management" [ref=f9e21] [cursor=pointer]
+          - button "Agency Settings" [ref=f9e24] [cursor=pointer]
+          - button "Card Lab" [ref=f9e27] [cursor=pointer]
+          - button "Playground" [active] [ref=f9e30] [cursor=pointer]
+          - button "Model connection" [ref=f9e33] [cursor=pointer]
+          - button "Engine activity" [ref=f9e36] [cursor=pointer]
+          - button "Saved HTMLs" [ref=f9e39] [cursor=pointer]
+        - navigation [ref=f9e42]:
+          - button "OnlyFans Management" [ref=f9e43] [cursor=pointer]
+          - generic [ref=f9e46]:
+            - button "Messages" [ref=f9e47] [cursor=pointer]
+            - button "Home" [ref=f9e50] [cursor=pointer]
+            - button "New Post" [ref=f9e53] [cursor=pointer]
+            - button "Notifications" [ref=f9e56] [cursor=pointer]
+            - button "Vault" [ref=f9e59] [cursor=pointer]
+            - button "Queue" [ref=f9e62] [cursor=pointer]
+            - button "Collections" [ref=f9e65] [cursor=pointer]
+            - button "Statements" [ref=f9e68] [cursor=pointer]
+            - button "Statistics" [ref=f9e71] [cursor=pointer]
+            - button "Bank" [ref=f9e74] [cursor=pointer]
+            - button "My Profile" [ref=f9e77] [cursor=pointer]
+            - button "OF Settings" [ref=f9e80] [cursor=pointer]
+            - button "Release Forms" [ref=f9e83] [cursor=pointer]
+          - button "Creator AI Settings" [ref=f9e86] [cursor=pointer]
+          - button "Script Center" [ref=f9e89] [cursor=pointer]
+          - button "Fan Center" [ref=f9e92] [cursor=pointer]
+          - button "Custom Requests" [ref=f9e95] [cursor=pointer]
+          - button "Mass Messages" [ref=f9e98] [cursor=pointer]
+      - banner [ref=f9e102]:
+        - button "Toggle sidebar" [ref=f9e103] [cursor=pointer]
+        - generic [ref=f9e106]: Playground
+        - generic "Euryale model usage and reservations" [ref=f9e107]: $0.0000
+        - button "Stop AI" [ref=f9e108] [cursor=pointer]
+        - generic "The AI is live for this creator. Working here does not turn it off — that is controlled only in her settings." [ref=f9e109]: AI live
+        - button "Switch to light mode" [ref=f9e111] [cursor=pointer]
+        - button "SFW" [ref=f9e114] [cursor=pointer]
+        - button "Reload" [ref=f9e115] [cursor=pointer]
+        - button "Log out" [ref=f9e116] [cursor=pointer]
+    - main [ref=f9e624]:
+      - complementary [ref=f9e625]:
+        - generic [ref=f9e626]: PLAYGROUND
+        - heading "Chatbot playground" [level=2] [ref=f9e627]
+        - paragraph [ref=f9e628]: Fictional fans. Real saved settings.
+        - generic [ref=f9e629]:
+          - text: Creator
+          - combobox "Playground creator" [ref=f9e630]:
+            - option "Luna · onlyfans" [selected]
+            - option "Maya Quinn · fanvue"
+            - option "Mia · onlyfans"
+            - option "Ivy Blake · onlyfans"
+            - option "Nova Kim · onlyfans"
+            - option "Sky Harper · onlyfans"
+            - option "Aria Stone · fanvue"
+            - option "Bella Cruz · onlyfans"
+            - option "Bella Cruz · onlyfans"
+            - option "Chloe Rivers · onlyfans"
+            - option "Daisy Moreau · onlyfans"
+            - option "Eva Sinclair · onlyfans"
+            - option "Eva Sinclair · onlyfans"
+            - option "Gia Romano · onlyfans"
+            - option "Hailey Brooks · onlyfans"
+            - option "Isla Hart · onlyfans"
+            - option "Jess Carter · onlyfans"
+            - option "Kira Tanaka · onlyfans"
+            - option "Lola Vega · onlyfans"
+            - option "Naomi Reed · onlyfans"
+        - button "New conversation" [ref=f9e631] [cursor=pointer]
+        - generic [ref=f9e633]:
+          - button "H History retention check Rapport · 3 turns · 02:06 PM" [ref=f9e634] [cursor=pointer]:
+            - generic [ref=f9e635]: H
+            - generic [ref=f9e636]:
+              - strong [ref=f9e637]: History retention check
+              - generic [ref=f9e638]: Rapport · 3 turns · 02:06 PM
+          - button "T Test fan Rapport · 1 turns · 12:00 PM" [ref=f9e639] [cursor=pointer]:
+            - generic [ref=f9e640]: T
+            - generic [ref=f9e641]:
+              - strong [ref=f9e642]: Test fan
+              - generic [ref=f9e643]: Rapport · 1 turns · 12:00 PM
+        - generic [ref=f9e644]:
+          - strong [ref=f9e645]: Adult conversation workspace
+          - generic [ref=f9e646]: Test profiles are fictional adults. Consent and eligibility remain visible.
+          - generic [ref=f9e647]: Euryale v2.3 70B
+      - generic [ref=f9e648]:
+        - generic [ref=f9e649]:
+          - generic [ref=f9e650]:
+            - generic [ref=f9e651]: LOCAL TEST CONVERSATION
+            - heading "History retention check Rapport" [level=2] [ref=f9e652]:
+              - text: History retention check
+              - generic [ref=f9e653]: Rapport
+          - generic [ref=f9e654]:
+            - button "Pause" [ref=f9e655] [cursor=pointer]
+            - button "Take over" [ref=f9e659] [cursor=pointer]
+            - button "+15 min" [ref=f9e665] [cursor=pointer]
+        - generic [ref=f9e669]:
+          - text: Drafts require approval
+          - combobox "Reply approval mode" [ref=f9e671]:
+            - option "Human approval" [selected]
+            - option "Auto — local test only"
+        - generic [ref=f9e672]:
+          - generic [ref=f9e673]:
+            - text: TEST FAN
+            - paragraph [ref=f9e674]: Hi, I enjoy hiking.
+            - time [ref=f9e675]: 02:04 PM · received
+          - generic [ref=f9e676]:
+            - text: REPLAY FIXTURE
+            - paragraph [ref=f9e677]: I picked something from my approved collection for you, Casey.
+            - generic [ref=f9e678]:
+              - strong [ref=f9e679]: Approved attachment
+              - generic [ref=f9e680]: v1
+            - time [ref=f9e681]: 02:06 PM · local accepted
+          - generic [ref=f9e682]:
+            - text: TEST FAN
+            - paragraph [ref=f9e683]: Which hiking locations do you like?
+            - time [ref=f9e684]: 02:06 PM · received
+          - generic [ref=f9e685]:
+            - text: TEST FAN
+            - paragraph [ref=f9e686]: Got it.
+            - time [ref=f9e687]: 02:06 PM · received
+          - group [ref=f9e688]:
+            - generic "Not sent drafts (2)" [ref=f9e689] [cursor=pointer]
+        - generic [ref=f9e690]:
+          - generic [ref=f9e691]:
+            - generic [ref=f9e692]:
+              - text: Write as
+              - combobox "Message author" [ref=f9e693]:
+                - option "Test fan" [selected]
+                - option "Human operator"
+            - generic [ref=f9e694]:
+              - text: Engagement
+              - combobox "Fan engagement" [ref=f9e695]:
+                - option "Auto · model signal" [selected]
+                - option "Neutral"
+                - option "Warm / interested"
+                - option "Cold / back off"
+            - generic [ref=f9e696]:
+              - text: Response source
+              - combobox "Response source" [ref=f9e697]:
+                - option "Euryale · OpenRouter" [selected]
+                - option "Replay fixture · no model call"
+          - generic [ref=f9e698]: Fixed steps keep saved wording; Auto engagement can call Euryale to classify the fan message.
+          - textbox "Test message" [ref=f9e699]:
+            - /placeholder: Write a test fan message…
+          - generic [ref=f9e700]:
+            - generic [ref=f9e701]:
+              - checkbox "Generate after fan message" [ref=f9e702]
+              - text: Generate after fan message
+            - button "Send test message" [disabled] [ref=f9e703]
+          - generic [ref=f9e707]:
+            - combobox "Manual script" [ref=f9e708]:
+              - option "Engine chooses script" [selected]
+              - option "HoleAI QA ladder"
+              - option "Win-back"
+              - option "Custom upsell"
+            - button "Generate draft" [ref=f9e709] [cursor=pointer]
+      - complementary [ref=f9e713]:
+        - generic [ref=f9e714]:
+          - button "Rules" [ref=f9e715] [cursor=pointer]
+          - button "Memory" [ref=f9e719] [cursor=pointer]
+          - button "Prompt" [ref=f9e724] [cursor=pointer]
+          - button "Catalog" [ref=f9e728] [cursor=pointer]
+        - generic [ref=f9e733]:
+          - heading "Funnel counters" [level=3] [ref=f9e734]
+          - generic [ref=f9e735]:
+            - generic [ref=f9e736]:
+              - text: Turns
+              - strong [ref=f9e737]: "3"
+            - generic [ref=f9e738]:
+              - text: Heated
+              - strong [ref=f9e739]: "2"
+            - generic [ref=f9e740]:
+              - text: Quiet
+              - strong [ref=f9e741]: "0"
+            - generic [ref=f9e742]:
+              - text: Purchases
+              - strong [ref=f9e743]: "0"
+          - heading "Why this action?" [level=4] [ref=f9e744]
+          - list [ref=f9e745]:
+            - listitem [ref=f9e746]: Turn 3; rapport 4; first paid offer 9
+            - listitem [ref=f9e747]: "HoleAI QA ladder: custom delay not elapsed"
+            - listitem [ref=f9e748]: "Weekend whale run: fan-list mismatch"
+            - listitem [ref=f9e749]: "Win-back: inactive"
+            - listitem [ref=f9e750]: "Custom upsell: mode disabled"
+            - listitem [ref=f9e751]: Continue conversation without a new offer
+        - generic [ref=f9e752]:
+          - heading "Saved creator settings" [level=3] [ref=f9e753]
+          - generic [ref=f9e754]:
+            - generic [ref=f9e755]:
+              - term [ref=f9e756]: Mode
+              - definition [ref=f9e757]: free
+            - generic [ref=f9e758]:
+              - term [ref=f9e759]: Pressure
+              - definition [ref=f9e760]: 1.4×
+            - generic [ref=f9e761]:
+              - term [ref=f9e762]: Content
+              - definition [ref=f9e763]: adult
+            - generic [ref=f9e764]:
+              - term [ref=f9e765]: Reply speed
+              - definition [ref=f9e766]: natural
+            - generic [ref=f9e767]:
+              - term [ref=f9e768]: Nudges
+              - definition [ref=f9e769]: "true"
+            - generic [ref=f9e770]:
+              - term [ref=f9e771]: Catalog selection
+              - definition [ref=f9e772]: "true"
+          - generic [ref=f9e773]: Edit these values in Creator AI Settings, save, then return here.
+        - button [ref=f9e775] [cursor=pointer]:
+          - heading "Test fan profile" [level=3] [ref=f9e776]

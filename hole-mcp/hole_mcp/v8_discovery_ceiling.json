@@ -1,0 +1,608 @@
+{
+  "release": "20261017-approved-v8",
+  "read_only_metadata_probe": true,
+  "old_read_scopes": [
+    "chatting.read",
+    "marketing.read",
+    "overview.read",
+    "self.read"
+  ],
+  "people": [
+    {
+      "owner": "Vincent",
+      "tenant": "main",
+      "role": "owner",
+      "task_owner_id": "ceo",
+      "eligible_scopes": [
+        "chatting.read",
+        "marketing.accounts.write",
+        "marketing.read",
+        "marketing.tasks.write",
+        "marketing.tests.read",
+        "marketing.tests.write",
+        "overview.read",
+        "self.read",
+        "self.tasks.write"
+      ],
+      "tools": [
+        {
+          "name": "holefm_weekly_overview",
+          "scopes": [
+            "overview.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_snapshot",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_recent_tests",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_test_detail",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_weekly_tasks",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_task_detail",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_accounts",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_team",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_goals",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_account_setup",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_war_map",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_task_detail",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_workspace_index",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_projects",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_goals",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_input_goals",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_areas",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_metrics",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_war_notes",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_creators",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_conversations",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_conversation_detail",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_scripts",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_catalog",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_customs",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_feedback",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_notifications",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_task_update",
+          "scopes": [
+            "marketing.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "marketing_account_status_record",
+          "scopes": [
+            "marketing.accounts.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "self_task_create_context",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_test_management_detail",
+          "scopes": [
+            "marketing.tests.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_test_archive_list",
+          "scopes": [
+            "marketing.tests.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_task_create",
+          "scopes": [
+            "self.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "self_task_update",
+          "scopes": [
+            "self.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "self_task_schedule",
+          "scopes": [
+            "self.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "self_task_archive",
+          "scopes": [
+            "self.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "marketing_task_create",
+          "scopes": [
+            "marketing.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "marketing_task_status",
+          "scopes": [
+            "marketing.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "marketing_account_check_record",
+          "scopes": [
+            "marketing.accounts.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "marketing_account_enroll_fresh",
+          "scopes": [
+            "marketing.accounts.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "marketing_test_plan_update",
+          "scopes": [
+            "marketing.tests.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "marketing_test_archive",
+          "scopes": [
+            "marketing.tests.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "marketing_test_restore",
+          "scopes": [
+            "marketing.tests.write"
+          ],
+          "readOnlyHint": false
+        }
+      ]
+    },
+    {
+      "owner": "Eleanor",
+      "tenant": "main",
+      "role": "member",
+      "task_owner_id": "coo",
+      "eligible_scopes": [
+        "chatting.read",
+        "marketing.read",
+        "marketing.tasks.write",
+        "marketing.tests.read",
+        "overview.read",
+        "self.read",
+        "self.tasks.write"
+      ],
+      "tools": [
+        {
+          "name": "holefm_weekly_overview",
+          "scopes": [
+            "overview.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_snapshot",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_recent_tests",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_test_detail",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_weekly_tasks",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_task_detail",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_accounts",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_team",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_goals",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_account_setup",
+          "scopes": [
+            "marketing.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_war_map",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_task_detail",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_workspace_index",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_projects",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_goals",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_input_goals",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_areas",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_metrics",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_war_notes",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_creators",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_conversations",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_conversation_detail",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_scripts",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_catalog",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_customs",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_feedback",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "chatting_notifications",
+          "scopes": [
+            "chatting.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_task_update",
+          "scopes": [
+            "marketing.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "self_task_create_context",
+          "scopes": [
+            "self.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_test_management_detail",
+          "scopes": [
+            "marketing.tests.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "marketing_test_archive_list",
+          "scopes": [
+            "marketing.tests.read"
+          ],
+          "readOnlyHint": true
+        },
+        {
+          "name": "self_task_create",
+          "scopes": [
+            "self.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "self_task_update",
+          "scopes": [
+            "self.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "self_task_schedule",
+          "scopes": [
+            "self.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "self_task_archive",
+          "scopes": [
+            "self.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "marketing_task_create",
+          "scopes": [
+            "marketing.tasks.write"
+          ],
+          "readOnlyHint": false
+        },
+        {
+          "name": "marketing_task_status",
+          "scopes": [
+            "marketing.tasks.write"
+          ],
+          "readOnlyHint": false
+        }
+      ]
+    }
+  ]
+}

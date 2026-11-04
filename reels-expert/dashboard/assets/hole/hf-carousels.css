@@ -1,0 +1,46 @@
+/* v245 Carousels this week: card chrome, chips and states come from hf-conquer.css; only layout here. */
+#cq .crs .crs-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+#cq .crs .crs-accts{display:grid;gap:6px;margin:0 0 12px}
+#cq .crs .crs-acct{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1.4fr);align-items:center;gap:10px;font-size:13px}
+#cq .crs .crs-acct .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cq .crs .crs-acct .x{color:var(--mut);font-size:12.5px;text-align:right}
+#cq .crs .crs-ticks{display:inline-flex;gap:4px}
+#cq .crs .crs-ticks i{width:22px;height:8px;border-radius:4px;background:var(--card3,#31363b);border:1px solid var(--line,#40454a)}
+#cq .crs .crs-ticks i.pl{background:transparent;border:1px dashed #6e7681}
+#cq .crs .crs-ticks i.m{background:var(--warn);border-color:var(--warn)}
+#cq .crs .crs-ticks i.a{background:var(--info);border-color:var(--info)}
+#cq .crs .crs-ticks i.p{background:var(--ok);border-color:var(--ok)}
+#cq .crs .crs-t{width:100%;border-collapse:collapse;font-size:13px}
+#cq .crs .crs-t th{font-weight:600;color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid #2a2e33;font-size:12px}
+#cq .crs .crs-t td{padding:8px;border-bottom:1px solid #24282c;vertical-align:top}
+#cq .crs .crs-t tr.drop td{opacity:.5;text-decoration:line-through}
+#cq .crs .crs-t td.due,#cq .crs .crs-t td .chip{white-space:nowrap}
+#cq .crs .crs-t .ref{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+#cq .crs .wk-cap{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#cq .crs .line{margin-top:8px}
+#cq .crs .crs-sub{margin:14px 0 6px;font-weight:600;font-size:13px}
+#cq .crs .crs-empty{padding:10px 12px;border:1px dashed var(--line,#40454a);border-radius:10px;font-size:13px;line-height:1.5;margin:0 0 6px}
+#cq .crs .crs-reg td:nth-child(3),#cq .crs .crs-reg td:nth-child(4){white-space:nowrap;color:var(--mut)}
+#cq .crs .foot{margin-top:10px}
+#cq .crs-ceo .crs-acct{grid-template-columns:minmax(0,1fr) auto}
+#cq .crs-ceo .crs-acct .x{grid-column:1/-1;text-align:left}
+@media (max-width:640px){
+  #cq .crs .crs-acct{grid-template-columns:minmax(0,1fr) auto}
+  #cq .crs .crs-acct .x{grid-column:1/-1;text-align:left}
+  #cq .crs .crs-t thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #cq .crs .crs-t,#cq .crs .crs-t tbody{display:block}
+  #cq .crs .crs-reg tr{grid-template-columns:minmax(0,1fr) auto !important}
+  #cq .crs .crs-reg td{grid-column:auto !important;grid-row:auto !important}
+  #cq .crs .crs-t tr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid #24282c}
+  #cq .crs .crs-t td{border:0;padding:0}
+  #cq .crs .crs-t td:nth-child(1){grid-column:1;grid-row:1/5}
+  #cq .crs .crs-t td:nth-child(2){grid-column:2/4;grid-row:1}
+  #cq .crs .crs-t td:nth-child(3){grid-column:2;grid-row:2}
+  #cq .crs .crs-t td:nth-child(4){grid-column:3;grid-row:2;justify-self:end}
+  #cq .crs .crs-t td:nth-child(5){grid-column:2;grid-row:3}
+  #cq .crs .crs-t td:nth-child(6){grid-column:3;grid-row:3;justify-self:end}
+  #cq .crs .crs-t td:nth-child(7){grid-column:2/4;grid-row:4}
+  #cq .crs .crs-t td.au.na{display:none}
+  #cq .crs .crs-t td:nth-child(3),#cq .crs .crs-t td:nth-child(4),#cq .crs .crs-t td:nth-child(5){font-size:12.5px;color:var(--mut)}
+}
+@media (prefers-reduced-motion:reduce){#cq .crs *{transition:none}}

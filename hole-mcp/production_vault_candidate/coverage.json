@@ -1,0 +1,474 @@
+{
+  "schema": "native-vault-coverage.v1",
+  "activation": false,
+  "native_routes_and_helpers": [
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/assets",
+      "source": "_inspect/holeai/server/generate.ts:185",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_assets"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "POST",
+      "native_path": "/api/generate/assets/upload",
+      "source": "_inspect/holeai/server/generate.ts:193",
+      "status": "separate_action_or_excluded",
+      "tools": [],
+      "note": "Native addMedia writes original bytes, image thumbnail and metadata; import/upload is a separate explicit action, not implemented by saved CRUD."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/media/:id",
+      "source": "_inspect/holeai/server/generate.ts:200",
+      "status": "trusted_original_reader_inactive",
+      "tools": [],
+      "note": "Trusted internal NativeVaultOriginals + Python NativeOriginalStream implemented, with ownership/FD/hash/size proof. No arbitrary HTTP/Range/path passthrough."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/media/:id/thumb",
+      "source": "_inspect/holeai/server/generate.ts:209",
+      "status": "separate_action_or_excluded",
+      "tools": [],
+      "note": "Native stored preview/redirect is not an original-byte/hash/QA proof; preview consumption must use the original handle or separately reviewed typed thumbnail reader."
+    },
+    {
+      "native_method": "PATCH",
+      "native_path": "/api/generate/assets/:id",
+      "source": "_inspect/holeai/server/generate.ts:214",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_asset_update"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "POST",
+      "native_path": "/api/generate/assets/delete",
+      "source": "_inspect/holeai/server/generate.ts:218",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_assets_delete"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "POST",
+      "native_path": "/api/generate/assets/collect",
+      "source": "_inspect/holeai/server/generate.ts:219",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_assets_collect"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/collections",
+      "source": "_inspect/holeai/server/generate.ts:226",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_collections",
+        "generation_vault_collection_detail"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "POST",
+      "native_path": "/api/generate/collections",
+      "source": "_inspect/holeai/server/generate.ts:227",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_collection_create"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "PATCH",
+      "native_path": "/api/generate/collections/:id",
+      "source": "_inspect/holeai/server/generate.ts:228",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_collection_update"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "DELETE",
+      "native_path": "/api/generate/collections/:id",
+      "source": "_inspect/holeai/server/generate.ts:229",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_collection_delete"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/characters",
+      "source": "_inspect/holeai/server/generate.ts:234",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_characters",
+        "generation_vault_character_detail"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "POST",
+      "native_path": "/api/generate/characters",
+      "source": "_inspect/holeai/server/generate.ts:235",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_character_create"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "PATCH",
+      "native_path": "/api/generate/characters/:id",
+      "source": "_inspect/holeai/server/generate.ts:236",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_character_update"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "DELETE",
+      "native_path": "/api/generate/characters/:id",
+      "source": "_inspect/holeai/server/generate.ts:237",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_character_delete"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/prompts",
+      "source": "_inspect/holeai/server/generate.ts:239",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_prompts",
+        "generation_vault_prompt_detail"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "PUT",
+      "native_path": "/api/generate/prompts/:id",
+      "source": "_inspect/holeai/server/generate.ts:240",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_prompt_put"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/settings",
+      "source": "_inspect/holeai/server/generate.ts:251",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_settings"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "PUT",
+      "native_path": "/api/generate/settings",
+      "source": "_inspect/holeai/server/generate.ts:252",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_settings_update"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/recipes",
+      "source": "_inspect/holeai/server/generate.ts:254",
+      "status": "separate_action_or_excluded",
+      "tools": [],
+      "note": "Calls per-user WaveSpeed models; separate provider discovery, excluded from reads."
+    },
+    {
+      "native_method": "POST",
+      "native_path": "/api/generate/compose",
+      "source": "_inspect/holeai/server/generate.ts:259",
+      "status": "separate_action_or_excluded",
+      "tools": [],
+      "note": "Provider submit/upload and chained jobs; separate approved Studio workflow worker, not a saved CRUD action."
+    },
+    {
+      "native_method": "POST",
+      "native_path": "/api/generate/run",
+      "source": "_inspect/holeai/server/generate.ts:261",
+      "status": "separate_action_or_excluded",
+      "tools": [],
+      "note": "Arbitrary native model input/provider run; not exposed by this adapter. Fixed approved workflows are separate."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/jobs",
+      "source": "_inspect/holeai/server/generate.ts:279",
+      "status": "saved_read_replacement_inactive",
+      "tools": [],
+      "note": "Native GET refreshes providers, downloads outputs and may submit next chain; deliberately replaced by exact saved jobs normalization/detail without refresh."
+    },
+    {
+      "native_method": "POST",
+      "native_path": "/api/generate/jobs/:id/retry",
+      "source": "_inspect/holeai/server/generate.ts:280",
+      "status": "separate_action_or_excluded",
+      "tools": [],
+      "note": "Provider submission and possible spend; separate explicit approved action, not a saved read."
+    },
+    {
+      "native_method": "DELETE",
+      "native_path": "/api/generate/jobs/:id",
+      "source": "_inspect/holeai/server/generate.ts:282",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_job_delete"
+      ],
+      "note": "Exact native saved route body with stricter owner/index, closed args, CAS, retry/audit and output bounds."
+    },
+    {
+      "native_helper": "jobs",
+      "source": "_inspect/holeai/server/generate.ts:96",
+      "status": "implemented_inactive",
+      "tools": [
+        "generation_vault_jobs_saved",
+        "generation_vault_job_detail"
+      ],
+      "note": "Exact cold extracted helper, without createGenerate construction/provider refresh."
+    },
+    {
+      "native_helper": "asset",
+      "source": "_inspect/holeai/server/generate.ts:70",
+      "status": "implemented_inactive",
+      "tools": [],
+      "note": "Exact cold extracted helper, without createGenerate construction/provider refresh."
+    },
+    {
+      "native_helper": "settings",
+      "source": "_inspect/holeai/server/generate.ts:131",
+      "status": "implemented_inactive",
+      "tools": [],
+      "note": "Exact cold extracted helper, without createGenerate construction/provider refresh."
+    },
+    {
+      "native_helper": "prompts",
+      "source": "_inspect/holeai/server/generate.ts:176",
+      "status": "implemented_inactive",
+      "tools": [],
+      "note": "Exact cold extracted helper, without createGenerate construction/provider refresh."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/models",
+      "source": "_inspect/holeai/server/app.ts:544",
+      "status": "separate_action_or_excluded",
+      "tools": [],
+      "note": "Provider model discovery or external publishing/destination scope. No raw platform/key/admin selector exposed by saved Vault CRUD."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/model",
+      "source": "_inspect/holeai/server/app.ts:552",
+      "status": "separate_action_or_excluded",
+      "tools": [],
+      "note": "Provider model discovery or external publishing/destination scope. No raw platform/key/admin selector exposed by saved Vault CRUD."
+    },
+    {
+      "native_method": "GET",
+      "native_path": "/api/generate/destinations",
+      "source": "_inspect/holeai/server/app.ts:579",
+      "status": "separate_action_or_excluded",
+      "tools": [],
+      "note": "Provider model discovery or external publishing/destination scope. No raw platform/key/admin selector exposed by saved Vault CRUD."
+    },
+    {
+      "native_method": "POST",
+      "native_path": "/api/generate/assets/send-stacked",
+      "source": "_inspect/holeai/server/app.ts:580",
+      "status": "separate_action_or_excluded",
+      "tools": [],
+      "note": "Provider model discovery or external publishing/destination scope. No raw platform/key/admin selector exposed by saved Vault CRUD."
+    },
+    {
+      "native_channel": "hole-ai-openai-responses",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "separate_provider_action",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-openai-key-status",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-save-openai-key",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-clear-openai-key",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-gemini-key-status",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-save-gemini-key",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-clear-gemini-key",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-elevenlabs-key-status",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-save-elevenlabs-key",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-clear-elevenlabs-key",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-aio-fm-key-status",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-save-aio-fm-key",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-clear-aio-fm-key",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "excluded_credential_management",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_channel": "hole-ai-aio-fm-catalog",
+      "source": "production_vault_candidate/native_reference/host.cjs:73",
+      "status": "separate_provider_action",
+      "tools": [],
+      "note": "Native web host allowlist exists; no child host is started and no generic IPC/provider request is exposed here."
+    },
+    {
+      "native_tools_route": "/env",
+      "source": "production_vault_candidate/native_reference/host.cjs:127",
+      "status": "excluded_generic_host_surface",
+      "tools": [],
+      "note": "Host environment/events/file/proxy/crypto/conversion route is not a native Vault record capability. No path, URL, key or shell tool is exposed."
+    },
+    {
+      "native_tools_route": "/events",
+      "source": "production_vault_candidate/native_reference/host.cjs:128",
+      "status": "excluded_generic_host_surface",
+      "tools": [],
+      "note": "Host environment/events/file/proxy/crypto/conversion route is not a native Vault record capability. No path, URL, key or shell tool is exposed."
+    },
+    {
+      "native_tools_route": "/upload",
+      "source": "production_vault_candidate/native_reference/host.cjs:145",
+      "status": "excluded_generic_host_surface",
+      "tools": [],
+      "note": "Host environment/events/file/proxy/crypto/conversion route is not a native Vault record capability. No path, URL, key or shell tool is exposed."
+    },
+    {
+      "native_tools_route": "/file",
+      "source": "production_vault_candidate/native_reference/host.cjs:151",
+      "status": "excluded_generic_host_surface",
+      "tools": [],
+      "note": "Host environment/events/file/proxy/crypto/conversion route is not a native Vault record capability. No path, URL, key or shell tool is exposed."
+    },
+    {
+      "native_tools_route": "/proxy",
+      "source": "production_vault_candidate/native_reference/host.cjs:152",
+      "status": "excluded_generic_host_surface",
+      "tools": [],
+      "note": "Host environment/events/file/proxy/crypto/conversion route is not a native Vault record capability. No path, URL, key or shell tool is exposed."
+    },
+    {
+      "native_tools_route": "/crypto",
+      "source": "production_vault_candidate/native_reference/host.cjs:168",
+      "status": "excluded_generic_host_surface",
+      "tools": [],
+      "note": "Host environment/events/file/proxy/crypto/conversion route is not a native Vault record capability. No path, URL, key or shell tool is exposed."
+    },
+    {
+      "native_tools_route": "/call/heic",
+      "source": "production_vault_candidate/native_reference/host.cjs:178",
+      "status": "excluded_generic_host_surface",
+      "tools": [],
+      "note": "Host environment/events/file/proxy/crypto/conversion route is not a native Vault record capability. No path, URL, key or shell tool is exposed."
+    },
+    {
+      "native_tools_route": "/call/tz",
+      "source": "production_vault_candidate/native_reference/host.cjs:183",
+      "status": "excluded_generic_host_surface",
+      "tools": [],
+      "note": "Host environment/events/file/proxy/crypto/conversion route is not a native Vault record capability. No path, URL, key or shell tool is exposed."
+    }
+  ],
+  "existing_connector_source_examined": [
+    "full_shared_patch/connector/hole_mcp/catalog.py",
+    "full_shared_patch/connector/hole_mcp/extended.py",
+    "full_shared_patch/connector/node_reader.mjs"
+  ],
+  "runtime_tools_probed": false,
+  "baseline_note": "No live tool probe or activation occurred. Creator-profile asset read candidate remains a separate inactive surface.",
+  "native_gaps": [
+    "Native gen_prompt PK(kind,id) makes per-user seeded override IDs collide; adapter blocks any foreign existing ID rather than overwriting it. A native key/schema migration is separate.",
+    "Native asset/character/job deletion is permanent, not archive. Missing/foreign delete targets block up front rather than native partial swallow-and-continue.",
+    "Native tools.ts explicitly leaves ffmpeg/Python/exiftool file editing in desktop. Broad /tools/proxy,/file,/ipc and credential CRUD remain excluded; generation worker owns typed local editing workflows.",
+    "Native saved asset metadata has no original SHA or video/audio duration proof. SHA comes only from the guarded original reader; format probe/QA and upload consent are separate.",
+    "No approved source-owning Vault writer role/DB/media permission activation is assumed. A gateway process must not gain native workspace RW by installing this library."
+  ]
+}

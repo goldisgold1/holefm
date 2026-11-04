@@ -1,0 +1,156 @@
+- generic [ref=f1e3]:
+  - banner [ref=f1e4]:
+    - generic [ref=f1e5]:
+      - generic [ref=f1e6]: H
+      - strong [ref=f1e7]: HoleAI
+      - generic [ref=f1e8]: LOCAL WORKSPACE
+    - navigation [ref=f1e9]:
+      - button "Workspace" [ref=f1e10] [cursor=pointer]
+      - button "Playground" [ref=f1e14] [cursor=pointer]
+      - button "Connection" [ref=f1e17] [cursor=pointer]
+      - button "Activity" [ref=f1e24] [cursor=pointer]
+      - button "HTML library" [ref=f1e27] [cursor=pointer]
+    - generic [ref=f1e30]:
+      - button "Stop engine" [ref=f1e31] [cursor=pointer]
+      - button "Sign out" [ref=f1e34] [cursor=pointer]
+  - generic [ref=f1e38]:
+    - text: Saved AI settings and scripts are connected to the local engine.
+    - generic [ref=f1e40]: "Model: Euryale v2.3 70B · Stacked pending · $0.0000 used"
+  - main [ref=f1e43]:
+    - complementary [ref=f1e44]:
+      - generic [ref=f1e45]: PLAYGROUND
+      - heading "Try the engine." [level=2] [ref=f1e46]
+      - paragraph [ref=f1e47]: Fictional fans. Real saved settings.
+      - generic [ref=f1e48]:
+        - text: Creator
+        - combobox "Playground creator" [ref=f1e49]:
+          - option "Bella Cruz · onlyfans"
+          - option "Bella Cruz · onlyfans"
+          - option "Chloe Rivers · onlyfans"
+          - option "Daisy Moreau · onlyfans"
+          - option "Eva Sinclair · onlyfans"
+          - option "Eva Sinclair · onlyfans"
+          - option "Gia Romano · onlyfans"
+          - option "Hailey Brooks · onlyfans"
+          - option "Isla Hart · onlyfans"
+          - option "Ivy Blake · onlyfans"
+          - option "Luna · onlyfans" [selected]
+          - option "Mia · onlyfans"
+          - option "Nova Kim · onlyfans"
+          - option "Sky Harper · onlyfans"
+          - option "Aria Stone · fanvue"
+          - option "Jess Carter · onlyfans"
+          - option "Kira Tanaka · onlyfans"
+          - option "Lola Vega · onlyfans"
+          - option "Naomi Reed · onlyfans"
+          - option "Maya Quinn · fanvue"
+      - button "New conversation" [ref=f1e50] [cursor=pointer]
+      - button "T Test fan rapport · 1 turns" [ref=f1e173] [cursor=pointer]:
+        - generic [ref=f1e65]: T
+        - generic [ref=f1e66]:
+          - strong [ref=f1e67]: Test fan
+          - generic [ref=f1e68]: rapport · 1 turns
+      - generic [ref=f1e53]:
+        - strong [ref=f1e54]: Adult conversation workspace
+        - generic [ref=f1e55]: Test profiles are fictional adults. Consent and eligibility remain visible.
+        - generic [ref=f1e56]: Euryale v2.3 70B
+    - generic [ref=f1e69]:
+      - generic [ref=f1e70]:
+        - generic [ref=f1e71]:
+          - generic [ref=f1e72]: LOCAL TEST CONVERSATION
+          - heading "Test fan rapport" [level=2] [ref=f1e73]:
+            - text: Test fan
+            - generic [ref=f1e74]: rapport
+        - generic [ref=f1e75]:
+          - button "Pause" [ref=f1e76] [cursor=pointer]
+          - button "Take over" [ref=f1e80] [cursor=pointer]
+          - button "+15 min" [ref=f1e86] [cursor=pointer]
+      - generic [ref=f1e90]:
+        - text: Drafts require approval
+        - combobox "Reply approval mode" [ref=f1e92]:
+          - option "Human approval" [selected]
+          - option "Auto — local test only"
+      - generic [ref=f1e174]:
+        - text: TEST FAN
+        - paragraph [ref=f1e175]: My name is Casey and I enjoy hiking.
+        - time [ref=f1e176]: 11:44 AM · received
+      - generic [ref=f1e94]:
+        - generic [ref=f1e95]:
+          - generic [ref=f1e96]:
+            - text: Write as
+            - combobox "Message author" [ref=f1e97]:
+              - option "Test fan" [selected]
+              - option "Human operator"
+          - generic [ref=f1e98]:
+            - text: Engagement
+            - combobox "Fan engagement" [ref=f1e99]:
+              - option "Neutral"
+              - option "Warm / interested" [selected]
+              - option "Cold / back off"
+          - generic [ref=f1e100]:
+            - text: Response source
+            - combobox "Response source" [ref=f1e101]:
+              - option "Euryale · OpenRouter"
+              - option "Replay fixture · no model call" [selected]
+        - textbox "Test message" [ref=f1e102]:
+          - /placeholder: Write a test fan message…
+        - generic [ref=f1e103]:
+          - generic [ref=f1e104]:
+            - checkbox "Generate after fan message" [ref=f1e105]
+            - text: Generate after fan message
+          - button "Send test message" [disabled] [ref=f1e106]
+        - generic [ref=f1e110]:
+          - combobox "Manual script" [ref=f1e111]:
+            - option "Engine chooses script" [selected]
+            - option "New subscriber ladder"
+            - option "Win-back"
+            - option "Custom upsell"
+          - button "Generate draft" [ref=f1e112] [cursor=pointer]
+    - complementary [ref=f1e116]:
+      - generic [ref=f1e117]:
+        - button "Rules" [ref=f1e118] [cursor=pointer]
+        - button "Memory" [ref=f1e122] [cursor=pointer]
+        - button "Prompt" [ref=f1e127] [cursor=pointer]
+      - generic [ref=f1e131]:
+        - heading "Funnel state" [level=3] [ref=f1e132]
+        - generic [ref=f1e133]:
+          - generic [ref=f1e134]:
+            - text: Turns
+            - strong [ref=f1e135]: "1"
+          - generic [ref=f1e136]:
+            - text: Warm
+            - strong [ref=f1e137]: "1"
+          - generic [ref=f1e138]:
+            - text: Cold
+            - strong [ref=f1e139]: "0"
+          - generic [ref=f1e140]:
+            - text: Purchases
+            - strong [ref=f1e141]: "0"
+        - heading "Why this action?" [level=4] [ref=f1e142]
+        - list [ref=f1e143]:
+          - listitem [ref=f1e144]: Turn 1; rapport 4; first paid offer 8
+          - listitem [ref=f1e145]: Selected New subscriber ladder / Welcome
+      - generic [ref=f1e146]:
+        - heading "Saved creator settings" [level=3] [ref=f1e147]
+        - generic [ref=f1e148]:
+          - generic [ref=f1e149]:
+            - term [ref=f1e150]: Mode
+            - definition [ref=f1e151]: free
+          - generic [ref=f1e152]:
+            - term [ref=f1e153]: Pressure
+            - definition [ref=f1e154]: 1.4×
+          - generic [ref=f1e155]:
+            - term [ref=f1e156]: Content
+            - definition [ref=f1e157]: adult
+          - generic [ref=f1e158]:
+            - term [ref=f1e159]: Reply speed
+            - definition [ref=f1e160]: natural
+          - generic [ref=f1e161]:
+            - term [ref=f1e162]: Nudges
+            - definition [ref=f1e163]: "true"
+          - generic [ref=f1e164]:
+            - term [ref=f1e165]: Catalog selection
+            - definition [ref=f1e166]: "true"
+        - generic [ref=f1e167]: These values come from the retained Workspace settings. Save there, then return here.
+      - button [ref=f1e169] [cursor=pointer]:
+        - heading "Test fan profile" [level=3] [ref=f1e170]

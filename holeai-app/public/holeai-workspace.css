@@ -1,0 +1,542 @@
+/* Styles apply only to the added local tools. Captured screens keep their original CSS. */
+#holeai-extension-host{position:fixed;right:0;bottom:0;z-index:30;overflow:hidden;background:var(--page);color:var(--text)}
+#holeai-extension-host[hidden]{display:none}
+#holeai-extension-host .holeai-content{height:100%;display:flex;flex-direction:column;font:14px 'TikTok Sans',ui-sans-serif,system-ui,sans-serif}
+#holeai-extension-host *{box-sizing:border-box}
+#holeai-extension-host :is(button,input,select,textarea){font:inherit}
+/* The HoleAI UI kit = the dashboard's own controls (its .aic-btn, .aic-input and .aic-card in Creator AI Settings), so every added
+   page uses the same buttons, fields and cards as the dashboard (owner 2026-10-13: "revamp all the button and UI UX"). */
+#holeai-extension-host button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 14px;border:1px solid rgb(var(--border-rgb) / .9);border-radius:10px;background:var(--card);color:var(--text);font-size:13px;font-weight:500;line-height:1.25;cursor:pointer;transition:background-color .15s var(--ease-tw,ease),border-color .15s var(--ease-tw,ease),color .15s var(--ease-tw,ease)}
+#holeai-extension-host button:hover{background:rgb(var(--muted-rgb) / .5)}
+#holeai-extension-host button:focus-visible{outline:2px solid rgb(var(--fg-rgb) / .5);outline-offset:1px}
+#holeai-extension-host button:disabled{opacity:.5;cursor:default}
+#holeai-extension-host button:disabled:hover{background:var(--card)}
+/* Primary: the dashboard's solid button (light on dark), one per form. */
+#holeai-extension-host :is(button.primary,button.px-primary,button.tm-primary,button.kx-primary,button.is-primary){border-color:transparent;background:var(--text);color:var(--on-primary,var(--card));box-shadow:var(--shadow-sm,none);font-weight:600}
+#holeai-extension-host :is(button.primary,button.px-primary,button.tm-primary,button.kx-primary,button.is-primary):hover{background:rgb(var(--fg-rgb) / .88)}
+#holeai-extension-host :is(button.primary,button.px-primary,button.tm-primary,button.kx-primary,button.is-primary):disabled:hover{background:var(--text)}
+/* Quiet: text-only actions (show more, undo, hide). */
+#holeai-extension-host button.is-quiet{min-height:30px;padding:4px 10px;border-color:transparent;background:transparent;color:var(--muted);font-size:12.5px}
+#holeai-extension-host button.is-quiet:hover{background:rgb(var(--muted-rgb) / .6);color:var(--text)}
+/* Danger: switch off, delete, stop. */
+#holeai-extension-host button.danger{border-color:color-mix(in srgb,var(--danger) 45%,transparent);color:var(--danger)}
+#holeai-extension-host button.danger:hover{background:color-mix(in srgb,var(--danger) 12%,transparent)}
+/* Chosen in a group (tabs, day ranges, modes, chips): the dashboard's segmented look. */
+#holeai-extension-host :is(button.selected,button.chosen,button.active,button.on,button[aria-pressed="true"]):not(.toggle){background:rgb(var(--muted-rgb));border-color:rgb(var(--fg-rgb) / .28);color:var(--text);font-weight:600}
+#holeai-extension-host :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select){width:100%;min-height:36px;padding:7px 12px;background:rgb(var(--muted-rgb) / .35);border:1px solid rgb(var(--border-rgb) / .9);color:var(--text);border-radius:10px;font-size:14px;outline:none;transition:border-color .15s,background-color .15s}
+#holeai-extension-host :where(input,textarea,select):focus{border-color:rgb(var(--fg-rgb) / .45);background:rgb(var(--muted-rgb) / .5)}
+#holeai-extension-host :is(input,textarea)::placeholder{color:var(--faint,var(--muted))}
+#holeai-extension-host textarea{resize:vertical;min-height:84px;padding:10px 12px;line-height:1.5}
+/* HoleAI's own cards (Prompts, Learning, Quiet fans, Team, Creator accounts, Connections) sit like the dashboard's cards. */
+#holeai-extension-host :is(.px-card,.ln-card,.qf-card,.tm-card,.kx-card){border:1px solid rgb(var(--border-rgb) / .8);border-radius:16px;background:var(--card);padding:18px 20px;margin:16px 0;color:var(--text)}
+#holeai-extension-host :is(.px-card,.ln-card,.qf-card,.tm-card,.kx-card) h2{font-size:16px;font-weight:600;letter-spacing:-.01em;margin:0}
+#holeai-extension-host label{display:block;margin:13px 0 8px;font-size:12px;color:var(--muted)}
+#holeai-extension-host label :is(input,select,textarea){margin-top:6px}
+#holeai-extension-host .check{display:flex;align-items:center;gap:8px;margin:10px 0}
+#holeai-extension-host .check input{width:auto;margin:0;accent-color:var(--text)}
+#holeai-extension-host :is(h1,h2,h3,h4,p){margin-top:0}
+#holeai-extension-host h1{font-size:26px;letter-spacing:-.5px;line-height:1.2}
+#holeai-extension-host h2{font-size:19px;letter-spacing:-.3px}
+#holeai-extension-host h3{font-size:14px;margin-bottom:12px}
+#holeai-extension-host h4{font-size:12px;margin-top:18px}
+#holeai-extension-host small{font-size:11px;color:var(--muted);line-height:1.5}
+#holeai-extension-host :is(code,pre){font:11px ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
+#holeai-extension-host pre{padding:12px;background:var(--page);border-radius:8px;line-height:1.6;max-height:420px;overflow:auto}
+#holeai-extension-host .muted{color:var(--muted);line-height:1.5}
+#holeai-extension-host .eyebrow{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.6px;margin-bottom:7px}
+#holeai-extension-host .status-dot{width:6px;height:6px;background:var(--status-positive);border-radius:50%;display:inline-block;flex-shrink:0}
+#holeai-extension-host .pill{font-size:10px;border:1px solid var(--border);background:var(--panel2);color:var(--muted);border-radius:20px;padding:3px 8px;display:inline-flex;align-items:center;white-space:nowrap}
+#holeai-extension-host .pill.stage{margin-left:10px;vertical-align:middle;color:var(--text);background:rgb(var(--muted-rgb))}
+#holeai-extension-host .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:22px;margin-top:16px}
+#holeai-extension-host .card.inset{padding:16px;margin:12px}
+#holeai-extension-host .card>button.primary{margin-top:16px}
+#holeai-extension-host .narrow{width:min(730px,100%);padding:30px;margin:0 auto;overflow:auto;flex:1}
+#holeai-extension-host .narrow.wide{width:100%;max-width:1250px}
+#holeai-extension-host .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#holeai-extension-host .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#holeai-extension-host .stat-row strong{font-size:26px;display:block;margin-top:10px}
+#holeai-extension-host .success{display:block;color:var(--good);margin-top:12px}
+#holeai-extension-host table{width:100%;border-collapse:collapse;font-size:12px}
+#holeai-extension-host :is(td,th){padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+#holeai-extension-host .full{width:100%}
+#holeai-extension-host .playground{height:100%;flex:1;display:flex;min-height:0;padding:12px;gap:12px}
+#holeai-extension-host .play-sidebar{width:225px;flex-shrink:0;padding:18px 12px;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:10px;background:linear-gradient(145deg,color-mix(in srgb,var(--text) 7%,var(--panel)),var(--page) 80%)}
+#holeai-extension-host .play-sidebar h2{margin-bottom:7px}
+#holeai-extension-host .play-sidebar .muted{font-size:12px}
+#holeai-extension-host .conversation-list{overflow:auto;flex:1;padding:12px 0}
+#holeai-extension-host .conversation-list button{display:flex;width:100%;text-align:left;justify-content:flex-start;padding:10px 8px;background:transparent;border-color:transparent;margin:3px 0}
+#holeai-extension-host .conversation-list button.chosen{background:var(--panel2);border-color:var(--border)}
+#holeai-extension-host .conversation-list small{display:block;font-size:10px}
+#holeai-extension-host .conversation-list strong{font-size:12px}
+#holeai-extension-host .avatar{height:30px;width:30px;background:var(--panel3);border-radius:50%;display:grid;place-items:center;flex-shrink:0;font-size:12px;font-weight:600}
+#holeai-extension-host .sidebar-footer{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--panel)}
+#holeai-extension-host .sidebar-footer strong{display:block;font-size:12px}
+#holeai-extension-host .sidebar-footer small{display:block;margin:7px 0}
+#holeai-extension-host .empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:30px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+#holeai-extension-host .empty-state>svg{color:#a78bfa}
+#holeai-extension-host .empty-state h1{margin:6px 0}
+#holeai-extension-host .empty-state p{max-width:420px;color:var(--muted);line-height:1.6}
+#holeai-extension-host .chat-pane{flex:1;min-width:300px;display:flex;flex-direction:column;min-height:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--panel)}
+#holeai-extension-host .chat-header{height:76px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--border);gap:12px}
+#holeai-extension-host .chat-header h2{margin:0}
+#holeai-extension-host .control-buttons{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+#holeai-extension-host .control-buttons button{font-size:11px;padding:6px 8px}
+#holeai-extension-host .chat-status{display:flex;align-items:center;gap:8px;padding:8px 18px;font-size:11px;border-bottom:1px solid var(--border);color:var(--muted)}
+#holeai-extension-host .chat-status select{width:auto;margin-left:auto;font-size:11px;padding:4px 7px}
+#holeai-extension-host .messages{overflow:auto;flex:1;min-height:0;padding:20px;display:flex;flex-direction:column;gap:16px;background:var(--page)}
+#holeai-extension-host .message{max-width:85%;align-self:flex-start;background:var(--panel2);padding:12px 15px;border-radius:12px 12px 12px 4px;min-width:145px}
+#holeai-extension-host .message.ai,#holeai-extension-host .message.human{align-self:flex-end;border-radius:12px 12px 4px 12px;background:rgb(var(--muted-rgb) / .7);border:1px solid rgb(var(--border-rgb))}
+#holeai-extension-host .message.human{background:color-mix(in srgb,var(--good) 12%,var(--panel))}
+#holeai-extension-host .message>small{font-size:9px}
+#holeai-extension-host .message p{margin:7px 0;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+#holeai-extension-host .message time{font-size:10px;color:var(--muted);display:block;text-align:right;margin-top:8px}
+#holeai-extension-host .offer{border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:10px;background:var(--panel)}
+#holeai-extension-host .offer :is(strong,span){display:block;font-size:12px;margin-bottom:5px}
+#holeai-extension-host .offer button{font-size:11px;padding:5px 9px}
+#holeai-extension-host .composer{padding:12px 16px;border-top:1px solid var(--border);background:var(--panel);flex-shrink:0}
+#holeai-extension-host .composer-options{display:flex;gap:10px}
+#holeai-extension-host .composer-options label{flex:1;margin:0 0 10px;font-size:11px}
+#holeai-extension-host .composer-options select{font-size:11px;padding:7px}
+#holeai-extension-host .composer textarea{min-height:68px;max-height:150px;background:var(--page)}
+#holeai-extension-host .source-hint{display:block;font-size:10px;line-height:1.4;margin:0 0 8px}
+#holeai-extension-host .composer-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px}
+#holeai-extension-host .composer-actions .check{font-size:11px}
+#holeai-extension-host .generate-actions{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+#holeai-extension-host .generate-actions select{flex:1;font-size:11px;min-width:0}
+#holeai-extension-host .generate-actions button{font-size:11px;white-space:nowrap}
+#holeai-extension-host .inspector{width:300px;flex-shrink:0;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+#holeai-extension-host .inspector-tabs{display:flex;border-bottom:1px solid var(--border);padding:8px;position:sticky;top:0;background:var(--panel);z-index:1;gap:2px}
+#holeai-extension-host .inspector-tabs button{flex:1;font-size:11px;padding:7px 4px;border-color:transparent;background:transparent;gap:4px}
+#holeai-extension-host .inspector-tabs button.selected{background:rgb(var(--muted-rgb));color:#ad88ff}
+#holeai-extension-host .state-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+#holeai-extension-host .state-grid strong{display:block;font-size:23px;margin-top:6px}
+#holeai-extension-host .state-grid small{font-size:11px}
+#holeai-extension-host .reason-list{padding-left:16px;color:var(--muted);font-size:12px;line-height:1.5}
+#holeai-extension-host .reason-list li{margin:8px 0}
+#holeai-extension-host dl{margin:0}
+#holeai-extension-host dl>div{display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:9px 0;font-size:12px}
+#holeai-extension-host dt{color:var(--muted)}
+#holeai-extension-host dd{margin:0}
+#holeai-extension-host .inspector label{font-size:11px}
+#holeai-extension-host .inspector :is(input,textarea,select){font-size:12px;padding:8px}
+#holeai-extension-host .inspector .card>small{display:block;margin-top:12px}
+#holeai-extension-host .disclosure{background:transparent;border:0;padding:0;width:100%;justify-content:space-between}
+#holeai-extension-host .disclosure h3{margin:0}
+#holeai-extension-host .warning{padding:10px;background:color-mix(in srgb,var(--warn) 10%,var(--panel));border:1px solid var(--warn);border-radius:8px;font-size:12px;color:var(--warn)}
+#holeai-extension-host .draft-card{background:var(--panel);border:1px solid rgb(var(--fg-rgb) / .35);border-radius:10px;padding:14px;width:100%;font-size:12px;align-self:center}
+#holeai-extension-host .draft-card.failed{border-color:var(--danger)}
+#holeai-extension-host .draft-card.inactive{border-color:var(--border);margin-top:10px}
+#holeai-extension-host .draft-history{border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:8px;background:var(--panel)}
+#holeai-extension-host .draft-history>summary{font-size:12px;color:var(--text)}
+#holeai-extension-host .draft-history>p{font-size:11px;margin:8px 0}
+#holeai-extension-host .draft-reason{font-size:11px;color:var(--muted)}
+#holeai-extension-host .draft-title{display:flex;gap:7px;align-items:center;margin-bottom:12px;font-size:12px}
+#holeai-extension-host .draft-title>.muted{margin-left:auto;font-size:10px}
+#holeai-extension-host .draft-card p{line-height:1.5;white-space:pre-wrap}
+#holeai-extension-host .draft-footer{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap}
+#holeai-extension-host .draft-footer>div{display:flex;gap:6px}
+#holeai-extension-host .draft-footer button{font-size:11px;padding:6px 8px}
+#holeai-extension-host .draft-footer small{font-size:10px}
+#holeai-extension-host .memory-fact{padding:12px;background:var(--page);border:1px solid var(--border);border-radius:8px;margin:12px 0}
+#holeai-extension-host .memory-fact>div{display:flex;justify-content:space-between;align-items:center}
+#holeai-extension-host .memory-fact strong{font-size:12px}
+#holeai-extension-host .memory-fact p{font-size:13px;margin:8px 0;line-height:1.5;cursor:pointer}
+#holeai-extension-host .memory-fact button{padding:4px 7px;font-size:11px}
+#holeai-extension-host .memory-fact details{margin-top:6px;font-size:11px}
+#holeai-extension-host details summary{cursor:pointer;color:var(--muted);padding:7px 0;font-size:11px}
+#holeai-extension-host .library-frame{flex:1;width:100%;height:100%;border:0}
+#holeai-extension-host .loading{padding:30px;color:var(--muted)}
+#holeai-extension-host .prospect-flow{display:flex;gap:4px;margin:12px 0}
+#holeai-extension-host .prospect-flow span{flex:1;text-align:center;font-size:11px;padding:6px 3px;background:var(--panel2);color:var(--muted);border-radius:5px;border-bottom:2px solid transparent}
+#holeai-extension-host .prospect-flow span.current{color:#4bd2de;background:color-mix(in srgb,#007a85 22%,var(--panel));border-bottom-color:#00b8cb}
+#holeai-extension-host .prospect-stage{display:block;margin:12px 0;font-size:17px;color:#4bd2de}
+#holeai-extension-host .prospect-stage.heated{color:#d9934f}
+#holeai-extension-host .prospect-stage.quiet,#holeai-extension-host .prospect-stage.backoff{color:var(--muted)}
+#holeai-extension-host .prospect-position{margin:14px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
+#holeai-notice-host{position:fixed;bottom:18px;right:18px;z-index:1000;max-width:520px;font:13px 'TikTok Sans',system-ui,sans-serif}
+#holeai-notice-host .holeai-notice{padding:12px 16px;border:1px solid var(--danger);border-radius:10px;background:var(--panel);color:var(--text);display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-lg)}
+#holeai-notice-host button{border:1px solid var(--border);border-radius:7px;background:var(--panel2);color:var(--text);padding:5px 8px;cursor:pointer;font:inherit}
+#holeai-model-cost{font-size:11px;color:var(--muted);margin-right:6px}
+/* Owner 2026-10-12: a clean top bar. No AI live status (or Stop AI, spend or Reload: holeai-bridge.js) on phone or computer;
+   SFW stays, as an eye icon next to the theme button (closed eye when media is blurred). */
+#root .topbar > .ai-status{display:none!important}
+/* The layout picker (Now, A–E) is a design tool, not for customers: hidden everywhere; E ("Console rail + pages") is the default. */
+#root .design-picker{display:none!important}
+#root .topbar > .sfw-btn{font-size:0!important;width:34px;height:34px;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center}
+#root .topbar > .sfw-btn::before{content:"";width:17px;height:17px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z%27/%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%273%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z%27/%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%273%27/%3E%3C/svg%3E") center/contain no-repeat}
+#root .topbar > .sfw-btn.on{color:var(--accent,#8b7cf6)}
+#root .topbar > .sfw-btn.on::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20%27/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20%27/%3E%3C/svg%3E")}
+.topbar .holeai-stop{font-size:11px;color:var(--danger)}
+.topbar .holeai-stopped{color:var(--good)}
+html[data-holeai-tool-open] .sidebar .nav.active:not([data-holeai-tool]){background:transparent;color:var(--text)}
+@media(max-width:1250px){#holeai-extension-host .play-sidebar{width:190px}#holeai-extension-host .inspector{width:270px}#holeai-extension-host .playground{gap:8px;padding:8px}#holeai-extension-host .chat-header{height:88px;padding:12px}#holeai-extension-host .composer-options{gap:5px}}
+@media(max-width:1000px){#holeai-extension-host .playground{overflow:auto;flex-wrap:wrap}#holeai-extension-host .play-sidebar{min-height:580px}#holeai-extension-host .chat-pane{min-height:580px}#holeai-extension-host .inspector{width:100%}#holeai-extension-host .stat-row{grid-template-columns:1fr}#holeai-extension-host .narrow{padding:22px}}
+/* Persona → Voice lines: the moment each of her lines fits */
+.pz-turn>.hx-moment{align-self:flex-end;position:relative;display:inline-flex;align-items:center;gap:5px;margin:4px 2px 0 0;padding:2px 8px 2px 7px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:999px;color:var(--muted);font-size:11px;line-height:16px;opacity:.6;cursor:pointer;transition:opacity .15s,border-color .15s,background-color .15s}
+.pz-turn:hover>.hx-moment,.pz-turn>.hx-moment:focus-within,.pz-turn>.hx-moment:not([data-moment=""]){opacity:1}
+.pz-turn>.hx-moment:not([data-moment=""]){color:var(--text);border-color:color-mix(in srgb,var(--hx-c) 50%,transparent);background:color-mix(in srgb,var(--hx-c) 13%,transparent)}
+.pz-turn>.hx-moment:focus-within{outline:2px solid color-mix(in srgb,var(--hx-c,#ec4899) 65%,transparent);outline-offset:1px}
+.hx-moment select{appearance:none;-webkit-appearance:none;margin:0;padding:0 13px 0 0;border:0;outline:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3E%3Cpath d='M1 2.5l3 3 3-3' fill='none' stroke='%238b949e' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right center;color:inherit;font:inherit;cursor:pointer}
+.hx-moment select option{background:var(--panel,#1a1a1a);color:var(--text,#e1e4e8)}
+:is(.hx-moment,.hx-moments-chips button) i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--hx-c,color-mix(in srgb,currentColor 35%,transparent))}
+[data-moment=small_talk]{--hx-c:#60a5fa}[data-moment=flirty]{--hx-c:#f472b6}[data-moment=heated]{--hx-c:#fb7340}[data-moment=after_buy]{--hx-c:#34d399}[data-moment=pouting]{--hx-c:#a78bfa}[data-moment=saying_no]{--hx-c:#f5b83d}
+.pz-turn[data-hx-dim]{opacity:.25;transition:opacity .15s}
+.hx-moments{margin-top:12px;padding:12px 12px 11px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--text) 3%,transparent)}
+.hx-moments-head{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:12px;line-height:1.45}
+.hx-moments-head b{color:var(--text);font-size:12.5px;font-weight:600}
+.hx-moments-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hx-moments-chips button{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:11.5px;line-height:16px;cursor:pointer;transition:border-color .15s,background-color .15s}
+.hx-moments-chips button:hover{border-color:color-mix(in srgb,var(--hx-c,var(--text)) 60%,var(--border))}
+.hx-moments-chips button b{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.hx-moments-chips button.is-empty{border-style:dashed;color:var(--muted)}
+.hx-moments-chips button[aria-pressed=true]{border-style:solid;border-color:var(--hx-c,var(--text));background:color-mix(in srgb,var(--hx-c,var(--text)) 15%,transparent);color:var(--text)}
+.hx-moments-chips button:focus-visible{outline:2px solid var(--hx-c,var(--text));outline-offset:1px}
+.hx-moments-gap{margin:9px 0 0;color:var(--muted);font-size:11.5px;line-height:1.45}
+/* Persona → Her facts */
+.hx-facts{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--text) 3%,transparent)}
+.hx-facts-grid{display:grid;grid-template-columns:1fr;gap:7px;margin-top:10px}
+.hx-facts-grid label{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.hx-facts-grid input{width:100%;min-width:0;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:12px;outline:none}
+.hx-facts-grid input:focus{border-color:#ec4899}
+.hx-facts-saved{display:block;min-height:14px;margin-top:6px;color:var(--muted);font-size:11px}
+/* Persona → Voice lines by moment (holeai-bridge.js): a card per moment, the fan's message, then her answers. */
+.hx-voice{display:flex;flex-direction:column;gap:10px;min-width:0;grid-column:1/-1}
+.hx-voice:not(.aics-card){margin-top:4px;padding:14px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--text) 3%,transparent)}
+.hx-voice-cover{display:flex;flex-wrap:wrap;gap:6px}
+.hx-voice-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:11.5px;line-height:16px;cursor:pointer}
+.hx-voice-chip b{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.hx-voice-chip.is-empty{border-style:dashed;color:var(--muted)}
+.hx-voice-chip:hover{border-color:color-mix(in srgb,var(--sec,#ec4899) 60%,var(--border))}
+.hx-voice-gap{margin:0;color:var(--muted);font-size:11.5px;line-height:1.45}
+.hx-voice-saved{min-height:14px;color:var(--muted);font-size:11px}
+.hx-voice-group{margin:6px 0 0;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.hx-voice-card{display:flex;flex-direction:column;gap:8px;padding:11px 12px;border-radius:12px;background:var(--card,var(--panel));box-shadow:0 0 0 1px rgb(var(--border-rgb,64 69 74)/.8)}
+.hx-voice-card.is-empty{box-shadow:0 0 0 1px rgb(var(--border-rgb,64 69 74)/.8),inset 3px 0 0 color-mix(in srgb,var(--sec,#ec4899) 55%,transparent)}
+.hx-voice-card-head{display:grid;grid-template-columns:1fr auto;gap:1px 8px;align-items:baseline}
+.hx-voice-card-head b{font-size:13px;font-weight:600;color:var(--text)}
+.hx-voice-card-head span{grid-column:1;font-size:11.5px;color:var(--muted)}
+.hx-voice-card-head em{grid-row:1;grid-column:2;font-style:normal;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hx-voice-fan{display:flex;flex-wrap:wrap;gap:5px}
+.hx-voice-fan span{max-width:85%;padding:6px 11px;border-radius:16px 16px 16px 5px;background:rgb(var(--muted-rgb,49 54 59)/.95);color:var(--muted);font-size:12.5px;line-height:17px}
+.hx-voice-lines{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.hx-voice-line{position:relative;display:flex;justify-content:flex-end;width:min(100%,520px)}
+.hx-voice-line textarea{width:100%;min-height:34px;margin:0;padding:7px 30px 7px 12px;border:0;border-radius:16px 16px 5px 16px;resize:none;outline:none;background:linear-gradient(180deg,color-mix(in oklab,var(--sec,#ec4899) 78%,#fff),var(--sec,#ec4899));color:#fff;font:inherit;font-size:13px;line-height:18px}
+:root[data-theme="dark"] .hx-voice-line textarea{background:color-mix(in oklab,var(--sec,#ec4899) 82%,#000)}
+.hx-voice-line textarea:focus{box-shadow:0 0 0 2px var(--card,#1a1a1a),0 0 0 4px color-mix(in srgb,var(--sec,#ec4899) 55%,transparent)}
+.hx-voice-line textarea::placeholder{color:rgb(255 255 255/.7)}
+.hx-voice-x{position:absolute;top:5px;right:6px;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:rgb(0 0 0/.22);color:#fff;font-size:13px;line-height:1;cursor:pointer;opacity:.75}
+.hx-voice-x:hover{opacity:1;background:rgb(0 0 0/.4)}
+.hx-voice-add{align-self:flex-end;padding:4px 10px;border:1px dashed color-mix(in srgb,var(--sec,#ec4899) 55%,var(--border));border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.hx-voice-add:hover{background:color-mix(in srgb,var(--sec,#ec4899) 10%,transparent)}
+
+/* Voice lines laid out along her funnel: a stage bar, then that stage's moments side by side. */
+.hx-voice-strip{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.hx-voice-strip .hx-voice-card{flex:0 0 270px;max-height:360px;scroll-snap-align:start}
+.hx-voice-strip .hx-voice-lines{flex:1;min-height:0;overflow-y:auto;align-items:stretch;scrollbar-width:thin}
+.hx-voice-strip .hx-voice-line{width:100%}
+.hx-funnel-when{margin:0;font-size:12px;color:var(--muted)}
+.hx-funnel-when b{color:var(--text);font-weight:600}
+/* Her chat as a timeline from her Funnel pacing (Persona → Voice lines): one arrow block per stage, sized by its messages. */
+.hx-tl-intro{margin:0;font-size:12px;line-height:1.45;color:var(--muted)}
+.hx-tl-intro b{color:var(--text);font-weight:600}
+.hx-tl{display:flex;align-items:stretch;gap:3px;min-width:0;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin}
+.hx-tl-seg{position:relative;flex:1 1 0;min-width:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 18px 7px 20px;border:0;background:rgb(var(--muted-rgb,49 54 59)/.55);color:var(--text);font:inherit;text-align:center;cursor:pointer;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%);transition:background .15s}
+.hx-tl .hx-tl-seg:first-child{padding-left:12px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
+.hx-tl-seg small{font-size:10px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hx-tl-seg b{font-size:12px;font-weight:600;white-space:nowrap}
+.hx-tl-seg em{font-style:normal;font-size:10px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hx-tl-seg:hover{background:rgb(var(--muted-rgb,49 54 59)/.9)}
+.hx-tl-seg.is-ppv,.hx-tl-seg.is-after{background:color-mix(in srgb,#22c55e 18%,rgb(var(--muted-rgb,49 54 59)/.55))}
+.hx-tl-seg.active{background:color-mix(in srgb,var(--sec,#ec4899) 32%,var(--card,#1a1a1a))}
+.hx-tl-seg.has-gap em{color:color-mix(in oklab,var(--sec,#ec4899) 80%,var(--text))}
+.hx-tl-seg.is-bare em::before{content:'⚠ '}
+.hx-tl-seg:focus-visible{outline:2px solid var(--sec,#ec4899);outline-offset:-2px}
+.hx-tl-loop{flex:none;align-self:center;margin-left:6px;padding:4px 9px;border:1px dashed var(--border);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
+.hx-tl-loop:hover{color:var(--text);border-color:color-mix(in srgb,#22c55e 55%,var(--border))}
+.hx-tl-any{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.hx-tl-any>span{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.hx-tl-any .hx-tl-seg{flex:0 1 auto;min-width:0;flex-direction:row;gap:10px;padding:6px 14px;border-radius:999px;clip-path:none}
+.hx-tl-seg i{max-width:100%;font-style:normal;font-size:10px;line-height:13px;color:color-mix(in srgb,var(--text) 72%,transparent);white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hx-tl-any .hx-tl-seg i{display:none}
+.hx-voice-lean{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
+/* Selling moments written per Aggressiveness level (Relaxed, Balanced, Assertive, Max); the dot marks this page's level. */
+.hx-voice-levels{display:flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:9px;background:rgb(var(--muted-rgb,49 54 59)/.5)}
+.hx-voice-levels button{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:inherit;font-size:11px;cursor:pointer}
+.hx-voice-levels button.on{background:var(--card,#1a1a1a);color:var(--text);box-shadow:0 1px 2px rgb(0 0 0/.2)}
+.hx-voice-levels button i{font-style:normal;font-size:8px;color:var(--sec,#ec4899)}
+.hx-voice-levels button b{font-size:10px;font-weight:600;color:var(--muted)}
+.hx-voice-line.any-level{flex-direction:column;align-items:flex-end;gap:2px}
+.hx-voice-line.any-level small{font-size:10px;color:var(--muted)}
+.hx-voice-starts{margin:0;font-size:11.5px;font-style:italic;color:var(--muted)}
+
+/* Selling → Negotiation (holeai-bridge.js paintNeg): the third card on the Selling page */
+/* hole.fm's cards in the dashboard's own style (owner 2026-10-12: "some sections feel vibecoded"): a header with an icon tile,
+   every setting a tile with an icon like Content & limits, lit in the section's colour (Selling is green) when it is on. */
+.hx-head{display:flex;align-items:flex-start;gap:12px}
+.hx-head > div{flex:1;min-width:0}
+.hx-head-icon{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(#4ade80,#16a34a);box-shadow:0 6px 16px -8px rgb(34 197 94 / .7)}
+.hx-head > .toggle{flex:none;margin-top:8px}
+.hx-neg-rows{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.hx-tile{display:flex;align-items:center;gap:11px;min-width:0;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card);transition:border-color .15s,background .15s}
+.hx-tile.is-on{border-color:rgb(34 197 94 / .45);background-image:linear-gradient(rgb(34 197 94 / .12),rgb(34 197 94 / .03) 70%)}
+.hx-tile.is-wide{grid-column:1 / -1}
+.hx-tile.is-wide .hx-neg-num .aic-input{width:58px}
+.hx-tile-icon{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--muted);background:rgb(127 127 127 / .12)}
+.hx-tile.is-on .hx-tile-icon{color:#fff;background:linear-gradient(#4ade80,#16a34a)}
+.hx-tile-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hx-tile-text b{color:var(--text);font-size:13px;font-weight:600}
+.hx-tile-text > span{color:var(--muted);font-size:11.5px;line-height:1.4}
+.hx-tile-ctl{flex:none;display:flex;align-items:center}
+.hx-neg-num{display:inline-flex;flex:none;align-items:center;gap:6px;color:var(--muted)}
+.hx-neg-num i{font-style:normal}
+.hx-neg-num .aic-input{width:70px;height:32px;text-align:right}
+.hx-neg-example{margin:12px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+/* Negotiation: the flow on an example PPV, from her own settings. */
+.hx-flow-wrap{margin-top:14px}
+.hx-flow{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid rgb(34 197 94 / .25);border-radius:14px;background:linear-gradient(rgb(34 197 94 / .07),transparent)}
+.hx-flow-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hx-flow-who{flex:0 0 168px;color:var(--muted);font-size:12px}
+.hx-flow-step{display:flex;flex-direction:column;align-items:center;min-width:96px;padding:7px 12px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.hx-flow-step small{color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.hx-flow-step b{color:var(--text);font-size:17px;font-weight:700;line-height:1.3}
+.hx-flow-step span{color:var(--muted);font-size:10.5px}
+.hx-flow-step.is-mid{border-color:rgb(34 197 94 / .45)}
+.hx-flow-step.is-final{border-color:rgb(34 197 94 / .75);background-image:linear-gradient(rgb(34 197 94 / .18),rgb(34 197 94 / .04))}
+.hx-flow-step.is-final b{color:#4ade80}
+.hx-flow-arrow{color:var(--muted)}
+.hx-flow-note,.hx-flow-off{margin:0;color:var(--muted);font-size:11.5px}
+/* Not buying: a tile per kind of fan, his tries and how long she chats after the last one. */
+.hx-nb-pair{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:4px;color:var(--muted);font-size:11.5px}
+.hx-nb-pair label{display:inline-flex;align-items:center;gap:6px}
+.hx-nb-pair .hx-nb-num{width:54px;height:28px;text-align:right}
+@media (max-width:640px){.hx-neg-rows{grid-template-columns:1fr}.hx-tile.is-wide{flex-wrap:wrap}.hx-flow-who{flex-basis:100%}.hx-flow-step{flex:1;min-width:0}.hx-flow-arrow{display:none}}
+
+/* Persona → Voice lines: the Voice check switch */
+.hx-voice-check{display:flex;align-items:center;gap:10px;margin:10px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+.hx-voice-check .toggle{flex:none}
+.hx-voice-check b{margin-right:4px;color:var(--text);font-weight:600}
+
+/* Persona → Voice lines → Learn from her chats */
+.hx-learn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0}
+.hx-learn button{flex:none;padding:6px 12px;font-size:12px}
+.hx-learn span{flex:1 1 240px;color:var(--muted);font-size:12px;line-height:1.45}
+.hx-sugg{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:8px;border:1px dashed var(--border);border-radius:10px}
+.hx-sugg>small{color:var(--muted);font-size:11px}
+.hx-sugg-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.hx-sugg-line span{display:flex;flex:1 1 100%;flex-direction:column;gap:2px;min-width:0}
+.hx-sugg-line b{color:var(--text);font-size:12.5px;font-weight:500;overflow-wrap:anywhere}
+.hx-sugg-line i{overflow:hidden;color:var(--muted);font-size:11px;font-style:normal;white-space:nowrap;text-overflow:ellipsis}
+.hx-sugg-line button{flex:none;padding:3px 9px;font-size:11.5px}
+
+/* Persona → Learn from my chats */
+.hx-chat-list{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--muted)}
+.hx-chat-list li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.hx-chat-list b{color:var(--text);font-weight:600}
+.hx-chat-me{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 12px}
+.hx-chat-me label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.hx-chat-me input{width:auto;margin:0;accent-color:var(--sec,#a78bfa)}
+.hx-chat-list button{font:inherit;font-size:12px;border:1px solid var(--border);background:none;color:var(--text);border-radius:999px;padding:3px 10px;cursor:pointer}
+.hx-chat-list button:disabled{opacity:.5;cursor:default}
+.hx-chat-empty{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.hx-chats code{font-size:11px;word-break:break-all}
+
+/* Persona → Her life */
+.hx-life-row{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:4px 8px;margin-top:10px;font-size:12px;color:var(--muted)}
+.hx-life-row small{grid-column:2}
+.hx-life-today{display:flex;flex-direction:column;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}
+.hx-life-today label{display:flex;flex-direction:column;gap:4px}
+.hx-life-today textarea,.hx-life-today select,.hx-life-row input{font:inherit;font-size:12.5px;color:var(--text);background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 8px}
+.hx-life-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.hx-life-actions button,.hx-story button{font:inherit;font-size:12px;border:1px solid var(--border);background:none;color:var(--text);border-radius:999px;padding:3px 10px;cursor:pointer}
+.hx-story-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hx-story{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.hx-story input,.hx-story select{font:inherit;font-size:12.5px;color:var(--text);background:transparent;border:1px solid var(--border);border-radius:8px;padding:4px 8px}
+.hx-story input[data-s=title]{width:160px}.hx-story input[data-s=about]{flex:1;min-width:180px}
+.hx-story small{flex-basis:100%}
+.hx-story.is-proposed{padding:6px;border:1px dashed var(--sec,#a78bfa);border-radius:8px}
+.hx-life-clock{margin:10px 0 0;font-size:12px;color:var(--muted)}.hx-life-clock b{color:var(--text)}
+/* Selling → Not buying (public/holeai-bridge.js fillNb): tries and chat per fan type. */
+/* Voice lines: what to write under each moment, with two sample replies (owner 2026-10-12). Same tokens as the card. */
+.hx-voice-guide{display:flex;flex-direction:column;gap:5px;padding:7px 9px;border-radius:9px;background:rgb(var(--muted-rgb,49 54 59)/.35)}
+.hx-voice-guide p{margin:0;font-size:11.5px;line-height:1.4;color:var(--muted)}
+.hx-voice-guide p b{display:block;margin-bottom:1px;font-size:11px;font-weight:600;color:var(--text)}
+.hx-voice-eg{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.hx-voice-eg small{font-size:10.5px;color:var(--muted)}
+.hx-voice-eg span{padding:3px 9px;border-radius:12px 12px 4px 12px;font-size:11.5px;line-height:16px;color:var(--text);box-shadow:0 0 0 1px color-mix(in srgb,var(--sec,#ec4899) 40%,transparent)}
+
+/* Phone layout (owner 2026-10-12): the sidebar is a drawer over the page, the page takes the full width, the top bar keeps the
+   page title, Stop AI, the AI status and SFW. */
+#hx-nav-backdrop{display:none}
+@media (max-width:760px){
+  #root .app{height:100dvh}
+  #root .app > .sidebar{position:fixed;top:0;left:0;bottom:0;z-index:1001;width:min(300px,84vw);padding:0 11px 11px;background:linear-gradient(to bottom,var(--buzz-gradient-top),var(--buzz-gradient-bottom));box-shadow:8px 0 24px -8px #0009;transition:transform .2s ease}
+  #root .app.collapsed > .sidebar{transform:translateX(-105%);box-shadow:none}
+  body:has(#root .app:not(.collapsed)) #hx-nav-backdrop{display:block;position:fixed;inset:0;z-index:1000;background:#0008}
+  #root .topbar{padding-left:8px;gap:6px}
+  /* A thumb-sized menu button (owner 2026-10-12: the 16px one was hard to hit on a Pixel). */
+  #root .topbar-toggle{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+  #root .topbar > .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #root .topbar > .spacer,#holeai-model-cost,#root .topbar > .theme-btn,#root .topbar > .btn.ghost:not(.holeai-stop):not(.sfw-btn),#root .design-picker{display:none!important}
+  #root .col > .stage{margin:0;border-radius:12px 12px 0 0}
+  #holeai-notice-host{left:12px;right:12px;bottom:12px;max-width:none}
+}
+
+/* Settings group in the sidebar and the HoleAI mode menu (owner 2026-10-12). */
+#hx-settings-group .hx-settings-subs{display:none;flex-direction:column;gap:2px;margin:2px 0 4px 14px;padding-left:8px;border-left:1px solid var(--border)}
+#hx-settings-group.open .hx-settings-subs{display:flex}
+#hx-settings-nav .hx-caret{margin-left:auto;opacity:.6;transition:transform .15s}
+#hx-settings-group.open #hx-settings-nav .hx-caret{transform:rotate(180deg)}
+.app.collapsed #hx-settings-nav .hx-caret{display:none}
+.app.collapsed #hx-settings-group .hx-settings-subs{margin-left:0;padding-left:0;border-left:0}
+.sidebar .nav.hx-sub{font-size:12.5px;min-height:30px}
+.sidebar .brand[data-hx-modes]{cursor:pointer;border-radius:8px;transition:background .15s}
+.sidebar .brand[data-hx-modes]:hover{background:var(--panel2)}
+.sidebar .brand .hx-brand-caret{margin-left:auto;opacity:.6}
+.app.collapsed .sidebar .brand .hx-brand-caret{display:none}
+#hx-mode-menu{position:fixed;z-index:1000;min-width:250px;padding:6px;border:1px solid var(--border);border-radius:12px;background:var(--panel);box-shadow:0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px}
+#hx-mode-menu .hx-mode{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;border:0;background:none;color:var(--text);text-decoration:none;text-align:left;cursor:pointer;font:inherit}
+#hx-mode-menu .hx-mode:hover{background:var(--panel2)}
+#hx-mode-menu .hx-mode.here{background:rgb(var(--muted-rgb))}
+#hx-mode-menu .hx-mode.off{opacity:.45;cursor:default}
+#hx-mode-menu .hx-mode-text{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+#hx-mode-menu .hx-mode-text b{font-size:13px;font-weight:600}
+#hx-mode-menu .hx-mode-text small{font-size:11px;color:var(--muted)}
+#hx-mode-menu .hx-mode-go{color:var(--muted);font-size:14px}
+/* Script Center media: the "i" that opens what the AI knows about an item (src/asset-details.tsx, owner 2026-10-12). */
+.scx-media-cell .hx-asset-info{position:absolute;right:5px;bottom:5px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgb(0 0 0/.55);color:#fff;font:700 11px/1 system-ui,sans-serif;cursor:pointer;opacity:0;transition:opacity .15s}
+.scx-media-cell:hover .hx-asset-info,.scx-media-cell .hx-asset-info:focus-visible{opacity:1}
+@media(hover:none){.scx-media-cell .hx-asset-info{opacity:1}}
+.sidebar .nav-list button[data-hx-hidden]{display:none!important}
+
+/* hole.fm branding */
+.sidebar .brand .brand-mark{object-fit:contain;background:none}
+.sidebar .brand .brand-name{display:inline-flex;align-items:center}
+.sidebar .brand .hx-wordmark{height:17px;width:auto;display:block}
+.login .hx-login-wordmark{width:min(220px,70%);height:auto}
+:root[data-theme=light] .hx-wordmark,:root[data-theme=light] .hx-login-wordmark,:root[data-theme=light] .sidebar .brand .brand-mark{filter:invert(1)}
+/* Only the wordmark (its "o" is the planet); the planet alone only in the collapsed sidebar (owner 2026-10-12). */
+.app:not(.collapsed) .sidebar .brand .brand-mark{display:none}
+.app:not(.collapsed) .sidebar .brand .hx-wordmark{height:19px}
+/* Persona → her lines (owner 2026-10-12: "why is the UI like this"): the moment cards wrap to fit instead of a sideways strip that
+   looked cut off; each card shows all its lines; the writing tip is plain text, not another box. */
+.hx-voice-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;overflow:visible;padding:2px 0 6px;scroll-snap-type:none}
+.hx-voice-strip .hx-voice-card{flex:none;max-height:none;min-width:0}
+.hx-voice-strip .hx-voice-lines{overflow:visible}
+.hx-voice-guide{padding:0;background:none;border-radius:0;gap:6px}
+.hx-voice-guide p{font-size:11.5px}
+.hx-voice-card .hx-voice-add{margin-top:auto}
+/* Creator AI Settings on phones (owner 2026-10-12, mobile list): the creator/sections rail stacks on top (creators a short list,
+   sections a row you swipe), the settings use the full width, and the summary chips wrap. */
+@media (max-width:760px){
+  .aic.aic-final{flex-direction:column!important;overflow-y:auto}
+  .aic-cx-rail{width:auto!important;min-width:0!important;max-width:none!important;flex:none!important;height:auto!important;margin:8px 8px 0!important}
+  .aic-cx-creators{max-height:150px;overflow-y:auto}
+  .aic-cx-navwrap .aic-cx-label{display:none}
+  .aic-cx-nav{flex-direction:row!important;overflow-x:auto;gap:4px;padding-bottom:2px;scrollbar-width:none}
+  .aic-cx-nav::-webkit-scrollbar{display:none}
+  .aic-cx-nav .aic-cx-pill{display:none}
+  .aic-cx-nitem{flex:none!important;white-space:nowrap}
+  .aic-cx-status{padding:10px 12px!important}
+  .aicp-main{width:auto!important;min-width:0!important;flex:1 1 auto!important}
+  .aics-hero-body{flex-wrap:wrap!important}
+  .aics-hero-fact{white-space:normal!important}
+}
+/* Selling → What Sales pressure changes: each effect at every level, her column lit (owner 2026-10-12). */
+.hx-aggro{margin-top:14px;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.hx-aggro-row{display:grid;grid-template-columns:minmax(170px,1.6fr) repeat(4,minmax(64px,1fr));align-items:center;border-top:1px solid var(--border)}
+.hx-aggro-row:first-child{border-top:0}
+.hx-aggro-row > span{padding:9px 10px;font-size:12.5px;color:var(--text);text-align:center}
+.hx-aggro-row > span:first-child{display:flex;align-items:center;gap:8px;text-align:left;color:var(--muted)}
+.hx-aggro-headrow > span{font-size:12px;font-weight:600;color:var(--muted)}
+.hx-aggro-headrow small{display:block;font-size:10.5px;font-weight:500}
+.hx-aggro-row > span.is-mine{color:var(--text);font-weight:700;background:rgb(34 197 94 / .1)}
+.hx-aggro-headrow > span.is-mine{color:#4ade80}
+.hx-aggro-ic{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:rgb(34 197 94 / .14);color:#4ade80;font-style:normal;flex:none}
+.hx-aggro-ic svg{width:14px;height:14px}
+@media (max-width:640px){.hx-aggro-row{grid-template-columns:minmax(120px,1.4fr) repeat(4,minmax(44px,1fr))}.hx-aggro-row > span{padding:8px 4px;font-size:11.5px}.hx-aggro-row > span:first-child{gap:6px}.hx-aggro-ic{display:none}}
+/* hole.fm's own pages (Settings: AI connection, Engine activity, Phone app) in the dashboard's style (owner 2026-10-12): cards like
+   the native ones, a hero per page with status chips, card headers with an icon tile, stat tiles, a readable activity feed. */
+#holeai-extension-host .card{border-radius:16px;padding:18px;border-color:rgb(64 69 74 / .8)}
+#holeai-extension-host .hx-hero{position:relative;overflow:hidden;display:flex;gap:16px;align-items:flex-start;padding:22px;border-radius:18px;border:1px solid rgb(255 255 255 / .08);color:#fff;
+  background:radial-gradient(120% 140% at 100% 0%,var(--hx-tone-2) 0%,transparent 55%),linear-gradient(135deg,var(--hx-tone-1),#0d1220 78%)}
+#holeai-extension-host .hx-hero.violet{--hx-tone-1:#4c1d95;--hx-tone-2:rgb(167 139 250 / .45)}
+#holeai-extension-host .hx-hero.blue{--hx-tone-1:#1e3a8a;--hx-tone-2:rgb(96 165 250 / .45)}
+#holeai-extension-host .hx-hero.teal{--hx-tone-1:#115e59;--hx-tone-2:rgb(45 212 191 / .4)}
+#holeai-extension-host .hx-hero.pink{--hx-tone-1:#831843;--hx-tone-2:rgb(244 114 182 / .45)}
+#holeai-extension-host .hx-hero.green{--hx-tone-1:#14532d;--hx-tone-2:rgb(74 222 128 / .4)}
+#holeai-extension-host .hx-hero-icon{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgb(255 255 255 / .14);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .14)}
+#holeai-extension-host .hx-hero-body{min-width:0}
+#holeai-extension-host .hx-hero-kicker{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgb(255 255 255 / .62)}
+#holeai-extension-host .hx-hero h1{margin:2px 0 6px;color:#fff;font-size:26px}
+#holeai-extension-host .hx-hero p{margin:0;max-width:60ch;color:rgb(255 255 255 / .8)}
+#holeai-extension-host .hx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#holeai-extension-host .hx-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;background:rgb(255 255 255 / .13)}
+#holeai-extension-host .hx-chip.good::before,#holeai-extension-host .hx-chip.bad::before,#holeai-extension-host .hx-chip.warn::before{content:"";width:7px;height:7px;border-radius:50%;background:#4ade80}
+#holeai-extension-host .hx-chip.bad::before{background:#f87171}
+#holeai-extension-host .hx-chip.warn::before{background:#fbbf24}
+#holeai-extension-host .hx-card-head{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+#holeai-extension-host .hx-card-head > div{flex:1;min-width:0}
+#holeai-extension-host .hx-card-head h2{margin:0;font-size:15px}
+#holeai-extension-host .hx-card-head p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+#holeai-extension-host .hx-ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#a78bfa;background:rgb(139 124 246 / .16)}
+#holeai-extension-host .hx-advanced > summary{display:flex;align-items:center;gap:11px;cursor:pointer;list-style:none}
+#holeai-extension-host .hx-advanced > summary::-webkit-details-marker{display:none}
+#holeai-extension-host .hx-advanced > summary > span:nth-child(2){flex:1;display:flex;flex-direction:column}
+#holeai-extension-host .hx-advanced > summary small{color:var(--muted);font-size:12px;font-weight:400}
+#holeai-extension-host .hx-advanced-chev{color:var(--muted);transition:transform .15s}
+#holeai-extension-host .hx-advanced[open] .hx-advanced-chev{transform:rotate(180deg)}
+#holeai-extension-host .hx-sub{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+#holeai-extension-host .hx-sub h3{margin:0 0 4px;font-size:14px}
+#holeai-extension-host .hx-save{display:flex;align-items:center;gap:12px;margin-top:16px}
+#holeai-extension-host .hx-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+#holeai-extension-host .hx-stat{display:flex;align-items:center;gap:12px;padding:16px;border:1px solid rgb(64 69 74 / .8);border-radius:16px;background:var(--panel)}
+#holeai-extension-host .hx-stat .hx-ic{width:40px;height:40px;border-radius:12px}
+#holeai-extension-host .hx-stat small{display:block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#holeai-extension-host .hx-stat b{font-size:22px}
+#holeai-extension-host .hx-feed{list-style:none;margin:0;padding:0}
+#holeai-extension-host .hx-feed li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+#holeai-extension-host .hx-feed li:first-child{border-top:0}
+#holeai-extension-host .hx-feed .hx-ic{width:30px;height:30px;border-radius:9px}
+#holeai-extension-host .hx-feed .hx-ic.chat{color:#60a5fa;background:rgb(96 165 250 / .14)}
+#holeai-extension-host .hx-feed .hx-ic.sale{color:#4ade80;background:rgb(74 222 128 / .14)}
+#holeai-extension-host .hx-feed .hx-ic.sync{color:#2dd4bf;background:rgb(45 212 191 / .14)}
+#holeai-extension-host .hx-feed .hx-ic.bad{color:#f87171;background:rgb(248 113 113 / .14)}
+#holeai-extension-host .hx-feed .hx-ic.other{color:var(--muted);background:rgb(127 127 127 / .14)}
+#holeai-extension-host .hx-feed-main{flex:1;min-width:0}
+#holeai-extension-host .hx-feed-main b{display:block;font-size:13px}
+#holeai-extension-host .hx-feed-main small{color:var(--muted);font-size:11.5px}
+#holeai-extension-host .hx-feed details summary{display:inline;margin-left:10px;font-size:11.5px;color:var(--muted);cursor:pointer}
+#holeai-extension-host .hx-feed details code{display:block;margin-top:6px;font-size:11px;white-space:pre-wrap;word-break:break-all;opacity:.8}
+@media (max-width:640px){#holeai-extension-host .narrow{padding:14px}#holeai-extension-host .hx-hero{padding:16px;gap:12px}#holeai-extension-host .hx-hero h1{font-size:21px}#holeai-extension-host .hx-hero-icon{width:38px;height:38px}#holeai-extension-host .hx-stats{grid-template-columns:1fr}}
+#holeai-extension-host .hx-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+#holeai-extension-host .hx-steps li{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:14px;font-size:13px;line-height:1.45}
+#holeai-extension-host .hx-steps li > b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:linear-gradient(#f472b6,#db2777)}
+#holeai-extension-host .hx-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#holeai-extension-host .hx-devices{margin:12px 0 0;font-size:12px}
+#holeai-extension-host .hx-switches{display:flex;flex-direction:column}
+#holeai-extension-host .hx-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--border);cursor:pointer}
+#holeai-extension-host .hx-switch-row:first-child{border-top:0}
+#holeai-extension-host .hx-switch-row > span{display:flex;flex-direction:column;gap:2px;min-width:0}
+#holeai-extension-host .hx-switch-row b{font-size:13px;font-weight:600}
+#holeai-extension-host .hx-switch-row small{font-size:12px;color:var(--muted)}
+#holeai-extension-host .hx-switch-row input[type=checkbox]{appearance:none;flex:none;width:38px;height:22px;border-radius:999px;background:rgb(127 127 127 / .35);position:relative;cursor:pointer;transition:background .15s}
+#holeai-extension-host .hx-switch-row input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+#holeai-extension-host .hx-switch-row input[type=checkbox]:checked{background:var(--good)}
+#holeai-extension-host .hx-switch-row input[type=checkbox]:checked::after{transform:translateX(16px)}
+#holeai-extension-host .hx-quiet{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0 8px}
+/* Stacked and Telegram connection cards: an icon tile by the title, section labels with room around them, the add-a-chat row aligned. */
+#holeai-extension-host .card .v3-heading{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap}
+#holeai-extension-host .card .v3-heading > h2{flex:1;text-align:left}
+#holeai-extension-host .card .v3-heading h2{margin:0}
+#holeai-extension-host .hx-ic-tg{color:#38bdf8;background:rgb(56 189 248 / .15)}
+#holeai-extension-host .hx-ic-stk{color:#fbbf24;background:rgb(251 191 36 / .15)}
+#holeai-extension-host .card h3{margin:22px 0 6px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#holeai-extension-host .card h3 + small{display:block;margin-bottom:10px}
+#holeai-extension-host .tg-add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
+@media (max-width:640px){#holeai-extension-host .tg-add{grid-template-columns:1fr 1fr}#holeai-extension-host .tg-add > :first-child{grid-column:1 / -1}}
+
+/* Creator Management: change her photo (a camera on her card; public/holeai-bridge.js paintPhotos). */
+.csw-poster{position:relative}
+.hx-photo-btn{position:absolute;bottom:62px;right:10px;z-index:4;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgb(0 0 0 / .55);color:#fff;cursor:pointer;opacity:.85;transition:opacity .15s,background-color .15s}
+.hx-photo-btn:hover,.hx-photo-btn:focus-visible{opacity:1;background:rgb(0 0 0 / .75);outline:none}
+.csw-face{object-fit:cover}

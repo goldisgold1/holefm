@@ -1,0 +1,100 @@
+{
+  "active": false,
+  "profile": "creator-v1",
+  "current_callback": "resolver.forBearer(verified_HTTP_Bearer_header)",
+  "approved_server_config": {
+    "identity": [
+      "issuer",
+      "resource",
+      "max_token_lifetime_seconds",
+      "public_keys (public PEM only)",
+      "revoked_jti"
+    ],
+    "native_paths": [
+      "holeai_data_root",
+      "tenant_registry_path",
+      "grant_database",
+      "self_data_root (optional)"
+    ],
+    "tenants": [
+      "exact approved tenant id",
+      "active"
+    ],
+    "clients": [
+      "id",
+      "active",
+      "profile",
+      "scopes",
+      "allowed_tools",
+      "redirect_uris"
+    ],
+    "enrollment": [
+      "subject",
+      "tenant_id",
+      "user_id",
+      "native_role",
+      "active",
+      "profile",
+      "client_ids",
+      "scopes",
+      "allowed_tools",
+      "self_binding (optional)"
+    ],
+    "approved_grant": [
+      "id",
+      "active",
+      "subject",
+      "client_id",
+      "scopes",
+      "allowed_tools",
+      "binding_digest=SHA256(native grants.binding)",
+      "self_account_id (optional)"
+    ]
+  },
+  "jwt_client_id_optional": true,
+  "authoritative_client": "actual native grants.client_id",
+  "permitted_read_scopes": [
+    "profile.read",
+    "chatting.read",
+    "generation.read",
+    "self.read"
+  ],
+  "tools": [
+    "creator_profile_context",
+    "chatting_creators",
+    "chatting_conversations",
+    "chatting_conversation_detail",
+    "chatting_scripts",
+    "creator_asset_index",
+    "creator_asset_detail",
+    "creator_personal_tasks"
+  ],
+  "self_binding": {
+    "fields": [
+      "enabled",
+      "tenant_id",
+      "subject",
+      "account_id"
+    ],
+    "native_email": "subject.toLowerCase()+@holeai.sso",
+    "active_account_and_canonical_existing_workspace_required": true,
+    "unverified": "hold Self only"
+  },
+  "writer_context": {
+    "default": false,
+    "scope": "creator.self.tasks.write",
+    "requires": "separate enable flag, exact new grant/client/tools and personal_self_writer enrollment"
+  },
+  "bounds": {
+    "records": 10000,
+    "row_bytes": 262144,
+    "aggregate_bytes": 4194304,
+    "grant_token_characters": 16000
+  },
+  "native_readonly": true,
+  "grant_creation": false,
+  "browser_first_consent_wired": false,
+  "persistent_enrollment_created": false,
+  "owner_v8_changed": false,
+  "no_tenant_or_owner_tool_argument": true
+}

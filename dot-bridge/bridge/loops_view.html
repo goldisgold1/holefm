@@ -1,0 +1,75 @@
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=TikTok+Sans:wght@400;500;600;700&display=swap">
+<style>
+ .lp{--bg:#0e0e10;--surface:#161618;--surface2:#1d1d20;--line:#2a2a2e;--fg:#ececef;--mute:#8b8b93;--acc:#c7b8ff;--ok:#8fbf9a;--warn:#d6b46a;--err:#d98b8b;--info:#9fb4c7;
+     --mono:"Fira Code",ui-monospace,SFMono-Regular,Menlo,monospace;font:14.5px/1.5 "TikTok Sans",-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);max-width:1440px;margin:0 auto}
+ .lp *{box-sizing:border-box}
+ .lp h1{font-size:22px;margin:4px 0 2px}.lp .sub{color:var(--mute);margin:0 0 12px;max-width:72ch}
+ .lp .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+ .lp a.btn{background:var(--surface2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;text-decoration:none}
+ .lp .due{border:1px solid #d6b46a66;background:#d6b46a14;border-radius:12px;padding:10px 12px;margin-bottom:14px}
+ .lp .due b{color:var(--warn)}
+ .lp .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-bottom:18px}
+ .lp .card{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px;min-width:0}
+ .lp .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+ .lp .top h3{margin:0;font-size:14px}
+ .lp .chip{font-size:11px;font-weight:700;letter-spacing:.03em;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+ .lp .chip.learning{color:var(--ok);border-color:#8fbf9a66}.lp .chip.decision{color:var(--warn);border-color:#d6b46a66}.lp .chip.data{color:var(--info);border-color:#9fb4c766}.lp .chip.none{color:var(--mute)}
+ .lp .metric{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+ .lp .metric small{font-size:12px;font-weight:500;color:var(--mute);margin-left:6px}
+ .lp .note{color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}
+ .lp .facts{display:flex;flex-wrap:wrap;gap:6px}.lp .facts span{font-size:11.5px;font-family:var(--mono);color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+ .lp svg.spark{width:100%;height:36px}
+ .lp .wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+ .lp table{border-collapse:collapse;width:100%;min-width:760px}
+ .lp th,.lp td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-variant-numeric:tabular-nums}
+ .lp th{font-size:11.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;background:var(--surface)}
+ .lp .empty{color:var(--mute);padding:20px;text-align:center}
+</style>
+<div class=lp>
+ <h1>Engine</h1>
+ <p class=sub>Every feedback loop in hole.fm: what each is improving, its number now, its trend over iterations and whether it is learning, needs data or needs your decision. One iteration is one weekly digest: dot runs the loops, proposes changes, you approve.</p>
+ <div class=bar><a class=btn href="/bridge/jobs/engines">Engine scorecard &amp; what wins</a><a class=btn href="/bridge/jobs/live">Back to Reels Factory</a></div>
+ <div id=due></div>
+ <h2 style="font-size:16px;margin:4px 0 8px">Setup checklist</h2>
+ <p class=sub id=setsub>What must be in place so every loop runs. Live checks come from Reels Factory; the rest dot reports with each weekly digest.</p>
+ <div class=wrap style="margin-bottom:18px"><table><thead><tr><th style="width:90px">Status</th><th>What</th><th>Now</th><th>How to fix</th></tr></thead><tbody id=setup><tr><td colspan=4 class=empty>Loading…</td></tr></tbody></table></div>
+ <h2 style="font-size:16px;margin:4px 0 8px">Feedback loops</h2>
+ <div class=grid id=areas><div class="card empty">Loading…</div></div>
+ <h2 style="font-size:16px;margin:4px 0 8px">Iterations</h2>
+ <div class=wrap><table><thead><tr><th>Week of</th><th>By</th><th>Summary</th><th>Needs a decision</th></tr></thead><tbody id=its><tr><td colspan=4 class=empty>Loading…</td></tr></tbody></table></div>
+</div>
+<script>
+(function(){
+  const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const AREA={reels_production:['Reel production','Reels pass QA cheaply: failure ladder, lessons, engine choice'],creative_outcome:['Creative outcome','Which routes, engines, outfits and backgrounds win views and organic US'],
+    tests:['Tests','USR / PVR per account: Cluster x format x USR thesis'],chatting:['Chatting','Reply rate, PPV conversion, revenue per fan: best replies, flags, prompt trials'],
+    self:['Self','Goals and focus: resistance pattern, identity votes'],company:['Company','Tasks done on time'],skills:['Agents & skills','Fewer corrections: learned rules the owner approved']};
+  const chip=s=>{const k=s==='learning'?'learning':s==='needs decision'?'decision':s==='needs data'?'data':'none';return '<span class="chip '+k+'">'+esc(s||'no iteration yet')+'</span>';};
+  function spark(h){const v=(h||[]).map(x=>typeof x.metric==='number'?x.metric:null).filter(x=>x!==null);if(v.length<2)return '';
+    const mn=Math.min(...v),mx=Math.max(...v),rg=mx-mn||1,w=280,ht=32,pts=v.map((y,i)=>(i*(w/(v.length-1))).toFixed(1)+','+(ht-((y-mn)/rg)*ht+2).toFixed(1)).join(' ');
+    return '<svg class=spark viewBox="0 0 280 36" preserveAspectRatio=none aria-label="trend"><polyline points="'+pts+'" fill=none stroke="#c7b8ff" stroke-width=2 /></svg>';}
+  function facts(a){const l=a.live||{},out=[];
+    if(a.area==='reels_production'){if(l.false_flag_pct!=null)out.push('false flags '+l.false_flag_pct+'%');out.push('lessons '+(l.lessons||0));out.push('learned '+(l.learned_defaults||0));if(l.needs_direction)out.push(l.needs_direction+' waiting for you');}
+    if(a.area==='creative_outcome'){out.push('sent '+(l.sent_to_library||0));if(l.best_mode)out.push('best: '+l.best_mode);}
+    if(a.sample!=null&&a.area!=='reels_production')out.push('sample '+a.sample);if(a.pending_decisions)out.push(a.pending_decisions+' decisions');
+    return out.length?'<div class=facts>'+out.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'';}
+  async function load(){
+    let d;try{const r=await fetch('/bridge/jobs/loops.json',{credentials:'same-origin',cache:'no-store'});d=await r.json();if(!r.ok)throw new Error(d.error||r.status);}
+    catch(e){$('areas').innerHTML='<div class="card empty">Could not load the loops ('+esc(e.message)+')</div>';return;}
+    const g=d.digest||{};
+    $('due').innerHTML=g.due?'<div class=due><b>Weekly digest due</b> (week of '+esc(g.week_of)+'). '+esc(g.ask)+'</div>':(g.last_done_at?'<p class=sub>Last digest '+new Date(g.last_done_at*1000).toLocaleString()+'.</p>':'');
+    $('areas').innerHTML=(d.areas||[]).map(a=>{const [title,goal]=AREA[a.area]||[a.area,''];const m=a.metric;
+      return '<div class=card><div class=top><h3>'+esc(title)+'</h3>'+chip(a.status)+'</div><div class=note>'+esc(goal)+'</div>'
+        +'<div class=metric>'+(m==null?'–':esc(m)+(typeof m==='number'&&/rate|%|success|usr/i.test(a.metric_label||'')?'%':''))+'<small>'+esc(a.metric_label||'no number yet')+'</small></div>'
+        +(a.previous!=null?'<div class=note>previous iteration: '+esc(a.previous)+'</div>':'')+spark(a.history)+facts(a)+(a.note&&a.note!=='None'?'<div class=note>'+esc(String(a.note).replace(/; peak resistance hour None|None/g,''))+'</div>':'')+(a.prune_hint?'<div class=note style="color:var(--warn)">'+esc(a.prune_hint)+'</div>':'')+'</div>';}).join('');
+    const st=d.setup||[],done=st.filter(x=>x.status==='ok').length;
+    $('setsub').textContent=done+' of '+st.length+' in place'+(d.setup_reported_at?' · dot last reported '+new Date(d.setup_reported_at*1000).toLocaleDateString():' · dot has not reported yet (run the weekly digest)')+'.';
+    $('setup').innerHTML=st.length?st.map(x=>'<tr><td>'+(x.status==='ok'?'<span class="chip learning">done</span>':x.status==='warn'?'<span class="chip decision">check</span>':'<span class="chip data">to do</span>')+'</td><td>'+esc(x.label)+'</td><td class=note>'+esc(x.detail||'')+'</td><td class=note>'+(x.status==='ok'?'':esc(x.fix||''))+'</td></tr>').join(''):'<tr><td colspan=4 class=empty>No checks.</td></tr>';
+    const its=d.iterations||[];
+    $('its').innerHTML=its.length?its.map(it=>{const dec=Object.entries(it.loops||{}).filter(([k,v])=>v&&v.status==='needs decision').map(([k])=>(AREA[k]||[k])[0]);
+      return '<tr><td>'+esc(it.week_of)+'</td><td>'+esc(it.by||'')+'</td><td>'+esc(it.summary||'')+'</td><td>'+esc(dec.join(', ')||'–')+'</td></tr>';}).join('')
+      :'<tr><td colspan=4 class=empty>No iterations yet. Ask dot: "run the weekly digest".</td></tr>';
+  }
+  load();setInterval(load,60000);
+})();
+</script>

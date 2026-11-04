@@ -1,0 +1,309 @@
+{
+  "note": "Generate → Playground picker: aio.fm's models mapped to WaveSpeed ids (2026-10-12): from each model's WaveSpeed docs link on aio.fm where it has one, else by name and type (confirm:true, the owner checks those). Higgsfield-only models (Genjutsu, AIO Pose Swap) are not on WaveSpeed. Controls come from WaveSpeed's live schema.",
+  "frequentlyUsed": [
+    "GPT Image 2 Edit",
+    "KREA 2 Jalapeño",
+    "AIO SCAIL-2",
+    "AIO Motion Control 3.0"
+  ],
+  "models": [
+    {
+      "label": "FLUX.2 Klein 9B",
+      "group": "Text to Image",
+      "modelId": "wavespeed-ai/flux-2-klein-9b/text-to-image"
+    },
+    {
+      "label": "GPT Image 2",
+      "group": "Text to Image",
+      "modelId": "openai/gpt-image-2/text-to-image"
+    },
+    {
+      "label": "GPT Image 2.5 Flare",
+      "group": "Text to Image",
+      "modelId": "openai/gpt-image-2.5-flare/text-to-image"
+    },
+    {
+      "label": "GPT Image 2.5 Sunburst",
+      "group": "Text to Image",
+      "modelId": "openai/gpt-image-2.5-sunburst/text-to-image"
+    },
+    {
+      "label": "Ideogram V4",
+      "group": "Text to Image",
+      "modelId": "ideogram-ai/ideogram-v4"
+    },
+    {
+      "label": "Kling Image v3",
+      "group": "Text to Image",
+      "modelId": "kwaivgi/kling-image-v3/text-to-image"
+    },
+    {
+      "label": "KREA 2 Jalapeño",
+      "group": "Text to Image",
+      "modelId": "wavespeed-ai/krea-v2-large/text-to-image",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Nano Banana 2.1",
+      "group": "Text to Image",
+      "modelId": "google/nano-banana-2.1/text-to-image",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Nano Banana Pro",
+      "group": "Text to Image",
+      "modelId": "google/nano-banana-pro/text-to-image"
+    },
+    {
+      "label": "Qwen Image 3.0",
+      "group": "Text to Image",
+      "modelId": "alibaba/qwen-image-3.0/text-to-image",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Qwen Image 3.0 Pro",
+      "group": "Text to Image",
+      "modelId": "alibaba/qwen-image-3.0-pro/text-to-image",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "SeeDream v5 Pro",
+      "group": "Text to Image",
+      "modelId": "bytedance/seedream-v5.0-pro"
+    },
+    {
+      "label": "WAN 2.7 T2I Pro",
+      "group": "Text to Image",
+      "modelId": "alibaba/wan-2.7/text-to-image-pro"
+    },
+    {
+      "label": "Z-Image Turbo",
+      "group": "Text to Image",
+      "modelId": "wavespeed-ai/z-image/turbo",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "FLUX.2 Klein 9B Edit",
+      "group": "Image to Image",
+      "modelId": "wavespeed-ai/flux-2-klein-9b/edit"
+    },
+    {
+      "label": "GPT Image 2 Edit",
+      "group": "Image to Image",
+      "modelId": "openai/gpt-image-2/edit"
+    },
+    {
+      "label": "GPT Image 2.5 Flare Edit",
+      "group": "Image to Image",
+      "modelId": "openai/gpt-image-2.5-flare/edit"
+    },
+    {
+      "label": "GPT Image 2.5 Sunburst Edit",
+      "group": "Image to Image",
+      "modelId": "openai/gpt-image-2.5-sunburst/edit"
+    },
+    {
+      "label": "Ideogram V4.5 Edit",
+      "group": "Image to Image",
+      "modelId": "ideogram-ai/ideogram-v4.5/edit"
+    },
+    {
+      "label": "Nano Banana 2.1 Edit",
+      "group": "Image to Image",
+      "modelId": "google/nano-banana-2.1/edit"
+    },
+    {
+      "label": "Nano Banana Pro Edit",
+      "group": "Image to Image",
+      "modelId": "google/nano-banana-pro/edit"
+    },
+    {
+      "label": "Qwen Image 2.0 Edit",
+      "group": "Image to Image",
+      "modelId": "wavespeed-ai/qwen-image-2.0/edit"
+    },
+    {
+      "label": "Qwen Image 3.0 Edit",
+      "group": "Image to Image",
+      "modelId": "alibaba/qwen-image-3.0/edit"
+    },
+    {
+      "label": "Qwen Image 3.0 Pro Edit",
+      "group": "Image to Image",
+      "modelId": "alibaba/qwen-image-3.0-pro/edit"
+    },
+    {
+      "label": "SeeDream v5 Lite Edit",
+      "group": "Image to Image",
+      "modelId": "bytedance/seedream-v5.0-lite/edit"
+    },
+    {
+      "label": "SeeDream v5 Pro Edit",
+      "group": "Image to Image",
+      "modelId": "bytedance/seedream-v5.0-pro/edit"
+    },
+    {
+      "label": "WAN 2.7 Image Edit",
+      "group": "Image to Image",
+      "modelId": "alibaba/wan-2.7/image-edit"
+    },
+    {
+      "label": "WAN 2.7 Image Edit Pro",
+      "group": "Image to Image",
+      "modelId": "alibaba/wan-2.7/image-edit-pro"
+    },
+    {
+      "label": "AIO H3 Reference i2v",
+      "group": "Video",
+      "modelId": "wavespeed-ai/minimax-h3/reference-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "AIO H3 t2v",
+      "group": "Video",
+      "modelId": "wavespeed-ai/minimax-h3/text-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "AIO Motion Control 3.0",
+      "group": "Video",
+      "modelId": "kwaivgi/kling-v3.0-pro/motion-control",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "AIO SCAIL-2",
+      "group": "Video",
+      "modelId": "wavespeed-ai/scail-2",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "AIO Super Resolution",
+      "group": "Video",
+      "modelId": "wavespeed-ai/video-upscaler-pro",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Grok Imagine Video 1.5 i2v",
+      "group": "Video",
+      "modelId": "x-ai/grok-imagine-video-v1.5/image-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Grok Imagine Video 1.5 Reference i2v",
+      "group": "Video",
+      "modelId": "x-ai/grok-imagine-video-v1.5/reference-to-video"
+    },
+    {
+      "label": "Grok Imagine Video 1.5 t2v",
+      "group": "Video",
+      "modelId": "x-ai/grok-imagine-video-v1.5/text-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Happy Horse 1.0 i2v",
+      "group": "Video",
+      "modelId": "alibaba/happyhorse-1.0/image-to-video"
+    },
+    {
+      "label": "Happy Horse 1.0 Reference-to-Video",
+      "group": "Video",
+      "modelId": "alibaba/happyhorse-1.0/reference-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Happy Horse 1.0 Video Edit",
+      "group": "Video",
+      "modelId": "alibaba/happyhorse-1.0/video-edit",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Kling V2.6 Pro MC",
+      "group": "Video",
+      "modelId": "kwaivgi/kling-v2.6-pro/motion-control"
+    },
+    {
+      "label": "Kling V3.0 Pro MC",
+      "group": "Video",
+      "modelId": "kwaivgi/kling-v3.0-pro/motion-control"
+    },
+    {
+      "label": "Kling V3.0 Std MC",
+      "group": "Video",
+      "modelId": "kwaivgi/kling-v3.0-std/motion-control"
+    },
+    {
+      "label": "Kling Video v2.6 Pro i2v",
+      "group": "Video",
+      "modelId": "kwaivgi/kling-v2.6-pro/image-to-video"
+    },
+    {
+      "label": "Kling Video v3.0 Pro i2v",
+      "group": "Video",
+      "modelId": "kwaivgi/kling-v3.0-pro/image-to-video"
+    },
+    {
+      "label": "Kling Video v3.0 Std i2v",
+      "group": "Video",
+      "modelId": "kwaivgi/kling-v3.0-std/image-to-video"
+    },
+    {
+      "label": "Seedance 2.0",
+      "group": "Video",
+      "modelId": "bytedance/seedance-2.0/image-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Seedance 2.0 Text-to-Video",
+      "group": "Video",
+      "modelId": "bytedance/seedance-2.0/text-to-video",
+      "confirmedAt": "2026-10-22"
+    },
+    {
+      "label": "Seedance 2.0 Fast i2v",
+      "group": "Video",
+      "modelId": "bytedance/seedance-2.0-fast/image-to-video"
+    },
+    {
+      "label": "Seedance 2.5",
+      "group": "Video",
+      "modelId": "bytedance/seedance-2.5/image-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Seedance 2.5 Video Edit",
+      "group": "Video",
+      "modelId": "bytedance/seedance-2.5/video-edit",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "WAN 2.2 Spicy",
+      "group": "Video",
+      "modelId": "wavespeed-ai/wan-2.2-spicy/image-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Wan 3.0",
+      "group": "Video",
+      "modelId": "alibaba/wan-3.0/image-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Wan 3.0 Prime",
+      "group": "Video",
+      "modelId": "alibaba/wan-3.0-prime/image-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Wan 3.0 Prime Reference-to-Video",
+      "group": "Video",
+      "modelId": "alibaba/wan-3.0-prime/reference-to-video",
+      "confirmedAt": "2026-10-13"
+    },
+    {
+      "label": "Wan 3.0 Reference-to-Video",
+      "group": "Video",
+      "modelId": "alibaba/wan-3.0/reference-to-video",
+      "confirmedAt": "2026-10-13"
+    }
+  ]
+}

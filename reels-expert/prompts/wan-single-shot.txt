@@ -1,0 +1,13 @@
+Generate single shot.
+
+Image 1 defines the adult character's face, identity, and hair only. Image 2 defines her adult body
+shape and proportions only. Image 3 defines the opening composition, setting, lighting, and wardrobe.
+Do not transfer clothing, pose, jewelry, or background from Images 1 or 2.
+
+Create one continuous real-time vertical smartphone performance. Begin from the exact composition in
+Image 3 and preserve the same identity, body, wardrobe, setting, lighting, and camera position from
+start to finish. Describe the approved action here as one connected flow with natural in-between
+motion. Keep the camera fixed unless the approved concept explicitly requires one simple continuous
+move. No cuts, transitions, angle changes, teleporting, pose resets, or discontinuous framing.
+
+Generate the approved dialogue and natural room tone. Do not render captions, logos, or watermarks.

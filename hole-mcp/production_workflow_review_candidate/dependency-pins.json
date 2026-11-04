@@ -1,0 +1,15 @@
+{
+  "schema": "workflow-review-dependency-pins.v1",
+  "files": {
+    "production_approval_candidate/contracts.py": "320cfa472ccb44c062e3189064af1c10f9a822b972fb073249b4e26e159abcbb",
+    "production_approval_candidate/store.py": "898072ad05eb870d3bf2b62957b556208fc5ea00a8a78eacd63a7b5a4b34609a",
+    "production_approval_candidate/service.py": "7abcab81b71df0b06f666680e9d15e6e5ecb34e89c3a64814af1638aedbe7f60",
+    "production_approval_candidate/access.py": "a0a71200d8d134b02e09c5d5adc9f21dd6a0b07d32aa60a69cf6cbfec19f2817",
+    "production_approval_candidate/http_component.py": "605ecf40859ed71e407d900049b26dd07a012a7c63e3b2f3c827d3c244fb502a",
+    "production_access_candidate/access.py": "43f5ad5ea966b8faa007f9fa8fdebb2839b8b091ba2b42364099fbf0a32a29ea",
+    "production_bootstrap_candidate/browser.py": "10dd0c9bf40886b8564d8271043f27663584787e3c3ba1b21274b67342e323bd",
+    "production_delivery_candidate/delivery.py": "d53009f300a25fcad993402ec5c1b51b52ddcc3a0d80f6f90ff23294a5fa3eff",
+    "production_reel_workflow_candidate/qa.py": "37463b0dc814275008874131dfebb0a4bbcc1d2d1729a36573fc99b8f8a70556"
+  },
+  "qa_dependency_policy": "typed CurrentVideoReview interface only; source-aware deployment composition must union/review peer source changes, never silently refresh pins"
+}

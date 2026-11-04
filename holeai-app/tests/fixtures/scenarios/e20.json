@@ -1,0 +1,160 @@
+{
+  "id": "e20",
+  "title": "A waiting script keeps ownership of its media until its custom delay expires",
+  "covers": [
+    "4.12 customDelays",
+    "4.8 vaultAutoSelect",
+    "4.12 aiMode readiness",
+    "4.12 template media",
+    "4.12 name/description"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "UTC",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "fan": "You are cute."
+    },
+    {
+      "advanceMinutes": 11
+    },
+    {
+      "fan": "You are gorgeous, you are so hot."
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 1,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "template": "delay-opener"
+        }
+      ]
+    },
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "mediaNotIn": [
+            "beach-set"
+          ]
+        },
+        {
+          "notTemplate": "delay-paid"
+        }
+      ]
+    },
+    {
+      "afterStep": 4,
+      "expect": [
+        {
+          "paidOffer": {
+            "price": 9,
+            "scriptId": "delay-script",
+            "templateId": "delay-paid",
+            "mediaIds": [
+              "beach-set"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 1,
+        "firstPpvFloor": 2,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      }
+    }
+  },
+  "catalog": [
+    {
+      "id": "beach-set",
+      "name": "Beach day set",
+      "type": "photo",
+      "tags": [
+        "beach",
+        "summer"
+      ],
+      "approved": true,
+      "heat": 1,
+      "description": "Sunny photos from a day at the beach."
+    }
+  ],
+  "replaceCatalog": true,
+  "scripts": [
+    {
+      "id": "delay-script",
+      "accountId": "eval-creator",
+      "name": "delay-script",
+      "description": "INTERNAL_DELAY_NOTE",
+      "active": true,
+      "aiMode": true,
+      "manualMode": false,
+      "templates": [
+        {
+          "id": "delay-opener",
+          "name": "delay-opener",
+          "aiMode": false,
+          "message": "hey {name}, how is your day?",
+          "price": 0,
+          "media": [],
+          "followUps": [],
+          "creatorTags": []
+        },
+        {
+          "id": "delay-paid",
+          "name": "delay-paid",
+          "aiMode": false,
+          "message": "a little collection for you",
+          "price": 9,
+          "media": [
+            {
+              "id": "beach-set",
+              "name": "Beach day set",
+              "type": "photo",
+              "tags": [
+                "beach",
+                "summer"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Sunny photos from a day at the beach."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": false,
+          "presets": []
+        },
+        "customDelays": {
+          "enabled": true,
+          "seconds": 600
+        },
+        "fanLists": []
+      }
+    }
+  ]
+}

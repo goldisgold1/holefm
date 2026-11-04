@@ -1,0 +1,10 @@
+{
+  "schema": "studio-source-only-fixture-deps.v1",
+  "source_only": true,
+  "no_state_media_env_db_credentials": true,
+  "uploaded": false,
+  "command": "python -B -X utf8 -m production_studio_recipe_candidate.verify",
+  "files": {
+    "generation_candidate/batch_mcp/engine.py": "fecd77110e2bca7b454d52e8ad73b1b06f4641c38da2051657c8e19d7601afbb"
+  }
+}

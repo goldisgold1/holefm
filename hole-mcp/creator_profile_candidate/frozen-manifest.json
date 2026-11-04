@@ -1,0 +1,16 @@
+{
+  "schema": "creator-profile-candidate.v1",
+  "enabled": false,
+  "files": {
+    "ACCESS-PROPOSAL.md": "e320f9c8101e8484d062a05cda2930f84bd318a64529c8f8961f2828f9787132",
+    "policy.mjs": "a5e7982f6cf7037434f6e545d5fad0107b52e9d158ee0d886099641f08f202ce",
+    "README.md": "f11cf38268f9cf18cf03355ba100eeccfd3179cff8fbaa26c2a3c1ca0e1c6e00",
+    "role-inventory.json": "7f04887542c6ddc4cdf846bb6981154c5362d6bea085a9280f49874695812708",
+    "source-manifest.json": "981df2847ae286448357c16fa6e958f02b6973a6840c8c88bccebd167cbec43c",
+    "test-output.txt": "b41f2e461c3e6c095a219912feb1ccbfcd74da62503a2431fcff8c01cd76e739",
+    "test_policy.mjs": "55b32f67b879379ca75792d9afe0b766176edcdeb1a5f0320852914336bbc87f",
+    "tools.json": "45027a0b21d5ed2306d965a07447e4cc1f6b26a66e55f6db0e1edb2ed71d797a",
+    "verification-results.json": "e9c51f3219ed9581e35e0ad4818a97b4177cf1bbaf68db329f0103a1e96786ba",
+    "verify.mjs": "9288515310c6ccc797420ed64fe71d8bfe736a64c416e5b59b386502110a8a12"
+  }
+}

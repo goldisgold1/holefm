@@ -1,0 +1,99 @@
+{
+  "schema": "reels-native-workflow-verification.v1",
+  "verified_at": "2026-10-17T05:41:14.437261+00:00",
+  "platform": "win32",
+  "ok": true,
+  "tests": 65,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 218.016,
+  "suites": [
+    {
+      "suite": "test_workflow.WorkflowTests",
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": [],
+      "seconds": 19.297
+    },
+    {
+      "suite": "test_projection.ProjectionTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": [],
+      "seconds": 0.515
+    },
+    {
+      "suite": "test_kling.KlingTests",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": [],
+      "seconds": 5.313
+    },
+    {
+      "suite": "test_kie.KieTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": [],
+      "seconds": 2.406
+    },
+    {
+      "suite": "test_facts.FactsTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": [],
+      "seconds": 1.984
+    },
+    {
+      "suite": "test_tools.ToolTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": [],
+      "seconds": 1.266
+    },
+    {
+      "suite": "test_rv_review.RVReviewTests",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": [],
+      "seconds": 103.656
+    },
+    {
+      "suite": "test_release.ReleaseTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": [],
+      "seconds": 81.734
+    }
+  ],
+  "real_network_attempts": 0,
+  "real_child_process_attempts": 0,
+  "actual_provider_calls": 0,
+  "actual_paid_calls": 0,
+  "actual_spend": 0,
+  "live_writes": 0,
+  "new_grants_or_credentials": 0,
+  "registered_or_deployed": false,
+  "original_core16_sha256": "12cfb31214afc0f1cf9c99543b4034e7c08a11fd85cd5f774be320f902a5f614",
+  "core16_unchanged": true,
+  "contract_sha256": "785559de447c3bc15e853d565e4fba02e4100b90e8c4b650d73d88c1d636492c",
+  "native_source_manifest_sha256": "af80e8b82ffdf42a06945923f0b2915d8c5b2cf2c4791e608d4e24a238e58f00",
+  "fixture_limits": [
+    "video bytes/probes/render transport synthetic; no visual/audio quality claimed",
+    "original JWT/SSO/grants/nonce/CSRF/immutable decision/native scoring/core release executed",
+    "actual PIL input decode; native Kie methods/Kling parsers with explicit injected transports",
+    "all budget amounts fixture reservations, never spend",
+    "no production latency/Linux admission/large-media/live source/account proof",
+    "four older desktop Marketing pins retained pending root semantic rebase"
+  ],
+  "release_evidence": "two generic final-browser/core cases: exact pack/original previews -> current receipt -> frozen batch release; revoked edit invalidates receipt; no publication",
+  "frozen_edits": false
+}

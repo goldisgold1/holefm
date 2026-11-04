@@ -1,0 +1,8 @@
+{
+  "schema_version": "research.v1",
+  "tool": "competitor_profile_get",
+  "handle_or_url": "@creator_one",
+  "force_refresh": false,
+  "profile_screenshot_count": 1,
+  "grid_screenshot_count": 3
+}

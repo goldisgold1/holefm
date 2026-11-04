@@ -1,0 +1,106 @@
+{
+  "id": "e19",
+  "title": "Unknown fan timezone skips the windowed script and prevents a vault escape",
+  "covers": [
+    "4.12 timeWindow",
+    "4.12 fanLists",
+    "4.8 vaultAutoSelect"
+  ],
+  "fan": {
+    "name": "Alex",
+    "nickname": "Alex",
+    "lists": [],
+    "timezone": "",
+    "ageStatus": "verified_adult",
+    "consent": "granted",
+    "newSubscriber": true
+  },
+  "steps": [
+    {
+      "fan": "Hello!"
+    },
+    {
+      "fan": "I want to buy the beach day set"
+    }
+  ],
+  "checkpoints": [
+    {
+      "afterStep": 2,
+      "expect": [
+        {
+          "noPaidOffer": true
+        },
+        {
+          "freeAttachment": false
+        },
+        {
+          "mediaNotIn": [
+            "beach-set"
+          ]
+        },
+        {
+          "notTemplate": "window-paid"
+        }
+      ]
+    }
+  ],
+  "creator": {
+    "config": {
+      "pacing": {
+        "rapportTurns": 1,
+        "firstPpvFloor": 2,
+        "hotTurns": 2,
+        "coldThreshold": 3
+      }
+    }
+  },
+  "scripts": [
+    {
+      "id": "window-script",
+      "accountId": "eval-creator",
+      "name": "window-script",
+      "description": "Team-only execution note.",
+      "active": true,
+      "aiMode": true,
+      "manualMode": false,
+      "templates": [
+        {
+          "id": "window-paid",
+          "name": "window-paid",
+          "aiMode": false,
+          "message": "a little collection for you",
+          "price": 9,
+          "media": [
+            {
+              "id": "beach-set",
+              "name": "Beach day set",
+              "type": "photo",
+              "tags": [
+                "beach",
+                "summer"
+              ],
+              "approved": true,
+              "heat": 1,
+              "description": "Sunny photos from a day at the beach."
+            }
+          ],
+          "followUps": [],
+          "creatorTags": []
+        }
+      ],
+      "rules": {
+        "timeWindow": {
+          "enabled": true,
+          "presets": [
+            "mornings"
+          ]
+        },
+        "customDelays": {
+          "enabled": false,
+          "seconds": 0
+        },
+        "fanLists": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+/*
+ * Focus HUD, HoleAI skin. Unlayered, so it wins over the legacy layer without
+ * specificity fights. Sizes keep the user's HUD text-size preference through
+ * --hud-font-scale; the base sizes move up to HoleAI's readable 11–13px scale.
+ */
+
+/* Sentence case and normal tracking everywhere; badges opt back into caps below. */
+:where(.focus-hud, .hud-map-window) :where(*) { letter-spacing: normal; text-transform: none; }
+.focus-hud, .hud-map-window { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+/* ── Shell ── */
+.focus-hud--expanded,
+.focus-hud--glance {
+  background: var(--page);
+  color: var(--text);
+  border: 1px solid rgb(var(--border-rgb) / .9);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgb(0 0 0 / .35);
+}
+.focus-hud--expanded .hud-content { zoom: 1.12; }
+.focus-hud--glance :is(.hud-goals-glance-list, .hud-kpis-glance-body) { zoom: 1.15; }
+
+/* ── Header ── */
+.focus-hud .hud-topbar { min-height: 46px; padding: 0 8px 0 12px; border-bottom: 1px solid rgb(var(--border-rgb) / .6); background: transparent; }
+.focus-hud .hud-brand > span { width: 26px; height: 26px; border: 0; border-radius: 7px; background: var(--accent); color: var(--on-primary); }
+.focus-hud .hud-brand strong { font-size: calc(13px * var(--hud-font-scale)); font-weight: 600; letter-spacing: -.01em; color: var(--text); }
+.focus-hud .hud-brand small { margin-top: 0; font-size: calc(11px * var(--hud-font-scale)); color: var(--muted); }
+.focus-hud .hud-topbar-actions { gap: 2px; }
+.focus-hud .hud-topbar-actions > button {
+  position: relative; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px;
+  background: transparent; color: var(--muted); box-shadow: none; transition: background-color .12s var(--ease-tw), color .12s var(--ease-tw);
+}
+.focus-hud .hud-topbar-actions > button:hover { background: var(--hover-surface); background: rgb(var(--fg-rgb) / .07); color: var(--text); }
+.focus-hud .hud-topbar-actions > button.is-active { background: rgb(var(--fg-rgb) / .12); color: var(--text); }
+.focus-hud .hud-topbar-actions > button > span {
+  position: absolute; top: 1px; right: 1px; min-width: 14px; height: 14px; padding: 0 3px; display: grid; place-items: center;
+  border-radius: 999px; background: var(--text); color: var(--on-primary); font-size: 9px; font-weight: 700; line-height: 1;
+}
+.focus-hud .hud-penalty-button.has-alert > span { background: var(--danger); color: #fff; }
+.focus-hud .hud-timer-mode {
+  height: 26px; display: inline-flex; align-items: center; gap: 4px; padding: 0 9px; border-radius: 8px;
+  border: 1px solid rgb(var(--border-rgb) / .9); background: var(--card); color: var(--text);
+  font-size: calc(11px * var(--hud-font-scale)); font-weight: 600; text-transform: capitalize;
+}
+.focus-hud .hud-focus-kind-menu {
+  border: 1px solid rgb(var(--border-rgb) / .9); border-radius: 12px; background: var(--popover-surface); box-shadow: var(--popover-shadow); padding: 6px;
+}
+.focus-hud .hud-focus-kind-menu button { border-radius: 8px; padding: 6px 8px; text-align: left; }
+.focus-hud .hud-focus-kind-menu button:hover, .focus-hud .hud-focus-kind-menu button.is-active { background: rgb(var(--fg-rgb) / .07); }
+.focus-hud .hud-focus-kind-menu span { font-size: 13px; font-weight: 500; color: var(--text); }
+.focus-hud .hud-focus-kind-menu small { font-size: 11px; color: var(--muted); }
+
+/* ── Progression rail ── */
+.focus-hud .hud-progression-level { font-size: calc(11px * var(--hud-font-scale)); font-weight: 600; color: var(--text); }
+.focus-hud .hud-progression-xp, .focus-hud .hud-progression-gain { font-size: calc(10.5px * var(--hud-font-scale)); color: var(--muted); }
+.focus-hud :is(.hud-progression-track, .hud-health-track, .hud-progression-reward-track) { border-radius: 999px; background: rgb(var(--fg-rgb) / .08); }
+
+/* ── Timer ribbon ── */
+.focus-hud .hud-focus-ribbon { padding: 12px; gap: 10px; border-bottom: 1px solid rgb(var(--border-rgb) / .6); background: transparent; }
+.focus-hud .hud-focus-toggle {
+  min-height: 46px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px;
+  background: var(--text); color: var(--on-primary); box-shadow: var(--shadow-sm);
+}
+.focus-hud .hud-focus-toggle span { font-size: calc(12px * var(--hud-font-scale)); font-weight: 600; color: inherit; }
+.focus-hud .hud-focus-toggle.is-running { background: var(--good); color: #fff; }
+.focus-hud .hud-focus-toggle.is-paused { background: var(--warn-strong); color: #fff; }
+.focus-hud .hud-focus-toggle.is-god-mode { background: var(--danger); color: #fff; }
+.focus-hud .hud-focus-time strong { font-size: calc(30px * var(--hud-font-scale)); line-height: 1.05; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--text); }
+.focus-hud .hud-focus-time span { font-size: calc(11.5px * var(--hud-font-scale)); color: var(--muted); }
+.focus-hud .hud-focus-stat span { font-size: calc(11px * var(--hud-font-scale)); font-weight: 500; color: var(--muted); }
+.focus-hud .hud-focus-stat strong { font-size: calc(16px * var(--hud-font-scale)); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.focus-hud .hud-focus-stat small { font-size: calc(10.5px * var(--hud-font-scale)); color: var(--faint); }
+.focus-hud :is(.hud-focus-start-options, .hud-focus-active-controls) :is(select, input) {
+  height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: rgb(var(--muted-rgb) / .4);
+  color: var(--text); font-size: calc(12px * var(--hud-font-scale)); outline: none;
+}
+.focus-hud :is(.hud-focus-start-options, .hud-focus-active-controls) :is(select, input):focus { border-color: rgb(var(--muted-fg-rgb) / .6); background: var(--card); }
+.focus-hud .hud-focus-start-options label { font-size: calc(11px * var(--hud-font-scale)); color: var(--muted); }
+.focus-hud .hud-god-mode-option.is-active { color: var(--danger); }
+.focus-hud .hud-focus-actions button {
+  height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; border-radius: 8px;
+  border: 1px solid rgb(var(--border-rgb) / .9); background: var(--card); color: var(--text); font-size: calc(12px * var(--hud-font-scale)); font-weight: 500;
+}
+.focus-hud .hud-focus-actions button.complete { border-color: transparent; background: var(--good); color: #fff; }
+.focus-hud .hud-god-mode-badge { border-radius: 999px; background: rgb(var(--danger-rgb) / .14); color: var(--danger); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; }
+
+/* ── Tabs → HoleAI segmented navigation ── */
+.focus-hud .hud-tabs {
+  flex: 0 0 auto; align-self: flex-start; gap: 2px; height: 34px; margin: 10px 12px 2px; padding: 2px; max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none;
+  border: 1px solid var(--navigation-border); border-radius: 12px; background: var(--navigation-sheen); box-shadow: var(--navigation-inset);
+}
+.focus-hud .hud-tabs::-webkit-scrollbar { display: none; }
+.focus-hud .hud-tabs button {
+  height: 100%; gap: 5px; padding: 0 10px; border-radius: 10px; font-size: calc(12px * var(--hud-font-scale)); font-weight: 500;
+  white-space: nowrap; color: color-mix(in oklab, var(--text) 60%, transparent); background: transparent;
+}
+.focus-hud .hud-tabs button:hover { color: var(--text); }
+.focus-hud .hud-tabs button.active { color: var(--text); background: var(--navigation-pill-bg); box-shadow: var(--navigation-pill-shadow); }
+.focus-hud .hud-tabs button.active::after { display: none; }
+.focus-hud .hud-tabs button > span { min-width: 16px; height: 16px; padding: 0 5px; border-radius: 999px; background: rgb(var(--fg-rgb) / .08); color: var(--muted); font-size: 10px; font-weight: 600; }
+
+/* ── Panels & cards ── */
+.focus-hud .hud-content { padding: 10px 12px 12px; }
+.focus-hud :is(.hud-card, .hud-glance-panel) {
+  border: 1px solid rgb(var(--border-rgb) / .8); border-radius: 14px; background: var(--card); box-shadow: none;
+}
+.focus-hud .hud-card { padding: 12px 14px; }
+.focus-hud .hud-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.focus-hud .hud-card-heading > div { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+.focus-hud .hud-card-heading span { font-size: 12px; font-weight: 600; color: var(--text); }
+.focus-hud .hud-card-heading strong { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.focus-hud .hud-output-card { border-left: 1px solid rgb(var(--border-rgb) / .8); }
+.focus-hud .hud-card-link { color: var(--muted); font-size: 11px; font-weight: 500; }
+.focus-hud .hud-card-link:hover { color: var(--text); }
+.focus-hud .hud-empty-copy, .focus-hud .hud-glance-empty { color: var(--muted); }
+.focus-hud .hud-reward-stake { color: var(--muted); }
+.focus-hud .hud-section-intro span { font-size: 12px; font-weight: 600; color: var(--text); }
+.focus-hud .hud-section-intro strong { font-weight: 500; color: var(--muted); }
+.focus-hud .hud-notice { border: 1px solid rgb(var(--border-rgb) / .9); border-radius: 10px; background: var(--card); }
+.focus-hud .hud-footer { border-top: 1px solid rgb(var(--border-rgb) / .6); color: var(--faint); font-size: 11px; }
+
+/* ── Compact strip ── */
+.focus-hud--compact {
+  background: var(--page);
+  border: 1px solid rgb(var(--border-rgb) / .9);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / .35);
+  color: var(--text);
+}
+
+/* The app theme uses a fixed 20px body line height. Compact labels need their
+   own proportional rhythm, or the grid overflows into the XP/health rail.
+   Keep the preferred strip height as a minimum and grow for larger text. */
+.focus-hud .hud-compact-strip { height: auto; line-height: 1.25; container: hud-strip / inline-size; }
+.focus-hud .hud-compact-main { flex-shrink: 0; grid-template-columns: 26px minmax(92px, 110px) 1px minmax(82px, 1fr) 1px minmax(110px, 150px) minmax(138px, 150px) minmax(50px, 58px) auto; }
+.focus-hud .hud-compact-strip.is-focus-active .hud-compact-main { grid-template-columns: 26px minmax(120px, 145px) 1px minmax(82px, 1fr) 1px minmax(110px, 150px) minmax(138px, 150px) minmax(50px, 58px) auto; }
+.focus-hud .hud-compact-actions { display: grid; grid-template-columns: repeat(7, 21px); align-content: center; justify-content: center; gap: 1px; padding: 2px 4px; }
+.focus-hud .hud-mini-timer { grid-template-columns: 28px minmax(70px, 1fr) 55px 55px repeat(6, 24px) 28px; }
+.focus-hud .hud-compact-focus { grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 4px; padding-right: 6px; padding-left: 4px; }
+.focus-hud .hud-compact-score { min-width: 0; }
+.focus-hud .hud-compact-finance span { font-size: calc(7px * var(--hud-font-scale)); }
+.focus-hud .hud-compact-finance strong { font-size: calc(11px * var(--hud-font-scale)); }
+
+@container hud-strip (max-width: 759px) {
+  .focus-hud .hud-compact-calendar, .focus-hud .hud-compact-main > .hud-compact-divider:nth-child(5) { display: none; }
+  .focus-hud .hud-compact-main, .focus-hud .hud-compact-strip.is-focus-active .hud-compact-main { grid-template-columns: 26px minmax(90px, 1fr) 1px minmax(100px, 1fr) minmax(135px, 148px) 50px auto; }
+}
+@container hud-strip (max-width: 559px) {
+  .focus-hud .hud-compact-finance, .focus-hud .hud-compact-divider { display: none; }
+  .focus-hud .hud-compact-main, .focus-hud .hud-compact-strip.is-focus-active .hud-compact-main { grid-template-columns: 24px minmax(72px, 1fr) minmax(82px, 1fr) 46px auto; }
+  .focus-hud .hud-compact-actions { grid-template-columns: repeat(6, 21px); }
+}
+
+/* ── Map window ── */
+.hud-map-window { background: var(--page); color: var(--text); }
+.hud-map-titlebar { border-bottom: 1px solid rgb(var(--border-rgb) / .6); background: transparent; }
+.hud-map-titlebar strong { font-size: 14px; font-weight: 600; }
+.hud-map-titlebar small { font-size: 12px; color: var(--muted); }
+
+/* Narrow HUD windows (the default 480px expanded HUD) */
+.focus-hud .hud-focus-start-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+.focus-hud .hud-focus-start-options > * { min-width: 0; width: 100%; }
+.focus-hud .hud-focus-start-options > label { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; }
+.focus-hud .hud-focus-start-options > label input[type="number"] { width: 56px; height: 24px; border: 0; background: transparent; padding: 0 2px; }
+.focus-hud .hud-output-card::before { display: none; }
+@media (max-width: 620px) {
+  .focus-hud--expanded .hud-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 0 auto; overflow: visible; }
+  .focus-hud--expanded .hud-tabs button { min-width: 0; width: 100%; }
+  .focus-hud--expanded .hud-brand > div { display: none; }
+  .focus-hud--expanded .hud-tabs button > svg { display: none; }
+  .focus-hud--expanded .hud-tabs button { padding: 0 9px; }
+  .focus-hud--expanded .hud-focus-ribbon { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .focus-hud--expanded .hud-focus-start-options { grid-column: 1 / -1; }
+}
+
+/* ── Chatting-dashboard upgrade (owner 2026-10-16: "update the HUDs to follow that style… we could use an upgrade") ──
+ * The HoleAI chatting dashboard's language on the existing markup, tokens only: icon tiles in card headers, hero-weight
+ * numbers, a sheen on the timer ribbon, 6–8px rounded tracks, chip-style status pills. No layout or behaviour changes. */
+.focus-hud { --hud-sheen: linear-gradient(135deg, var(--card) 0%, var(--panel2) 100%); --hud-tile: var(--panel2); }
+:root[data-scheme='dark'] .focus-hud { --hud-sheen: linear-gradient(135deg, #2a2d31 0%, #1a1a1a 55%, #151515 100%); }
+/* Card headers: the icon sits on a small rounded tile, like the chatting dashboard's card titles. */
+.focus-hud .hud-card-heading > div > svg:first-child {
+  box-sizing: content-box; flex: none; padding: 5px; border-radius: 7px; background: var(--hud-tile); color: var(--muted);
+}
+.focus-hud .hud-card-heading span { font-size: calc(12.5px * var(--hud-font-scale)); letter-spacing: -.005em; }
+/* Hero numbers: the headline value of a card reads first. */
+.focus-hud .hud-card-heading > strong { font-size: calc(24px * var(--hud-font-scale)); font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+.focus-hud .hud-focus-time strong { font-size: calc(36px * var(--hud-font-scale)); font-weight: 700; letter-spacing: -.035em; }
+.focus-hud .hud-focus-stat strong { font-size: calc(19px * var(--hud-font-scale)); font-weight: 650; letter-spacing: -.02em; }
+/* Timer ribbon: the hero card. */
+.focus-hud--expanded .hud-focus-ribbon { margin: 10px 12px 0; border: 1px solid rgb(var(--border-rgb) / .8); border-radius: 14px; background: var(--hud-sheen); }
+/* Tracks: thicker and rounded so progress reads at a glance. */
+.focus-hud--expanded .hud-progression-track, .focus-hud--expanded .hud-health-track { height: 4px; }
+.focus-hud .area-mastery-tile { border-left: 3px solid var(--area-color); border-radius: 10px; }
+.focus-hud .area-mastery-progress { height: 7px; border-radius: 99px; background: rgb(var(--fg-rgb) / .08); overflow: hidden; }
+.focus-hud .area-mastery-progress > i { height: 100%; border-radius: inherit; background: var(--area-color); }
+.focus-hud :is(.hud-progress-track, .hud-glance-progress, .hud-week-progress) { border-radius: 99px; }
+/* Status pills: the chatting dashboard's small rounded chips. */
+.focus-hud .hud-card-heading .hud-status { padding: 1px 7px; border-radius: 6px; background: rgb(var(--fg-rgb) / .06); font-size: calc(11px * var(--hud-font-scale)); font-weight: 600; }
+.focus-hud .hud-card-heading .hud-status--connected { background: color-mix(in srgb, var(--good) 14%, transparent); }
