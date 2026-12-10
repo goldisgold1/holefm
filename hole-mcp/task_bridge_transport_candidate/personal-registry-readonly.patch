@@ -1,0 +1,75 @@
+--- frozen/access.mjs
++++ overlay/access.mjs
+@@ -5,8 +5,8 @@
+ import {join,resolve,dirname} from 'node:path';
+ import {fileURLToPath} from 'node:url';
+ import {allowed,publicUser} from '../../_inspect/holeai/server/accounts.ts';
+-import {loadDomain} from './domain.mjs';
+-import {assertIdentity,fail,sha,canonical,SUBJECT} from './common.mjs';
++import {loadDomain} from '../../task_bridge_candidate/self/domain.mjs';
++import {assertIdentity,fail,sha,canonical,SUBJECT} from '../../task_bridge_candidate/self/common.mjs';
+ const HERE=dirname(fileURLToPath(import.meta.url));
+ export class NativeSelfAccess{
+   constructor({selfApp,selfData,workspaceRoot=resolve(HERE,'../..'),pins,verifiedTeam}={}){
+@@ -39,7 +39,7 @@
+     const proof=this.verify(i),domain=await loadDomain(this.app,this.pins);
+     const database=Object.create(domain.AppDatabase.prototype),store=Object.create(domain.ServerStore.prototype);
+     database.path=proof.path;store.path=proof.registry;
+-    try{database.db=new DatabaseSync(proof.path,{readOnly});store.db=new DatabaseSync(proof.registry,{readOnly});}
++    try{database.db=new DatabaseSync(proof.path,{readOnly});store.db=new DatabaseSync(proof.registry,{readOnly:true});}
+     catch{database.db?.close();store.db?.close();fail('native_workspace_unavailable','Existing native database handles are unavailable',503);}
+     let closed=false;
+     try{
+--- frozen/bridge.mjs
++++ overlay/bridge.mjs
+@@ -1,8 +1,8 @@
+ /** Disabled local candidate. The canonical Self task is native; these receipts
+  * only record retry/publication state. No Marketing, Calendar or network call. */
+ import {randomUUID} from 'node:crypto';
+-import {nativeSavepoints} from './domain.mjs';
+-import {assertIdentity,sameAuthority,requireScope,packet,mutationArgs,closed,fail,sha,canonical,own,ID,revision,publicTask} from './common.mjs';
++import {nativeSavepoints} from '../../task_bridge_candidate/self/domain.mjs';
++import {assertIdentity,sameAuthority,requireScope,packet,mutationArgs,closed,fail,sha,canonical,own,ID,revision,publicTask} from '../../task_bridge_candidate/self/common.mjs';
+ const RECEIPT='hole_mcp_linked_task_receipt_v1:';
+ const MAX_EVENTS=2000,MAX_TASKS=2000,MAX_BYTES=2_000_000;
+ const queueSymbol=Symbol.for('hole-mcp.self-task-bridge.queue.v1');
+@@ -175,12 +175,12 @@
+     try{
+       // Registry/hub first, then personal workspace: the native organization
+       // writer's lock order. There is no SQL+JSON or two-file atomicity claim.
+-      h.store.db.exec('BEGIN IMMEDIATE');serverTx=true;h.database.db.exec('BEGIN IMMEDIATE');
++      h.store.db.exec('BEGIN');serverTx=true;h.database.db.exec('BEGIN IMMEDIATE');
+       await this.fresh(request,i);h.recheck();let prior=readReceipt(h.database,i,args,digest);
+-      if(prior){requireScope(i,prior.result.task.scope==='company'?writePrefix:'self.tasks.write');h.database.db.exec('ROLLBACK');const published=this.publish(h,prior);h.store.db.exec('COMMIT');serverTx=false;return {...prior.result,replayed:true,...published};}
++      if(prior){if(prior.result.task.scope==='company')fail('company_write_requires_activation','Company writes require a separately reviewed native hub writer',403);requireScope(i,prior.result.task.scope==='company'?writePrefix:'self.tasks.write');h.database.db.exec('ROLLBACK');const published=this.publish(h,prior);h.store.db.exec('COMMIT');serverTx=false;return {...prior.result,replayed:true,...published};}
+       const s=this.taskState(h,i,args.self_task_id);assertTask(s.wrapper);
+       if(s.revision!==args.expected_revision)fail('revision_conflict','Native task or membership changed',409);
+-      const company=s.wrapper.values.companyScope==='company';requireScope(i,company?writePrefix:'self.tasks.write');
++      const company=s.wrapper.values.companyScope==='company';if(company)fail('company_write_requires_activation','Company writes require a separately reviewed native hub writer',403);requireScope(i,company?writePrefix:'self.tasks.write');
+       if(company){
+         if(!['owner','admin'].includes(s.m.role))fail('company_manager_required','Shared reassignment and planning require a native owner or admin');
+         if(!s.shared?.head||s.shared.archived)fail('company_hub_unavailable','A current retained canonical Company task is required',409);
+--- frozen/port.mjs
++++ overlay/port.mjs
+@@ -1,7 +1,7 @@
+ /** Private Node port for root's closed Python catalog. Never an HTTP endpoint. */
+ import {NativeSelfAccess} from './access.mjs';
+ import {NativeSelfTaskBridge} from './bridge.mjs';
+-import {assertIdentity,canonical,closed,fail,HEX,ID,packet,requireScope} from './common.mjs';
++import {assertIdentity,canonical,closed,fail,HEX,ID,packet,requireScope} from '../../task_bridge_candidate/self/common.mjs';
+ export class NativeSelfPort{
+   constructor({selfApp,selfData,workspaceRoot,pins,nativeTeam,current,sourceCurrent,enabled=false}={}){
+     const verifiedTeam=i=>{
+--- frozen/node_stdio.mjs
++++ transport/node_stdio.mjs
+@@ -3,8 +3,8 @@
+ import net from 'node:net';
+ import http from 'node:http';
+ import https from 'node:https';
+-import {NativeSelfPort} from './self/port.mjs';
+-import {canonical,closed,fail} from './self/common.mjs';
++import {NativeSelfPort} from './overlay/port.mjs';
++import {canonical,closed,fail} from '../task_bridge_candidate/self/common.mjs';
+ 
+ const MAX=190000,MAX_CALLBACKS=48;
+ let pending=Buffer.alloc(0),sequence=0,request;

@@ -1,6 +1,7 @@
 // Outreach (dev list #6, 2026-10-13): who has gone quiet, and mass messages drafted in her voice. The team picks a draft and
 // sends it from Stacked → Mass messages (sending stays a person's tap). Real fans only; nothing here writes to a fan.
 import {randomUUID} from 'node:crypto';
+import {modelExtras} from './model-stack.ts';// V4 models: reasoning off (2026-11-29)
 import type {Engine} from './engine.ts';
 import type {Store} from './store.ts';
 import type {Conversation,Message} from '../shared/types.ts';
@@ -58,7 +59,7 @@ export async function draftMass(engine:Engine,creatorId:string,o:{kind:MassKind;
     sample.length?`Her lines (style only, never copy):\n${sample.map(l=>`- ${l}`).join('\n')}`:''].filter(Boolean).join('\n\n');
   const result=await engine.ai.run({lane:'background'},async()=>{
     const r=await engine.transport('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:AbortSignal.timeout(60_000),headers:{Authorization:`Bearer ${provider.key}`,'Content-Type':'application/json','X-OpenRouter-Title':'hole.fm'},
-      body:JSON.stringify({model:provider.model,max_tokens:500,temperature:0.9,provider:{data_collection:'deny',require_parameters:true,...(provider.providerOnly?.length?{only:provider.providerOnly}:{})},
+      body:JSON.stringify({...modelExtras(provider.model),model:provider.model,max_tokens:500,temperature:0.9,provider:{data_collection:'deny',require_parameters:true,...(provider.providerOnly?.length?{only:provider.providerOnly}:{})},
         response_format:{type:'json_schema',json_schema:{name:'mass_drafts',strict:true,schema:{type:'object',properties:{drafts:{type:'array',items:{type:'string'}}},required:['drafts'],additionalProperties:false}}},
         messages:[{role:'system',content:system},{role:'user',content:user}]})});
     return r.ok?await r.json():undefined;

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {Store} from '../server/store.ts';
 import {decideQueue,nearDuplicate,queueOf,refreshQueue,scoreReplies,autoRollout,undoVersion,weekStart} from '../server/learn-cycle.ts';
 import {liveExamples} from '../server/live-learning.ts';
-import {definePrompt,loadPrompts,startExperiment,experimentsNow,savePrompt,listPrompts} from '../server/prompts.ts';
+import {definePrompt,loadPrompts,startExperiment,stopExperiment,experimentsNow,savePrompt,listPrompts} from '../server/prompts.ts';
 import {pickPlay,type PlayExample} from '../server/playbook.ts';
 
 const conv=(id:string,o:{real?:boolean}={})=>({id,creatorId:'c1',fan:{name:id},state:{turns:3,offers:[]},...(o.real===false?{playground:{placeholders:false}}:{platform:{kind:'stacked',linkedAt:1}})});
@@ -39,12 +39,43 @@ test('the week: replies to real fans are scored on what followed; flagged and Pl
   }finally{store.close();}
 });
 
-test('a trial without enough replies in 21 days rolls back on its own; a kept change can be undone',()=>{
+// chat-loop-1122: trials are decided by counts (300 replies a group, sale rate only at 60 offers a group), never by the calendar.
+function arm(store:Store,id:string,n:number,o:{answered:number;tried:boolean;offers?:number;sold?:number}){
+  const t0=Date.now()+60_000;
+  for(let i=0;i<n;i++){const c=`${id}${o.tried?'t':'r'}${i}`,offers=i<(o.offers??0)?[{id:`o${c}`,messageId:`${c}-a`,price:10,status:i<(o.sold??0)?'unlocked':'sent',sentAt:t0+i,mediaIds:[],source:'script',sessionId:'s',heatedTurns:0}]:[];
+    store.put('conversation',c,{id:c,creatorId:'c1',fan:{name:c},state:{turns:3,offers},platform:{kind:'stacked',linkedAt:1}},'c1');
+    store.put('job',`${c}-j`,{id:`${c}-j`,conversationId:c,kind:'reply',status:'sent',createdAt:t0+i,variants:o.tried?[id]:[]},'c1');
+    store.put('message',`${c}-a`,{id:`${c}-a`,conversationId:c,role:'ai',content:'x',at:t0+i,status:'sent',jobId:`${c}-j`,platformStatus:'sent'},'c1');
+    if(i<o.answered)store.put('message',`${c}-f`,{id:`${c}-f`,conversationId:c,role:'fan',content:'y',at:t0+i+60_000,status:'received'},'c1');}
+}
+test('no decision under 300 replies a group, even 60 days later',()=>{
   const store=new Store(':memory:');try{
-    loadPrompts(store);const read=definePrompt({id:'test.cycle',label:'Cycle test',group:'Writer',about:''},'current');
-    startExperiment(store,'test.cycle','tried');
-    const later=Date.now()+22*86_400_000,[v]=autoRollout(store,later);
-    assert.equal(v.action,'rolled_back');assert.match(v.reason,/Not enough/);assert.equal(experimentsNow()['test.cycle'],undefined);assert.equal(read(),'current');
+    loadPrompts(store);definePrompt({id:'test.c1',label:'C1',group:'Writer',about:''},'current');startExperiment(store,'test.c1','tried');
+    arm(store,'test.c1',299,{answered:200,tried:true});arm(store,'test.c1',400,{answered:100,tried:false});
+    assert.equal(autoRollout(store,Date.now()+60*86_400_000).length,0);assert.ok(experimentsNow()['test.c1'],'still running');
+    stopExperiment(store,'test.c1');}finally{store.close();}
+});
+test('300/300 and not worse: adopted, answer rate alone while sale rate is still collecting; a Change is recorded',()=>{
+  const store=new Store(':memory:');try{
+    store.put('creator','c1',{id:'c1',name:'M',platform:'stacked',config:{},revision:1},'c1');
+    loadPrompts(store);definePrompt({id:'test.c2',label:'C2',group:'Writer',about:''},'current');startExperiment(store,'test.c2','tried');
+    arm(store,'test.c2',300,{answered:200,tried:true,offers:10,sold:1});arm(store,'test.c2',300,{answered:150,tried:false,offers:10,sold:5});
+    const [v]=autoRollout(store,Date.now()+86_400_000);assert.equal(v.action,'adopted');assert.match(v.reason,/sale rate still collecting 10\/60/);
+    assert.ok(store.all<any>('chat_change','c1').some(c=>c.kind==='prompt_adopted'&&c.undo?.type==='restore_prompt'));}finally{store.close();}
+});
+test('300/300 with 60+ offers each and worse on sales: rolled back',()=>{
+  const store=new Store(':memory:');try{
+    loadPrompts(store);const read=definePrompt({id:'test.c3',label:'C3',group:'Writer',about:''},'current');startExperiment(store,'test.c3','tried');
+    arm(store,'test.c3',300,{answered:200,tried:true,offers:60,sold:5});arm(store,'test.c3',300,{answered:150,tried:false,offers:60,sold:20});
+    const [v]=autoRollout(store,Date.now()+86_400_000);assert.equal(v.action,'rolled_back');assert.equal(read(),'current');}finally{store.close();}
+});
+test('the default trial share is 10%',()=>{
+  const store=new Store(':memory:');try{loadPrompts(store);definePrompt({id:'test.c4',label:'C4',group:'Writer',about:''},'current');
+    startExperiment(store,'test.c4','tried');assert.equal(experimentsNow()['test.c4'].share,0.1);stopExperiment(store,'test.c4');}finally{store.close();}
+});
+test('a kept change can be undone',()=>{
+  const store=new Store(':memory:');try{
+    loadPrompts(store);definePrompt({id:'test.cycle',label:'Cycle test',group:'Writer',about:''},'current');
     savePrompt(store,'test.cycle','kept version');
     store.put('learning_version','v1',{id:'v1',at:Date.now(),promptId:'test.cycle',label:'Cycle test',action:'adopted',reason:'better',previous:null});
     undoVersion(store,'v1');assert.equal(listPrompts().find(p=>p.id==='test.cycle')!.edited,false,'back to the default');

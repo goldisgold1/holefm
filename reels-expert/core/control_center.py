@@ -119,7 +119,7 @@ def _test_scoreboard(campaign: dict | None, decision: dict, funnel: dict) -> dic
             "kind": "setup", "stage": "account_qualification", "gate_label": "Qualification gate",
             "scored": False, "first_failed_kpi": None,
             "bottleneck": {"label": "Declare the qualification test",
-                           "detail": f"Lock one Cluster x Format, {F.TD.get()['stages']['account_qualification']['reels']} Reels "
+                           "detail": f"Lock one vertical x Format, {F.TD.get()['stages']['account_qualification']['reels']} Reels "
                                      "(Test design), 100+ views per Reel (no reach floor) and an equal-age read."},
             "sample": {"reels": 0, "reels_required": F.TD.get()["stages"]["account_qualification"]["reels"], "combined_reach": None,
                        "combined_reach_required": None, "equal_age_complete": None,
@@ -325,7 +325,7 @@ def _portfolio_actions(accounts: list[dict], campaigns: list[dict]) -> list[dict
         if not account.get("test_id"):
             items.append({"priority": 0, "kind": "qualification", "account_id": account_id,
                           "account": label, "label": "Create qualification test",
-                          "detail": "Lock one Cluster x Format and declare the Test design's Reel window.",
+                          "detail": "Lock one vertical x Format and declare the Test design's Reel window.",
                           "action": "CREATE_TEST", "action_kind": "create_test"})
             continue
         gate = str(account.get("status") or "UNSCORED").upper()
@@ -833,7 +833,7 @@ def _account_rows(campaigns: list[dict]) -> list[dict]:
                 "evidence_result": None,
                 "next_action": "CREATE_TEST",
                 "reason": "This account has no declared deterministic Test ID.",
-                "missing": ["Test ID", "Strategy Cluster x Format",
+                "missing": ["Test ID", "Vertical x Format",
                             "declared Test-design sample and equal-age read"],
                 "required": {"reels": F.TD.get()["stages"]["account_qualification"]["reels"]},
                 "measurements": {},
@@ -1157,7 +1157,7 @@ def build_demo() -> dict:
                               "view_trend_pct": 12.0, "test_ids": [test_id]}],
                 "production_cluster_count": 1, "content_slot_count": 2,
                 "content_slots_free": 1,
-                "content_tests": [{"id": "DEMO-CHALLENGER", "name": "C8 challenger cluster",
+                "content_tests": [{"id": "DEMO-CHALLENGER", "name": "C8 challenger vertical",
                                    "kind": "content", "stage": "stage_a",
                                    "cluster": "C8 · Playful Status Challenge", "format": "Skits",
                                    "status": "WAIT", "next_action": "FINISH_DECLARED_SAMPLE",
@@ -1221,7 +1221,7 @@ def build_demo() -> dict:
     )
     add(
         slug="stage_a", label="Stage A gate", stage="stage_a", status="PASS",
-        next_action="RUN_STAGE_B", test_id="DEMO-A", stage_display="Stage A — qualify Cluster × Format",
+        next_action="RUN_STAGE_B", test_id="DEMO-A", stage_display="Stage A — qualify Vertical × Format",
         sample={"reels": 9, "reels_required": 9, "combined_reach": 6410,
                 "combined_reach_required": 3000, "equal_age_complete": True,
                 "sample_complete": True, "rv_rows": 9},
@@ -1334,7 +1334,7 @@ def build_demo() -> dict:
              "action_kind": "open_test", "test_id": "DEMO-QUAL"},
             {"priority": 2, "kind": "qualification", "account_id": "demo_setup",
              "account": "Preview — Setup — no Test ID", "label": "Create qualification test",
-             "detail": "Lock one Cluster x Format and declare the Test design's Reels.",
+             "detail": "Lock one vertical x Format and declare the Test design's Reels.",
              "action": "CREATE_TEST", "action_kind": "create_test"},
         ],
         "accounts": stages,

@@ -24,7 +24,7 @@ MAX_BODY = 64000
 
 class MCPHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = False
+    allow_reuse_address = True   # v271 (release3-1202): bind at once after a restart (TIME_WAIT); one listener only on Linux
     request_queue_size = 16
 
     def __init__(self, address, catalog, authenticator: Authenticator, *, public_url=None, allowed_origins=(),oauth=None):

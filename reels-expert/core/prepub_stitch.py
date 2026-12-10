@@ -76,6 +76,10 @@ def load() -> dict:
         d = {}
     d.setdefault("schema", SCHEMA)
     d.setdefault("rvs", {})
+    d.setdefault("by_output", {})   # outkey-1113: by exact file; generic RV ids (RV1, NEW-RV1) collide across ECs
+    for _k, _r in list(d["rvs"].items()):   # one-time carry-over of the old id-keyed rows
+        if isinstance(_r, dict) and _r.get("output"):
+            d["by_output"].setdefault(_r["output"], {**_r, "rv_id": _r.get("rv_id") or _k})
     return d
 
 
@@ -156,6 +160,8 @@ def summary_line(res: dict) -> str:
         if res.get("reset"):
             bits.append(f"picture snaps back to the opening frame at {res['reset']['at_s']} s (reset / repeat)")
         return "possible stitch/join: " + "; ".join(bits) + " - the Analyst confirms"
+    if v == "follows_source":
+        return "has cuts, and so does the source: a faithful copy"
     if v == "not_checked":
         return "stitch/join not checked yet: " + str(res.get("reason") or "")[:120]
     return "one continuous take (no jump cut, reset or repeat found)"
@@ -169,6 +175,33 @@ def _sha(p: Path) -> str:
     return h.hexdigest()
 
 
+def _source_cuts(source_id: str | None) -> bool | None:
+    """Does the source Reel itself have cuts? None = could not read it."""
+    if not source_id:
+        return None
+    try:
+        import higgsfield_step as HS
+        f = HS._ro().find_media(str(source_id))
+        if not f:
+            return None
+        fr, fps = frames(Path(f))
+        return analyze(fr, fps).get("verdict") in ("stitch", "suspect")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _follow_source(res: dict, c: dict) -> dict:
+    """Vincent 2026-11-09: one take applies only when the source is one take. Cuts the source has are a faithful copy; a hard cut in a one-take source still fails; unreadable source = the Analyst looks, never an automatic fail."""
+    if res.get("verdict") not in ("stitch", "suspect"):
+        return res
+    has = _source_cuts(c.get("source_id"))
+    if has:
+        return {**res, "verdict": "follows_source", "source_has_cuts": True}
+    if has is None and res.get("verdict") == "stitch":
+        return {**res, "verdict": "suspect", "source_unread": True}
+    return res
+
+
 def check_one(c: dict) -> dict:
     import reel_post as RP
     res = {"ec_id": c["ec_id"], "output": c["output"], "at": _iso()}
@@ -178,7 +211,7 @@ def check_one(c: dict) -> dict:
         return {**res, "verdict": "not_checked", "reason": f"RV video not readable here: {str(exc)[:160]}"}
     try:
         fr, fps = frames(Path(path))
-        return {**res, "rv_sha": _sha(Path(path)), **analyze(fr, fps), "engine": f"ffmpeg grey {W}x{H} @ {FPS} fps"}
+        return _follow_source({**res, "rv_sha": _sha(Path(path)), **analyze(fr, fps), "engine": f"ffmpeg grey {W}x{H} @ {FPS} fps"}, c)
     finally:
         if tmp:
             Path(path).unlink(missing_ok=True)
@@ -196,7 +229,7 @@ def run(only_rv: str | None = None, log=print, now: datetime | None = None) -> d
         d = load()
 
         def due(c):
-            prev = d["rvs"].get(c["rv_id"]) or {}
+            prev = d["by_output"].get(c["output"]) or {}
             if only_rv:
                 return c["rv_id"] == only_rv
             if prev.get("output") != c["output"]:
@@ -212,6 +245,7 @@ def run(only_rv: str | None = None, log=print, now: datetime | None = None) -> d
                      "reason": f"{type(exc).__name__}: {str(exc)[:160]}"}
             r["summary"] = summary_line(r)
             d["rvs"][c["rv_id"]] = r
+            d["by_output"][c["output"]] = {**r, "rv_id": c["rv_id"]}
             out["checked"].append({"rv_id": c["rv_id"], "verdict": r["verdict"]})
             log(f"{c['rv_id']}: {r['summary']}")
             _write(d)

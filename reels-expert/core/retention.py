@@ -47,7 +47,8 @@ def connection() -> dict:
         have = {k: bool(C.key(k)) for k in ("HOLEAI_STATS_URL", "HOLEAI_PUSH_TOKEN", "HOLEAI_CREATOR_ID")}
     except Exception:
         have = {k: False for k in ("HOLEAI_STATS_URL", "HOLEAI_PUSH_TOKEN", "HOLEAI_CREATOR_ID")}
-    return {"connected": all(have.values()), "have": have, "slot": {k: bool(slot().get(k)) for k in ("stats_url", "creator_id")}}
+    stacked = _stacked_readable()   # stacked-renewal-v1: the Stacked ledger is a full source on its own
+    return {"connected": all(have.values()) or stacked, "stacked": stacked, "have": have, "slot": {k: bool(slot().get(k)) for k in ("stats_url", "creator_id")}}
 
 
 def _snapshot_read() -> dict | None:
@@ -73,9 +74,100 @@ def snapshot() -> dict:
     return out
 
 
+# stacked-renewal-v1 (PC Claude 2026-11-07, leak audit, Vincent "Yes, fix all"): month-1 renewal read from Stacked itself (the same
+# ledger as R-NET via the read helper, fan ids hashed), not the disconnected HoleAI chat stats. Same definition as below: a fan is due
+# 35 days after the first membership payment; renewed = another membership payment 25-45 days after the first; a rate only with
+# MIN_DUE+ due fans (under that: counts and "too few fans to read yet"). Per account = the fan's main account in state/stacked_net.json.
+TOKEN = Path("/opt/hole-mcp/private/stacked-read.token")
+
+
+def _stacked_readable() -> bool:
+    if os.access(TOKEN, os.R_OK):
+        return True
+    snap = _snapshot_read()
+    return bool(snap and (snap.get("build") or {}).get("source") == "stacked")
+
+
+def stacked_build(now: datetime | None = None, data: dict | None = None) -> dict:
+    now = now or datetime.now(timezone.utc)
+    if data is None and os.access(TOKEN, os.R_OK):
+        try:
+            import urllib.request
+            req = urllib.request.Request("http://127.0.0.1:8798/net_ledger", headers={"x-stacked-read-token": TOKEN.read_text().strip()})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = json.loads(r.read())
+        except Exception:  # noqa: BLE001
+            data = None
+    if not data:
+        return {"status": "not_connected", "source": "stacked", "accounts": [], "note": "the Stacked read helper did not answer"}
+
+    def ts(s):
+        try:
+            return datetime.fromisoformat(str(s).replace("Z", "+00:00")).astimezone(timezone.utc)
+        except (TypeError, ValueError):
+            return None
+    members, pays = {}, {}
+    for c in data.get("creators") or []:
+        for m in c.get("members") or []:
+            if m.get("fan"):
+                members[m["fan"]] = m
+        for t in c.get("transactions") or []:
+            if t.get("fan") and t.get("type") == "membership" and ts(t.get("at")):
+                pays.setdefault(t["fan"], []).append(ts(t["at"]))
+    test = {f for f, m in members.items() if str(m.get("tier") or "").lower() == "test"}
+    try:
+        sn = json.loads((STATE / "stacked_net.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        sn = {}
+    main = {}
+    for f in sn.get("fans") or []:
+        acc = f.get("account_ids") or {}
+        if f.get("fan") and acc:
+            main[f["fan"]] = max(acc.items(), key=lambda kv: kv[1])[0]
+    labels = {a.get("account_id"): a.get("account") for a in sn.get("by_account") or [] if a.get("account_id")}
+    per = {}
+    due_all = ren_all = 0
+    next_due = None
+    for fan, times in pays.items():
+        if fan in test:
+            continue
+        times.sort()
+        first = times[0]
+        acct = main.get(fan, "no link")
+        row = per.setdefault(acct, {"profile_id": acct, "handle": labels.get(acct, acct), "due": 0, "renewed": 0, "paying": 0})
+        row["paying"] += 1
+        if now - first < timedelta(days=35):
+            d = first + timedelta(days=35)
+            next_due = d if next_due is None or d < next_due else next_due
+            continue
+        row["due"] += 1
+        due_all += 1
+        if any(first + timedelta(days=25) <= t <= first + timedelta(days=45) for t in times[1:]):
+            row["renewed"] += 1
+            ren_all += 1
+    accounts = []
+    for r in sorted(per.values(), key=lambda r: -r["paying"]):
+        r["renewal_pct"] = round(100 * r["renewed"] / r["due"], 1) if r["due"] >= MIN_DUE else None
+        r["status"] = "ok" if r["due"] >= MIN_DUE else "needs_data"
+        accounts.append(r)
+    ok = due_all >= MIN_DUE
+    return {"source": "stacked", "status": "ok" if ok else "needs_data", "at": now.isoformat(timespec="seconds"),
+            "paying_members": sum(r["paying"] for r in accounts), "due": due_all, "renewed": ren_all,
+            "renewal_pct": round(100 * ren_all / due_all, 1) if ok else None, "min_due": MIN_DUE,
+            "next_due": next_due.isoformat(timespec="seconds") if next_due else None, "accounts": accounts,
+            "note": (f"{ren_all} of {due_all} due fans renewed; a rate needs {MIN_DUE}+ due fans, so this is too few fans to read yet."
+                     if not ok else f"{ren_all} of {due_all} due fans renewed."),
+            "rule": "Month-1 renewal = another membership payment 25-45 days after the first; a fan is due 35 days after the "
+                    f"first payment; read as a rate only with {MIN_DUE}+ due fans (Stacked ledger, core/retention.py)."}
+
+
 def build(days: int = 120, chat=None, profiles=None, use_snapshot: bool = True) -> dict:
     end = datetime.now(timezone.utc)
     start = end - timedelta(days=days)
+    if chat is None and profiles is None:   # stacked-renewal-v1: Stacked first; the chat-stats path below stays as the fallback
+        sb = stacked_build()
+        if sb.get("status") != "not_connected":
+            return sb
     if chat is None:
         import polaris as P
         _apply_slot()

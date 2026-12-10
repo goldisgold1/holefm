@@ -38,6 +38,9 @@ PORT_RANGE = range(8771, 8900)
 DRY = "--dry-run" in sys.argv
 CODE_DIRS = ["dashboard/assets", "clients", "prompts", "schemas", "methods"]
 CODE_FILES = ["dashboard/app.py", "dashboard/index.html", "clusters/index.html", "whiteboard/index.html"]
+# lights3-1202 C-LH44: data files the owner's own timers write INSIDE a code dir: never copied (the owner's data), and their change is
+# not a code change (livemap.json is rewritten every few minutes and restarted the agency instance every 2 minutes).
+GENERATED = {"dashboard/assets": ["hole/livemap.json", "hole/run_schedule.json"]}
 EMPTY_DIRS = ["state", "core/state", "core/research", "core/competitors", "outputs", "uploads", "tmp", "logs", "cache", "work"]
 
 UNITS = {
@@ -198,7 +201,8 @@ def sync_code(dest: Path) -> bool:
     for d in CODE_DIRS:
         if (SRC / d).exists():
             (dest / d).mkdir(parents=True, exist_ok=True)
-            r = run(["rsync", "-a", "--no-owner", "--no-group", "--delete", "--itemize-changes", "--exclude=__pycache__", f"{SRC}/{d}/", f"{dest}/{d}/"])
+            r = run(["rsync", "-a", "--no-owner", "--no-group", "--delete", "--itemize-changes", "--exclude=__pycache__",
+                     *[f"--exclude=/{g}" for g in GENERATED.get(d, [])], f"{SRC}/{d}/", f"{dest}/{d}/"])
             out.append(r.stdout)
     for f in CODE_FILES:
         if not (SRC / f).exists():
@@ -207,7 +211,9 @@ def sync_code(dest: Path) -> bool:
         r = run(["rsync", "-a", "--no-owner", "--no-group", "--itemize-changes", f"{SRC}/{f}", f"{dest}/{f}"])
         out.append(r.stdout)
     # core/ also holds the owner's data folders: the instance gets empty ones of its own (EMPTY_DIRS), never those.
-    return any(x.strip() for x in out)
+    # lights3-1202 C-LH44: an itemized line starting with "." changes attributes only (a folder's time after an atomic rewrite of
+    # an excluded data file): not a code change, no restart
+    return any(ln.strip() and not ln.startswith(".") for x in out for ln in str(x or "").splitlines())
 
 
 def provision(t: dict, ports: dict, shared: str, auth: dict) -> str | None:

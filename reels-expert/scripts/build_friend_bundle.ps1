@@ -229,7 +229,7 @@ try {
         Replace-TextLiteral -Path $_.FullName -Old 'C:/Users/Administrator' -New '__FRIEND_USERPROFILE__'
         Replace-TextLiteral -Path $_.FullName -Old 'C:\Users\Administrator' -New '__FRIEND_USERPROFILE__'
         if (-not $IncludeCredentials) {
-            Replace-TextLiteral -Path $_.FullName -Old '194.233.80.34' -New '<operator-vps-host>'
+            Replace-TextLiteral -Path $_.FullName -Old '<YOUR_VPS_IP>' -New '<operator-vps-host>'
         }
     }
 

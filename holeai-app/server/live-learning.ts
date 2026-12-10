@@ -13,6 +13,8 @@ import {fixtureHeat} from './brain.ts';
 import {JOKING} from './talk.ts';
 import {FUNNEL_STEPS,stepOf,type FunnelStep,type PlayExample} from './playbook.ts';
 import type {Conversation,Creator,Job,Message,OfferRecord} from '../shared/types.ts';
+// FIX1201 (owner rule: Telegram is low conversion with test fans, never mixed into learning): judged Stacked chats only.
+import {learnsFrom} from './chat-loop/attribution.ts';
 
 const HOUR=3_600_000;
 /** Store kind: one row per creator, {examples}. */
@@ -52,7 +54,7 @@ function answered(his:Message[],at:number):number {
  */
 export function learnLive(store:Store,conv:Conversation,now:number):number {
   try{
-    if(!isRealFan(conv))return 0;
+    if(!isRealFan(conv)||!learnsFrom(conv))return 0;// FIX1201b: judged Stacked chats, plus a Telegram chat the owner ticked
     const offers=conv.state.offers??[];
     const settled=offers.filter(o=>o.source!=='mass'&&o.status!=='sent'&&(o.resolvedAt??0)>=now-HORIZON);
     if(!settled.length)return 0;
@@ -114,14 +116,24 @@ function saveLive(store:Store,creatorId:string,fresh:LiveExample[]):number {
   return changed;
 }
 /** Her live examples as stored (most recent first). */
+/** FIX1202 C-CB04 (decision A25, Vincent Dec 1: Telegram stays out of her learning; his per-chat tick brings a chat back): whether a
+ *  stored line's chat (`live:<id>`, `queue:<id>`, `loop:<id>`) is one she learns from now (attribution.learnsFrom). Read-time filter:
+ *  the stored bank is never changed, so ticking a chat brings its lines back. A chat no longer on record stays in (it cannot be told). */
+export function chatLearns(store:Store):(chat?:string)=>boolean {
+  const memo=new Map<string,boolean>();
+  return chat=>{const id=chat?chat.slice(chat.indexOf(':')+1):'';if(!id)return true;
+    if(!memo.has(id)){const c=store.get<Conversation>('conversation',id);memo.set(id,!c||learnsFrom(c));}
+    return memo.get(id)!;};
+}
 export const liveExamples=(store:Store,creatorId:string):LiveExample[]=>store.get<{examples:LiveExample[]}>(LIVE_KIND,creatorId)?.examples??[];
 /** Her live examples for the playbook (server/playbook.ts playbookOf): one that worked gets a small bonus so it outranks an
  *  imported one with the same score; one fan gives at most 20 a step (the most recent). No 70% split: the human test only
  *  cuts her imported chats. */
 export function liveExamplesOf(store:Store,creatorId:string):PlayExample[] {
-  const taken=new Map<string,number>(),out:PlayExample[]=[];
+  const taken=new Map<string,number>(),out:PlayExample[]=[],learns=chatLearns(store);
   for(const e of liveExamples(store,creatorId)){
     if(e.worked<LIVE_WORKED)continue;
+    if(!learns(e.chat))continue;// FIX1202 C-CB04: a line from a chat she no longer learns from is skipped when read, never deleted
     const k=`${e.step}:${e.chat}`,n=taken.get(k)??0;if(n>=PER_CHAT)continue;taken.set(k,n+1);
     out.push({...e,worked:Number((e.worked-LIVE_TIE).toFixed(2))});
   }

@@ -1,6 +1,7 @@
 import { copyFileSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import type {
+  HudSeasonInput,
   AppEntity,
   MorningRoutineItem,
   BrowserViewBounds,
@@ -66,6 +67,7 @@ import { defaultPreset } from '../shared/default-preset.js'
 import { localDateKey } from '../shared/dates.js'
 import { PLANNING_YEAR_START_DATE_SETTING, validPlanningDate } from '../shared/planning-period.js'
 import type { HudService } from './hud-service.js'
+import { markTextsSeen, setActiveJob } from './game-state.js'
 import type { AccountingService } from './accounting-service.js'
 import type { AccountingSyncService } from './accounting-sync.js'
 import type { SoundtrackService } from './soundtrack-service.js'
@@ -496,6 +498,12 @@ export function registerIpc(
   platform.handle('time-tracking:save-rule', (_event, input: ActivityRuleInput) => database.saveActivityRule(input))
   platform.handle('time-tracking:archive-rule', (_event, id: string) => database.archiveActivityRule(id))
   platform.handle('hud:snapshot', () => hudService?.getSnapshot())
+  // Empire HUD: the Jobs tab's Start, texts opened, the cut goal. Replies need hole.fm, so the Self server handles hud:game-reply.
+  platform.handle('hud:game-start', (_event, jobId: string | null) => { setActiveJob(database, typeof jobId === 'string' ? jobId : null); hud?.changed(); return hudService?.getSnapshot() })
+  platform.handle('hud:game-seen', (_event, ids: string[]) => { markTextsSeen(database, Array.isArray(ids) ? ids.map(String).slice(0, 100) : []); hud?.changed(); return hudService?.getSnapshot() })
+  platform.handle('hud:set-season', (_event, input: HudSeasonInput) => { database.setSeason(input); hud?.changed(); return hudService?.getSnapshot() })
+  platform.handle('hud:end-season', () => { database.endSeason(); hud?.changed(); return hudService?.getSnapshot() })
+  platform.handle('hud:game-reply', () => { throw new Error('Replies to bot texts go through the Self server.') })
   platform.handle('hud:set-mode', (_event, mode: HudMode) => {
     if (mode !== 'timer' && mode !== 'compact' && mode !== 'goals' && mode !== 'kpis' && mode !== 'expanded') throw new Error('Invalid HUD mode.')
     const snapshot = hudService?.setPreferences({ mode })

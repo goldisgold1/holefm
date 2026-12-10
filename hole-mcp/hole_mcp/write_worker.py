@@ -158,7 +158,7 @@ def build_worker(role,config):
             if scope in COMBINED_SCOPES:
                 if name not in COMBINED_TOOL_SCOPES or COMBINED_TOOL_SCOPES[name]!=scope:return False
                 payload['name']=name
-            data=unix_request(config['authorize_socket'],payload,timeout=4)
+            data=unix_request(config['authorize_socket'],payload,timeout=15)
             if scope in COMBINED_SCOPES:
                 binding=config['auth']['principals'][claims['sub']]
                 if any(data.get(k)!=v for k,v in {'name':name,'scope':scope,'tenant':binding['tenant'],'role':binding['role'],'task_owner_id':binding['task_owner_id']}.items()):return False

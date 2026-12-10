@@ -16,6 +16,11 @@ server scrapes each handle's current Stories and Highlights, keeps the media in 
   box (x, y, w, h as 0-1 fractions of the frame, top-left origin); highlight = themes (scenery, event, hobby,
   casual_selfie, food, other). Plus notes, format, overlay_text and music.
 
+fix1201 batchB (owner Dec 1 2026, "the same plan as Reels"): while competitor scraping is off (state/upstream.json
+switches.market_scrape, read through core/scrape_plan) the recurring reads stop: a recurring handle is read once after a market round
+starts (a round with a target list: those only) and a handle a person pressed Refresh now on (Sourcing) once per press. What people
+or the Story Maker queue (add a handle, ask a scrape) runs as before. The timer still wakes every 3 minutes (index export + queue).
+
 Run by story-inspo.timer (root) every 3 minutes:
     python -m core.story_inspo tick                 # export index, run queued / recurring scrapes
     python -m core.story_inspo scrape --handle H    # scrape one handle now (respects the block and the burner lock)
@@ -38,7 +43,7 @@ import tempfile
 import time
 import urllib.request
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -160,7 +165,7 @@ def add_handle(handle, *, by: str, note: str | None = None, recurring_hours: int
         row["recurring_hours"] = int(recurring_hours or 0)
         row["active"] = True
         d["handles"][h] = row
-        req = _queue(d, h, by, include, max_highlights, "add_handle") if scrape_now else None
+        req = _queue(d, h, by, include, max_highlights, "add_handle") if scrape_now and scrapable(row) else None
     return {"handle": h, "created": created, "row": row, "request": req, "blocked": d["scraper"].get("blocked")}
 
 
@@ -197,6 +202,8 @@ def request_scrape(handle, *, by: str, include=SOURCES, max_highlights: int | No
         row = d["handles"].get(h)
         if not row or not row.get("active", True):
             raise LookupError("add the handle first with story_inspo_add_handle")
+        if not scrapable(row):
+            raise LookupError(f"@{h} is paused ({(row.get('paused') or {}).get('reason')}): not scraped (R-STORY-SOURCING)")
         req = _queue(d, h, by, include, max_highlights, "scrape")
         blocked = d["scraper"].get("blocked")
     out = {"request": req, "queued_ahead": None, "blocked": blocked}
@@ -206,7 +213,35 @@ def request_scrape(handle, *, by: str, include=SOURCES, max_highlights: int | No
     return out
 
 
-LABEL_FIELDS = ("cta", "cta_box", "highlight", "themes", "notes", "format", "overlay_text", "music", "clear")
+LABEL_FIELDS = ("cta", "cta_box", "highlight", "themes", "notes", "format", "overlay_text", "music", "persona_fit", "clear")
+FITS = ("yes", "no", "unclear")
+
+
+def _book() -> dict:
+    sys.path.insert(0, str(ROOT / "core"))
+    import positioning_codebook as PC
+    return PC.load()
+
+
+def clean_persona_fit(v, book: dict) -> dict:
+    """R-STORY-ROLE: {persona: <codebook persona key>, fit: yes|no|unclear}; an off-codebook persona is refused."""
+    if not isinstance(v, dict):
+        raise ValueError("persona_fit must be {persona: <codebook persona key>, fit: yes | no | unclear}")
+    fit = str(v.get("fit") or "").strip().lower()
+    if fit not in FITS:
+        raise ValueError("persona_fit.fit must be yes, no or unclear")
+    sys.path.insert(0, str(ROOT / "core"))
+    import positioning_codebook as PC
+    try:
+        p = PC.check_value(book, "persona", str(v.get("persona") or ""))
+    except Exception as exc:  # noqa: BLE001  (PC.Refused): one error type for the label tool
+        raise ValueError(f"persona_fit: {exc} (state/playbooks/codebook.md)") from None
+    return {"persona": p, "fit": fit}
+
+
+def fits(item: dict, model_persona: str) -> bool:
+    pf = ((item or {}).get("labels") or {}).get("persona_fit") or {}
+    return pf.get("fit") == "yes" and bool(model_persona) and pf.get("persona") == model_persona
 
 
 def _box(b) -> dict:
@@ -225,6 +260,7 @@ def label(item_id, labels: dict, *, by: str) -> dict:
     unknown = sorted(set(labels) - set(LABEL_FIELDS))
     if unknown:
         raise ValueError("unknown label fields: " + ", ".join(unknown))
+    pfit = clean_persona_fit(labels["persona_fit"], _book()) if labels.get("persona_fit") is not None else None
     with _locked() as d:
         it = d["items"].get(str(item_id))
         if not it:
@@ -236,10 +272,13 @@ def label(item_id, labels: dict, *, by: str) -> dict:
                 cur.pop("cta", None)
             elif f == "highlight":
                 cur.pop("highlight", None)
-            elif f in ("notes", "format", "overlay_text", "music"):
+            elif f in ("notes", "format", "overlay_text", "music", "persona_fit"):
                 cur.pop(f, None)
             else:
-                raise ValueError("clear takes cta, highlight, notes, format, overlay_text, music")
+                raise ValueError("clear takes cta, highlight, notes, format, overlay_text, music, persona_fit")
+        if pfit:
+            if {k: (cur.get("persona_fit") or {}).get(k) for k in ("persona", "fit")} != pfit:
+                cur["persona_fit"] = {**pfit, "by": by, "at": _now()}
         if labels.get("cta") is True:
             if "cta_box" not in labels and not (cur.get("cta") or {}).get("box"):
                 raise ValueError("a CTA label needs cta_box: the clear empty area for the link sticker")
@@ -325,6 +364,262 @@ def overview(handle=None, source=None, label_filter=None, unlabeled=False, limit
                             "highlight_themes": list(THEMES)}}
 
 
+# ---------------------------------------------------------------- R-STORY-ROLE + R-STORY-SOURCING (Vincent Nov 22)
+# Pending rules, applied from RULE_FROM (Mon 2026-11-22T23:00Z); before it the feed keeps its old behaviour (send / skip
+# can already be used: nothing is made from a sent item before RULE_FROM).
+# Story types: scenery_daily = a place / scene / daily-life moment WITHOUT her, the original reposted as is (no image job,
+# straight through the media tool BOTH, R-MEDIA-BOTH); selfie = a selfie of her without CTA; cta_selfie = a selfie of her
+# with the link sticker. 3 a day = 1 of each. Only items Vincent or Elle SENT are made. The creator's persona match is a
+# badge (matches / differs / no card yet), never hiding; Elle's Send is the decision. A manual pause (natgeo) hides a handle.
+RULE_FROM = datetime(2026, 11, 22, 23, 0, tzinfo=timezone.utc)
+RULES = ("R-STORY-ROLE", "R-STORY-SOURCING")
+TYPES = ("cta_selfie", "selfie", "scenery_daily")
+TYPE_LABEL = {"cta_selfie": "CTA selfie", "selfie": "Daily selfie", "scenery_daily": "Scenery / daily life"}
+PEOPLE = ("Vincent", "Elle")
+SKIP_UNDO_DAYS = 7
+PER_TYPE_PER_WEEK = 7
+BADGE_ORDER = ("matches", "differs", "no_card")
+
+
+def active(now: datetime | None = None) -> bool:
+    return (now or datetime.now(timezone.utc)) >= RULE_FROM
+
+
+def _need_person(by) -> None:
+    if by not in PEOPLE:
+        raise PermissionError("sign in to hole.fm as Vincent or Elle (R-STORY-SOURCING: a person controls the Story inputs)")
+
+
+def scrapable(row: dict) -> bool:
+    """A paused handle (manual: natgeo) is never scraped and its items never reach the queue; its stored items stay."""
+    return not (row or {}).get("paused")
+
+
+def deactivate(handle, *, by: str, reason: str) -> dict:
+    h = norm_handle(handle)
+    with _locked() as d:
+        row = d["handles"].get(h)
+        if not row:
+            raise LookupError("handle not in the library")
+        row["paused"] = {"manual": True, "reason": str(reason)[:300], "by": by, "at": _now()}
+    return {"handle": h, "paused": row["paused"]}
+
+
+def resume(handle, *, by: str) -> dict:
+    h = norm_handle(handle)
+    with _locked() as d:
+        row = d["handles"].get(h)
+        if not row:
+            raise LookupError("handle not in the library")
+        was = row.pop("paused", None)
+        if was:
+            row["resumed"] = {"by": by, "at": _now(), "was": was}
+    return {"handle": h, "paused": None}
+
+
+def _val(block) -> str | None:
+    return (block or {}).get("value") if isinstance(block, dict) else block
+
+
+def handle_source_check(handle: str, card: dict | None, model_codes: dict) -> dict:
+    """The creator's positioning vs our model's picks -> {ok, badge (matches | differs | no_card), reason, note}.
+    A badge only: nothing is hidden or paused by it. Face / build that differ go in note (never change the badge)."""
+    mc = model_codes or {}
+    if not card or card.get("v") != 2:
+        return {"ok": False, "badge": "no_card", "reason": "the market map has no positioning card for her yet",
+                "note": ""}
+    hers = _val(card.get("persona"))
+    if not hers or hers == "unclear" or (card.get("checks") or {}).get("counted") is False:
+        return {"ok": False, "badge": "no_card", "reason": "her persona is not read yet", "note": ""}
+    if not mc.get("persona"):
+        return {"ok": False, "badge": "no_card", "reason": "our model's persona is not picked yet (look_save)", "note": ""}
+    fb = card.get("face_body") or {}
+    note = "; ".join(f"{k} differs: {_val(fb.get(k))} vs {mc[k]}" for k in ("face", "build")
+                     if mc.get(k) and _val(fb.get(k)) and _val(fb.get(k)) not in (mc[k], "cant_tell"))
+    if hers != mc["persona"]:
+        return {"ok": False, "badge": "differs", "reason": f"persona differs: {hers} vs {mc['persona']}", "note": note}
+    return {"ok": True, "badge": "matches", "reason": f"persona matches: {hers}", "note": note}
+
+
+def _cards() -> dict:
+    """v2 positioning cards by handle (state/market_desire.json cards; root / hole-mcp only). Unreadable = {}."""
+    try:
+        m = json.loads((ROOT / "state" / "market_desire.json").read_text(encoding="utf-8"))
+        return {str(h).lstrip("@").lower(): c for h, c in (m.get("cards") or {}).items()}
+    except (OSError, ValueError):
+        return {}
+
+
+def model_picks(model_id: str) -> dict:
+    """Our model's saved codebook picks (market_supply.look_save -> state/model_looks.json models[mid].codes)."""
+    try:
+        m = json.loads((ROOT / "state" / "model_looks.json").read_text(encoding="utf-8"))
+        return dict(((m.get("models") or {}).get(model_id) or {}).get("codes") or {})
+    except (OSError, ValueError):
+        return {}
+
+
+def _header(model_id: str, codes: dict) -> dict:
+    """OUR positioning for the page header: persona from the codebook, face/body picks, her looks (USR look store)."""
+    out = {"model": model_id, "codes": codes, "persona": None, "looks": {"outfit": [], "background": []}}
+    try:
+        book = _book()
+        v = (((book.get("dims") or {}).get("persona") or {}).get("values") or {}).get(codes.get("persona") or "")
+        if v:
+            out["persona"] = {"key": codes["persona"], **{k: v.get(k) for k in ("label", "definition", "must_see", "never")}}
+    except Exception:  # noqa: BLE001
+        pass
+    if not codes.get("persona"):
+        out["warning"] = "pick her persona first (Positioning -> her look picks): every badge reads 'no card yet' until then"
+    try:
+        lib = json.loads((ROOT / "state" / "look_library.json").read_text(encoding="utf-8"))
+        for e in (lib.get("entries") or {}).values():
+            if e.get("family") in out["looks"] and e.get("status") == "active":
+                out["looks"][e["family"]].append({"id": e["id"], "tag": e.get("tag"),
+                                                  "image": (e.get("image") or {}).get("path")})
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+def _week_start(now: datetime) -> datetime:
+    d = now.astimezone(timezone.utc)
+    return datetime(d.year, d.month, d.day, tzinfo=timezone.utc) - timedelta(days=d.weekday())
+
+
+def queue_view(model_id: str, *, cards: dict | None = None, model_codes: dict | None = None, now: datetime | None = None,
+               limit: int = 60, offset: int = 0) -> dict:
+    """Sourcing -> Stories queue for one model: every item not sent and not skipped, from handles that are not paused, each
+    with its creator's badge; matches first, then differs, then no card yet (never hidden). Plus the header (our
+    positioning) and the per-type counter "sent this week vs 7"."""
+    now = now or datetime.now(timezone.utc)
+    d = _read()
+    cards = _cards() if cards is None else cards
+    codes = model_picks(model_id) if model_codes is None else model_codes
+    badges = {h: handle_source_check(h, cards.get(h), codes) for h in d["handles"]}
+    rows = []
+    for i in d["items"].values():
+        hrow = d["handles"].get(i["handle"]) or {}
+        if i.get("sent") or i.get("skipped") or not scrapable(hrow) or not hrow.get("active", True):
+            continue
+        rows.append({**{k: i.get(k) for k in ("id", "handle", "media_type", "taken_at", "file", "cover", "labels", "detected")},
+                     "match": badges.get(i["handle"]) or handle_source_check(i["handle"], None, codes)})
+    rows.sort(key=lambda r: str(r.get("taken_at") or ""), reverse=True)
+    rows.sort(key=lambda r: BADGE_ORDER.index(r["match"]["badge"]))
+    ws = _week_start(now)
+    week = {t: 0 for t in TYPES}
+    for i in d["items"].values():
+        s = i.get("sent") or {}
+        if s.get("purpose") in week and (not model_id or s.get("model") in (None, model_id)) and _ts(s.get("at")) >= ws.timestamp():
+            week[s["purpose"]] += 1
+    return {"rules": list(RULES), "active": active(now), "from": RULE_FROM.isoformat(), "header": _header(model_id, codes),
+            "types": [{"key": t, "label": TYPE_LABEL[t]} for t in TYPES], "total": len(rows),
+            "items": rows[offset: offset + max(1, min(int(limit or 60), 200))],
+            "sent_this_week": {**week, "target_each": PER_TYPE_PER_WEEK},
+            "paused": sorted(h for h, r in d["handles"].items() if not scrapable(r))}
+
+
+def send(item_id, purpose: str, *, by: str, model: str | None = None, now: datetime | None = None) -> dict:
+    """Elle (or Vincent) sends one library item as a Story input of one type for one model (R-STORY-SOURCING)."""
+    _need_person(by)
+    if purpose not in TYPES:
+        raise ValueError("purpose must be one of " + ", ".join(TYPES) + " (R-STORY-ROLE)")
+    now = now or datetime.now(timezone.utc)
+    with _locked() as d:
+        it = d["items"].get(str(item_id))
+        if not it:
+            raise LookupError("item not found")
+        if not scrapable(d["handles"].get(it["handle"]) or {}):
+            raise ValueError(f"@{it['handle']} is paused: its items are not Story inputs")
+        if it.get("sent"):
+            raise ValueError(f"already sent as {it['sent'].get('purpose')} by {it['sent'].get('by')}")
+        if purpose == "scenery_daily" and it.get("media_type") != "image":
+            raise ValueError("scenery_daily takes pictures only for now: the media tool makes Story BOTH files for images")
+        pf = (it.get("labels") or {}).get("persona_fit") or {}
+        if pf.get("fit") == "no" and purpose != "scenery_daily":
+            raise ValueError(f"the Story Maker labelled this item 'does not fit' ({pf.get('persona')}): relabel it first")
+        it.pop("skipped", None)
+        it["sent"] = {"by": by, "at": now.isoformat(timespec="seconds"), "purpose": purpose, "model": model}
+        sent = dict(it["sent"])
+    return {"item_id": str(item_id), "sent": sent}
+
+
+def skip(item_id, *, by: str, reason: str = "", now: datetime | None = None) -> dict:
+    _need_person(by)
+    now = now or datetime.now(timezone.utc)
+    with _locked() as d:
+        it = d["items"].get(str(item_id))
+        if not it:
+            raise LookupError("item not found")
+        if it.get("sent"):
+            raise ValueError("already sent: it is a Story input now")
+        it["skipped"] = {"by": by, "at": now.isoformat(timespec="seconds"), "reason": str(reason or "")[:300]}
+        out = dict(it["skipped"])
+    return {"item_id": str(item_id), "skipped": out}
+
+
+def unskip(item_id, *, by: str, now: datetime | None = None) -> dict:
+    _need_person(by)
+    now = now or datetime.now(timezone.utc)
+    with _locked() as d:
+        it = d["items"].get(str(item_id))
+        if not it or not it.get("skipped"):
+            raise LookupError("item not skipped")
+        if now.timestamp() - _ts(it["skipped"].get("at")) > SKIP_UNDO_DAYS * 86400:
+            raise ValueError(f"a skip can be undone within {SKIP_UNDO_DAYS} days only")
+        it.pop("skipped")
+    return {"item_id": str(item_id), "skipped": None}
+
+
+def mark(item_id, kind: str, *, by: str, now: datetime | None = None) -> dict:
+    """storyflow-1125 (Vincent Nov 25 "Yeah do it"): Redo / Replace of a failed or rejected Story, on its sent record.
+    redo = one more entry in sent.redo (the Image Producer makes it again from the same source); replaced = it leaves the flow,
+    its slot counts as needed again. Elle or Vincent only."""
+    _need_person(by)
+    if kind not in ("redo", "replaced"):
+        raise ValueError("kind must be redo or replaced")
+    now = now or datetime.now(timezone.utc)
+    with _locked() as d:
+        it = d["items"].get(str(item_id))
+        if not it or not it.get("sent"):
+            raise ValueError("not a sent Story input")
+        if it["sent"].get("replaced"):
+            raise ValueError("already replaced")
+        rec = {"by": by, "at": now.isoformat(timespec="seconds")}
+        if kind == "redo":
+            it["sent"].setdefault("redo", []).append(rec)
+        else:
+            it["sent"]["replaced"] = rec
+        out = dict(it["sent"])
+    return {"item_id": str(item_id), "sent": out}
+
+
+def api(method: str, person, body: dict | None = None) -> tuple[int, dict]:
+    """/api/story-inputs/v1 handler (the dashboard route wires it; person = the signed-in hole.fm person or None).
+    GET {model} -> the queue; POST {action: send | skip | unskip, item_id, purpose, model, reason}. Vincent / Elle only."""
+    body = body or {}
+    if person not in PEOPLE:
+        return 403, {"error": "Vincent or Elle only (R-STORY-SOURCING)"}
+    try:
+        if str(method).upper() == "GET":
+            return 200, queue_view(str(body.get("model") or "M1"), limit=int(body.get("limit") or 60),
+                                   offset=int(body.get("offset") or 0))
+        act = body.get("action")
+        if act == "send":
+            return 200, send(body.get("item_id"), str(body.get("purpose") or ""), by=person, model=body.get("model"))
+        if act == "skip":
+            return 200, skip(body.get("item_id"), by=person, reason=str(body.get("reason") or ""))
+        if act == "unskip":
+            return 200, unskip(body.get("item_id"), by=person)
+        return 400, {"error": "action must be send, skip or unskip"}
+    except PermissionError as exc:
+        return 403, {"error": str(exc)}
+    except LookupError as exc:
+        return 404, {"error": str(exc)}
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
+
+
 # ---------------------------------------------------------------- signed media links (served by reels-dash /media/s/)
 def _sign_key() -> bytes:
     try:
@@ -383,14 +678,18 @@ def export_index(force=False) -> bool:
     items = []
     for i in sorted(d["items"].values(), key=lambda x: (x["handle"], x.get("taken_at") or "")):
         items.append({k: i.get(k) for k in ("id", "handle", "media_type", "taken_at", "was_story", "highlights", "width",
-                                             "height", "duration_s", "detected", "labels")}
+                                             "height", "duration_s", "detected", "labels", "sent", "skipped")}
                      | {"path": str(LIB / i["file"]) if i.get("file") else None,
                         "cover_path": str(LIB / i["cover"]) if i.get("cover") else None})
     body = {"schema_version": SCHEMA, "exported_at": _now(), "how_to_use": (
         "Story inspiration library (v192). labels.cta = a selfie with clear empty space for the link sticker, box = that "
         "area (0-1 fractions, top-left origin); labels.highlight.themes = scenery/event/hobby/casual_selfie/food/other. "
-        "Inspiration only: never repost these files; make our own Stories in the same style."),
-            "handles": sorted(h["handle"] for h in d["handles"].values() if h.get("active", True)), "items": items}
+        "Inspiration only: never repost these files; make our own Stories in the same style. From "
+        + RULE_FROM.isoformat() + " (R-STORY-SOURCING / R-STORY-ROLE) only items with sent = {by, at, purpose, model} are "
+        "made: cta_selfie / selfie by the Image Producer, scenery_daily reposted as the original through the media tool "
+        "(BOTH) by the server; never hand an unsent item on."),
+            "handles": sorted(h["handle"] for h in d["handles"].values() if h.get("active", True)),
+            "paused_handles": sorted(h["handle"] for h in d["handles"].values() if not scrapable(h)), "items": items}
     fd, name = tempfile.mkstemp(prefix=".index-", suffix=".tmp", dir=LIB)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(body, fh, indent=1, ensure_ascii=False)
@@ -400,8 +699,19 @@ def export_index(force=False) -> bool:
 
 
 # ---------------------------------------------------------------- scraper (root, story-inspo.timer)
+_ACTIVE_BURNER = None     # the burner open right now: a Stop counts against it
+
+
 class Stop(Exception):
     """login_required / checkpoint (a person must fix the burner) or rate_limited (cool down): stop the run; never log in."""
+
+    def __init__(self, reason=""):
+        super().__init__(reason)
+        try:
+            import burner_pool as BP
+            BP.report(_ACTIVE_BURNER, str(reason))   # the next run uses the next burner (core/burner_pool.py)
+        except Exception:  # noqa: BLE001  the Stop itself still stops the run
+            pass
 
 
 def _cfg(key, default=None):
@@ -424,9 +734,11 @@ def _pause(a=1.0, b=3.0):
 
 
 def _profile() -> str:
-    p = _cfg("adspower.scan_profile")
-    if not p or p == BURNER_FORBIDDEN or p != "k1gufgmd":
-        raise RuntimeError("burner scan profile must be k1gufgmd (adspower.scan_profile); refusing any other profile")
+    sys.path.insert(0, str(ROOT / "core"))
+    import burner_pool as BP   # Vincent 2026-11-08 "i have many burner to rotate": only AdsPower profiles named *burner*
+    p = BP.pick()
+    if not p or p == BURNER_FORBIDDEN:
+        raise RuntimeError("no burner in AdsPower; refusing any other profile")
     return p
 
 
@@ -443,6 +755,13 @@ class Burner:
         self.log, self.profile, self.pw, self.br, self.page = log, _profile(), None, None, None
 
     def __enter__(self):
+        global _ACTIVE_BURNER
+        import burner_pool as BP
+        if not BP.usable(self.profile):      # every burner is cooling down or blocked
+            raise Stop(BP.why_none())
+        BP.mark_used(self.profile)
+        _ACTIVE_BURNER = self.profile
+        self.log(f"burner {self.profile}")
         start = _api(f"/api/v1/browser/start?user_id={self.profile}&open_tabs=1")
         if start.get("code") != 0:
             raise RuntimeError(f"burner start failed: {start.get('msg')}")
@@ -455,6 +774,14 @@ class Burner:
         return self
 
     def __exit__(self, *exc):
+        global _ACTIVE_BURNER
+        try:
+            if exc and exc[0] is None:
+                import burner_pool as BP
+                BP.ok(self.profile)
+        except Exception:  # noqa: BLE001
+            pass
+        _ACTIVE_BURNER = None
         try:
             if self.page:
                 self.page.close()
@@ -728,22 +1055,55 @@ def _set_req(rid, **kw):
                 r.update(kw)
 
 
+def _plan() -> dict:
+    """fix1201 batchB: core/scrape_plan.read on this store's state folder (it only reads the switch, the market round log and the
+    Refresh now presses; Story scraping itself stays on the burner). Unreadable = off, no round, no ask."""
+    try:
+        if str(ROOT / "core") not in sys.path:
+            sys.path.insert(0, str(ROOT / "core"))
+        import scrape_plan as SP
+        return SP.read(STORE.parent)
+    except Exception:  # noqa: BLE001
+        return {"on": False, "round": None, "asked": {}}
+
+
+def _plan_origin(h: str, row: dict, plan: dict) -> str | None:
+    """While competitor scraping is off: "refresh_now" = a person pressed Refresh now on Sourcing for this handle after its last read;
+    "market_round" = a recurring handle not read since a market round started (a round with targets: those only); else None."""
+    last = _ts(row.get("last_scrape_at"))
+    if (plan.get("asked") or {}).get(h, 0) > last:
+        return "refresh_now"
+    rnd = plan.get("round")
+    if rnd and int(row.get("recurring_hours") or 0) and last < rnd["at"] and (rnd.get("targets") is None or h in rnd["targets"]):
+        return "market_round"
+    return None
+
+
 def tick(log=print, only_handle: str | None = None, max_highlights: int | None = None) -> dict:
     """Run queued (and due recurring) scrapes; export the index. Never logs in."""
     LIB.mkdir(parents=True, exist_ok=True)
     out = {"ran": [], "exported": False}
+    plan = _plan()   # fix1201 batchB: scraping off = no recurring cadence; a market round's one pass or a person's Refresh now
     with _locked() as d:
         now = time.time()
         for h, row in d["handles"].items():          # due recurring handles join the queue
-            rh = int(row.get("recurring_hours") or 0)
-            if row.get("active", True) and rh and now - _ts(row.get("last_scrape_at")) >= rh * 3600:
-                _queue(d, h, "timer", SOURCES, None, "recurring")
+            if not (row.get("active", True) and scrapable(row)):
+                continue
+            if plan["on"]:
+                rh = int(row.get("recurring_hours") or 0)
+                if rh and now - _ts(row.get("last_scrape_at")) >= rh * 3600:
+                    _queue(d, h, "timer", SOURCES, None, "recurring")
+            else:
+                why = _plan_origin(h, row, plan)
+                if why:
+                    _queue(d, h, "timer", SOURCES, None, why)
         for r in d["requests"]:                       # a crashed run leaves 'running' behind
             if r["status"] == "running" and now - _ts(r.get("started_at")) > 3600:
                 r.update(status="queued", note="requeued after a stale run")
         if only_handle:
             _queue(d, only_handle, "cli", SOURCES, max_highlights, "cli")
-        todo = [r for r in d["requests"] if r["status"] == "queued" and (not only_handle or r["handle"] == only_handle)]
+        todo = [r for r in d["requests"] if r["status"] == "queued" and (not only_handle or r["handle"] == only_handle)
+                and scrapable(d["handles"].get(r["handle"]) or {})]   # a paused handle's queued request waits (never run)
         blocked = d["scraper"].get("blocked")
         cool = d["scraper"].get("cooldown_until")
     if todo and cool and time.time() < _ts(cool):
@@ -795,7 +1155,10 @@ def tick(log=print, only_handle: str | None = None, max_highlights: int | None =
     except Stop as s:
         reason = str(s)
         out["stopped"] = reason
-        if reason == "rate_limited":
+        import burner_pool as BP
+        if BP.any_usable():
+            log(f"{reason}: the next run uses the next burner")
+        elif reason == "rate_limited":
             log("Instagram asked to slow down: cooling down 3 h (no person needed)")
             with _locked() as d:
                 d["scraper"]["cooldown_until"] = datetime.fromtimestamp(time.time() + 3 * 3600, timezone.utc).isoformat(timespec="seconds")

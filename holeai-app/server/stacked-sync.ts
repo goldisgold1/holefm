@@ -7,7 +7,7 @@ import {StackedClient,StackedError} from './stacked/client.ts';
 import {planSends} from './stacked/outbox.ts';
 import {matchPayment} from './stacked/payments.ts';
 import {describeFanMedia,mediaLine} from './vision.ts';
-import type {AccessibleCreator,ChatSummary,MassMessage,Me,Member,Message as StackedMessage,PaymentEvent,PlannedSend,SentOffer} from './stacked/types.ts';
+import type {AccessibleCreator,ChatSummary,MassMessage,Me,Member,Message as StackedMessage,PaymentEvent,PlannedSend,SentOffer,Transaction} from './stacked/types.ts';
 import {normalizeState} from './ledger.ts';
 import {isDormant} from './ai-queue.ts';
 import type {Conversation,Creator,Job,Media,Message} from '../shared/types.ts';
@@ -72,7 +72,35 @@ function paidLabel(m:StackedMessage){
 }
 /** An unmatched PPV payment is retried this long after it occurred before it is left for manual linking. */
 const RETRY_UNMATCHED_MS=24*3600_000;
+/**
+ * FIX1201 (audit Dec 1: tips were 61% of November's NET and invisible to her): the money facts kept on every Stacked payment row
+ * (cents, as Stacked sends them). netCreatorUnitAmount is Stacked's own after-fee figure (OpenAPI Transaction: "creator take-home
+ * after platform, agency, and affiliate fees"); the chat loop counts her money from it (chat-loop/attribution.ts afterFeeUsd).
+ */
+const moneyOf=(t:Transaction)=>({buyerUserId:t.buyerUserId,paidUnitAmount:t.paidUnitAmount,netCreatorUnitAmount:t.netCreatorUnitAmount,currency:t.currency,occurredAt:t.occurredAt,type:t.type});
+/** FIX1201: rows written before the money facts were kept get them from the ledger once per page. GUESS: 120 days reaches back past
+ *  HoleAI's first Stacked day (mid-October 2026). Per payment type at most 20 pages of 250 (Stacked's page maximum): 5,000 payments,
+ *  20 reads; a failed read waits 6 h. */
+const MONEY_BACKFILL_DAYS=120,MONEY_BACKFILL_PAGES=20,MONEY_BACKFILL_RETRY_MS=6*3600_000;
+const lacksMoney=(row:{transaction?:{netCreatorUnitAmount?:unknown}}|undefined)=>!!row&&!Number.isFinite(Number(row.transaction?.netCreatorUnitAmount??NaN));
 const NEW_SUBSCRIBER_DAYS=30;
+/**
+ * Whether a Stacked member still has his membership (FUNNEL 2026-11-29). GET /members/{id} returns the RAW subscription status
+ * (Stacked API doc: `trialing`, `active`, `past_due`, `unpaid`, `canceled`); `expiring` is only a filter word of the members
+ * list (an `active` member with cancelAtPeriodEnd), kept for safety. A trial or a payment retry is still a member (the Stacked
+ * Mode fans page counts past_due as active too); canceled, unpaid and anything unknown are not. Her All Members list matches on it.
+ */
+/**
+ * Quiet fans' member flag (ROUND2 1129): the daily member read runs inside the chat poll, which skips fans quiet for 30+ days
+ * (and chats outside Stacked's newest 50), so a wrong "not a member" flag stayed until he wrote again (6 of 9 Stacked fans).
+ * Each poll also re-reads ONE Stacked fan whose flag is false or unset and whose last read is over 24 h old (oldest first), at most
+ * MEMBER_REFRESH_PER_DAY a day over all pages. It is the same GET /members/{id} as the daily read (Stacked has no member list read
+ * in the poll to reuse), so these are extra calls: at most 20 a day (TARGET), each fan at most once a day. A member flag (true)
+ * on a quiet fan is not re-read here. One meta record, overwritten: the day, the count and the chats tried that day.
+ */
+export const MEMBER_REFRESH_PER_DAY=20,MEMBER_REFRESH_PER_POLL=1,MEMBER_REFRESH_KEY='stacked_member_refresh';
+interface MemberRefresh {day:string;used:number;tried:string[]}
+export const memberIsSubscriber=(m:Pick<Member,'status'>)=>['active','trialing','past_due','expiring'].includes(m.status);
 /** Stacked fans are treated as platform age-verified adults (gap G7: confirm this platform rule). */
 const PLATFORM_AGE_VERIFIED=true;
 
@@ -157,8 +185,8 @@ this.store.put('meta','stacked',next);this.store.audit('stacked_config_changed',
       state:{...normalizeState({turns:0,hot:0,cold:0,ladderIndex:0,firstOfferSent:false,lastOfferTurn:0,purchases:0,stage:'rapport',lastEngagement:'unknown',seenMediaIds:[],progress:{}})},
       fan:{name:member?.displayName??chatMember?.displayName??chatMember?.nickname??member?.username??'Fan',nickname:'',lists:[],timezone:member?.timezone??'',
         ageStatus:PLATFORM_AGE_VERIFIED?'verified_adult':'unknown',consent:'granted',
-        newSubscriber:!!member&&['active','expiring'].includes(member.status)&&Date.now()-Date.parse(member.joinedAt)<NEW_SUBSCRIBER_DAYS*86400_000,
-        ...(member?{subscriber:['active','expiring'].includes(member.status)}:{}),
+        newSubscriber:!!member&&memberIsSubscriber(member)&&Date.now()-Date.parse(member.joinedAt)<NEW_SUBSCRIBER_DAYS*86400_000,
+        ...(member?{subscriber:memberIsSubscriber(member)}:{}),
         // A team note written in Stacked Mode before the chat was imported.
         note:this.store.get<{note:string}>('fan_note',`${creatorId}:${fanUserId}`)?.note||undefined,
         ...(member?{spentUsd:Math.round(member.totalSpend.unitAmount)/100,spentCheckedAt:Date.now()}:{})},
@@ -263,20 +291,41 @@ this.store.put('meta','stacked',next);this.store.audit('stacked_config_changed',
           const fresh=this.engine.conversation(conv.id);fresh.platform!.lastMessageId=maxId;this.store.put('conversation',fresh.id,fresh,creatorId);
           if(fanLast)this.queueReply(fresh.id);
         }
+        await this.refreshQuietMembers(creatorId,creatorUserId);
         payments+=await this.reconcilePayments(creatorId,creatorUserId);
+        await this.backfillMoney(creatorId,creatorUserId);
       }
       this.saveConfig({lastPollAt:Date.now(),lastError:undefined});
     }catch(error){this.saveConfig({lastPollAt:Date.now(),lastError:(error as Error).message});throw error;}
     finally{this.polling=false;}
     return {messages,payments};
   }
-  /** His total spend on her page, at most once a day (Selling → Big spenders start higher). */
+  /**
+   * His total spend on her page and whether he is still a member, at most once a day (Selling → Big spenders start higher; her
+   * All Members scripts). FUNNEL 2026-11-29: the member flag was read only at import, so a fan who subscribed, renewed or
+   * cancelled later kept the old answer for good. Same single member read as before: no extra Stacked call.
+   */
   private async refreshSpend(conv:Conversation,creatorUserId:string){
     if(conv.fan.spentCheckedAt&&Date.now()-conv.fan.spentCheckedAt<86400_000)return;
     try{
       const member=(await this.client().getMember(creatorUserId,conv.platform!.fanUserId)).data,fresh=this.engine.conversation(conv.id);
-      fresh.fan={...fresh.fan,spentUsd:Math.round(member.totalSpend.unitAmount)/100,spentCheckedAt:Date.now()};this.store.put('conversation',fresh.id,fresh,fresh.creatorId);
+      const subscriber=memberIsSubscriber(member),from=fresh.fan.subscriber;
+      fresh.fan={...fresh.fan,subscriber,spentUsd:Math.round(member.totalSpend.unitAmount)/100,spentCheckedAt:Date.now()};this.store.put('conversation',fresh.id,fresh,fresh.creatorId);
+      if(from!==subscriber)this.store.audit('stacked_subscriber_changed',{conversationId:fresh.id,from:from??null,to:subscriber,status:member.status},fresh.creatorId);
     }catch(error){if(!(error instanceof StackedError))throw error;}
+  }
+  /** One capped re-read of a quiet fan's member flag per poll (see MEMBER_REFRESH_PER_DAY). The try is counted before the call. */
+  private async refreshQuietMembers(creatorId:string,creatorUserId:string){
+    const day=new Date().toISOString().slice(0,10),saved=this.store.get<MemberRefresh>('meta',MEMBER_REFRESH_KEY);
+    const row:MemberRefresh=saved?.day===day?{...saved,tried:saved.tried??[]}:{day,used:0,tried:[]};
+    const left=Math.min(MEMBER_REFRESH_PER_POLL,MEMBER_REFRESH_PER_DAY-row.used);if(left<=0)return;
+    const now=Date.now(),tried=new Set(row.tried);
+    const due=this.linkedConversations(creatorId).filter(c=>c.fan.subscriber!==true&&!!c.platform?.fanUserId&&this.pilot(c.platform.fanUserId)&&!tried.has(c.id)&&!(c.fan.spentCheckedAt&&now-c.fan.spentCheckedAt<86400_000))
+      .sort((a,b)=>(a.fan.spentCheckedAt??0)-(b.fan.spentCheckedAt??0)).slice(0,left);
+    for(const c of due){
+      row.used++;row.tried=[...row.tried,c.id].slice(-MEMBER_REFRESH_PER_DAY);this.store.put('meta',MEMBER_REFRESH_KEY,row);
+      await this.refreshSpend(c,creatorUserId);
+    }
   }
   private async recentMass(creatorUserId:string):Promise<MassMessage[]>{
     try{return (await this.client().listMassMessages(creatorUserId,{limit:20})).data.massMessages.filter(x=>['sending','completed'].includes(x.state)&&Date.now()-Date.parse(x.createdAt)<7*86400_000);}
@@ -306,10 +355,10 @@ this.store.put('meta','stacked',next);this.store.audit('stacked_config_changed',
       if(match&&'offerId' in match){
         const offer=offers.find(o=>o.offerId===match.offerId)!;
         this.deps.confirmPurchase(offer.conversationId,offer.messageId,{simulated:false,transactionId:t.transactionId,confidence:match.confidence});
-        this.store.put('stacked_tx',t.transactionId,{status:'applied',offerId:offer.offerId,confidence:match.confidence},creatorId);applied++;
+        this.store.put('stacked_tx',t.transactionId,{status:'applied',offerId:offer.offerId,confidence:match.confidence,transaction:moneyOf(t)},creatorId);applied++;
       }else if(match&&'ambiguous' in match){
-        this.store.put('stacked_tx',t.transactionId,{status:'needs_review',transactionId:t.transactionId,candidates:match.ambiguous},creatorId);this.store.audit('payment_needs_review',{transactionId:t.transactionId,candidates:match.ambiguous.length},creatorId);
-      }else this.store.put('stacked_tx',t.transactionId,{status:'unmatched',transactionId:t.transactionId,finalAfter:Date.parse(t.occurredAt)+RETRY_UNMATCHED_MS,transaction:{buyerUserId:t.buyerUserId,paidUnitAmount:t.paidUnitAmount,currency:t.currency,occurredAt:t.occurredAt}},creatorId);
+        this.store.put('stacked_tx',t.transactionId,{status:'needs_review',transactionId:t.transactionId,candidates:match.ambiguous,transaction:moneyOf(t)},creatorId);this.store.audit('payment_needs_review',{transactionId:t.transactionId,candidates:match.ambiguous.length},creatorId);
+      }else this.store.put('stacked_tx',t.transactionId,{status:'unmatched',transactionId:t.transactionId,finalAfter:Date.parse(t.occurredAt)+RETRY_UNMATCHED_MS,transaction:moneyOf(t)},creatorId);
     }
     // Tips (owner 2026-10-11): from a fan whose chat is linked here, a tip counts as buying and she thanks him.
     if(this.deps.recordTip){
@@ -318,13 +367,49 @@ this.store.put('meta','stacked',next);this.store.audit('stacked_config_changed',
       for(const t of recent){
         if(!/tip/i.test(t.type)||t.status!=='succeeded'||!t.buyerUserId||this.store.get('stacked_tx',t.transactionId))continue;
         const conv=convs.find(c=>c.platform?.fanUserId===t.buyerUserId);
-        this.store.put('stacked_tx',t.transactionId,{status:conv?'applied':'unmatched_tip',kind:'tip'},creatorId);
+        this.store.put('stacked_tx',t.transactionId,{status:conv?'applied':'unmatched_tip',kind:'tip',transaction:moneyOf(t)},creatorId);
         if(conv){this.deps.recordTip(conv.id,(t.paidUnitAmount??0)/100,{simulated:false,transactionId:t.transactionId});applied++;}
       }
     }
     return applied;
   }
 
+  /**
+   * FIX1201: payment rows written before the money facts were kept get them from Stacked's ledger (read-only), once per page. One
+   * pass of at most MONEY_BACKFILL_PAGES pages over the last MONEY_BACKFILL_DAYS days; it only adds the money facts to rows that
+   * exist (never a purchase, a tip or a row of its own). Nothing to fill: done without a read. A failed read is audited, tried
+   * again after 6 h, and never stops the poll.
+   */
+  private async backfillMoney(creatorId:string,creatorUserId:string):Promise<number>{
+    const key=`stacked_money_backfill:${creatorId}`,mark=this.store.get<{doneAt?:number;failedAt?:number}>('meta',key),now=Date.now();
+    if(mark?.doneAt||(mark?.failedAt&&now-mark.failedAt<MONEY_BACKFILL_RETRY_MS))return 0;
+    if(!this.store.all<{transaction?:{netCreatorUnitAmount?:unknown}}>('stacked_tx',creatorId).some(lacksMoney)){this.store.put('meta',key,{doneAt:now,filled:0,pages:0},creatorId);return 0;}
+    let filled=0,pages=0,capped=false;
+    try{
+      const startTime=new Date(now-MONEY_BACKFILL_DAYS*24*3600_000).toISOString();
+      // Only the two payment types HoleAI keeps rows for (the reconcile reads ppv_message, and tips).
+      for(const type of ['ppv_message','tip']){
+        let cursor:string|undefined,n=0;
+        do{
+          const page=(await this.client().listTransactions(creatorUserId,{startTime,type,limit:250,...(cursor?{cursor}:{})})).data;pages++;n++;
+          for(const t of page.transactions??[]){
+            const row=this.store.get<Record<string,any>>('stacked_tx',t.transactionId);if(!lacksMoney(row)||!Number.isFinite(Number(t.netCreatorUnitAmount)))continue;
+            // Only what the row lacks: the facts it already holds (who paid, when, what) stay as they are; the after-fee amount is added.
+            const known=Object.fromEntries(Object.entries(moneyOf(t)).filter(([,v])=>v!==undefined&&v!==null));
+            this.store.put('stacked_tx',t.transactionId,{...row,transaction:{...known,...(row!.transaction??{}),netCreatorUnitAmount:t.netCreatorUnitAmount}},creatorId);filled++;
+          }
+          cursor=page.nextCursor;
+        }while(cursor&&n<MONEY_BACKFILL_PAGES);
+        if(cursor)capped=true;
+      }
+    }catch(error){
+      this.store.put('meta',key,{failedAt:now,filled,pages},creatorId);
+      this.store.audit('stacked_money_backfill_failed',{reason:(error as Error).message.slice(0,160),filled,pages},creatorId);return filled;
+    }
+    this.store.put('meta',key,{doneAt:now,filled,pages,capped},creatorId);
+    this.store.audit('stacked_money_backfill',{filled,pages,capped},creatorId);
+    return filled;
+  }
   /** Payments the matcher could not apply, for the Stacked panel. */
   reviewQueue(){return this.store.all<any>('stacked_tx').filter(t=>t&&['unmatched','needs_review'].includes(t.status));}
   /** An operator links a reviewed transaction to the offer message it paid for. */

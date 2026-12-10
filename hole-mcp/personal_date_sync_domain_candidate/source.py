@@ -264,8 +264,6 @@ class SourceDateCommit:
                         try:
                             result = planner.apply('update', **args)
                         except planner.WorkPlanningError as e:
-                            if e.code == 'revision_conflict':
-                                _log_revision_conflict(planner, task_id, args['expected_revision'])
                             fail(e.code, e.status)
                         finally:
                             _active.reset(token)
@@ -278,28 +276,6 @@ class SourceDateCommit:
                 'marketing_plan_revision': result['revision'], 'source_revision': source_revision(saved),
                 'owner_changed': False, 'completion_changed': False, 'calendar_action_performed': False,
                 'linked_baseline_committed': False}
-
-
-def _log_revision_conflict(planner, task_id, expected):
-    """2026-10-18 diagnostic: which part of the Marketing plan revision moved (hashes only)."""
-    import sys, json as _json
-    try:
-        sources, rules = planner.source_snapshot(), planner.rule_snapshot()
-        sources = planner._source_contexts(sources, rules)
-        with planner._lock():
-            data = planner._store()
-            tasks = planner._effective(data, sources, rules)
-            rev = planner._revision(data, tasks, sources)
-        target = next((t for t in tasks if t.get('id') == task_id), {})
-        print(_json.dumps({'date_sync_revision_conflict': {
-            'expected': expected[:12], 'now': rev[:12],
-            'tasks': planner._digest({'t': tasks})[:12], 'receipts': planner._digest({'r': data['receipts']})[:12],
-            'choices': planner._digest({'c': planner._choices(sources, tasks)})[:12], 'n_tasks': len(tasks),
-            'per_task': {t['id']: planner._digest({'x': t})[:10] for t in tasks},
-            'target': {k: target.get(k) for k in ('scheduled_date', 'status', 'source_eligible', 'source_waiting', 'owner')}}}),
-            file=sys.stderr, flush=True)
-    except Exception as e:
-        print('date_sync_revision_conflict diagnostic failed: %s' % type(e).__name__, file=sys.stderr, flush=True)
 
 
 # 2026-10-18: the authorizer builds the linked source packet (and its Marketing plan

@@ -5,6 +5,7 @@
 //    content), neutral.
 // A GFE fan can be a whale. On each dimension a fan list the team put him in wins, then what his behaviour shows, then the
 // default. Behaviour only (what he writes, buys, opens and asks for), never who he seems to be.
+import {notedLabel} from './notes.ts';// ROUND2 1129: his noted facts say what they are in a callback
 import type {AIConfig,BrainOutput,ChatStyle,Decision,FanProfile,FunnelState,SpendTier} from '../shared/types.ts';
 import type {DirectorRead} from './talk.ts';
 import {secondTry} from './ledger.ts';
@@ -82,7 +83,10 @@ export function fanTier(s:Pick<FunnelState,'offers'|'purchases'|'pendingOfferId'
   const spent=spentOf(s,fan),offers=(s.offers??[]) as Offers,purchases=s.purchases??0,w=whalesOf(config);
   if(spent>w.spendUsd)return {tier:'whale',why:`spent $${Math.round(spent)} (whale over $${w.spendUsd})`};
   const fast=fastSpender(offers,w,s.fanProfile?.haggles??0);
-  if(fast.fast)return {tier:'whale',why:`${fast.why}; $${Math.round(spent)} so far`,likely:true};
+  // G04 (R-WHALE: "Whale = a fan who has spent over $200, or is on the Whales list. One number everywhere (HoleAI chat code ...)";
+  // Vincent Nov 7 "Yes, fix all"): a fast spender stays a LIKELY whale (the flag, his briefing, "hand off likely whales"), tiered
+  // by what he bought, so the whale-only paths (second price step, 3 tries, cold-whale hand-off, auto Whales list) need $200+.
+  if(fast.fast)return {tier:purchases>0||spent>=50?'regular':'new',why:`${fast.why}; $${Math.round(spent)} so far (a whale is over $${w.spendUsd} or on the Whales list)`,likely:true};
   if(purchases>0||spent>=50)return {tier:'regular',why:purchases>0?`bought ${purchases} PPV${purchases===1?'':'s'}`:`spent $${Math.round(spent)}`};
   const letGo=offers.filter(o=>o.status==='unpurchased'||o.status==='declined');
   // Bought nothing after the first PPV and the follow-up try (Negotiation's cheaper version, or another item: salesTries).
@@ -162,7 +166,8 @@ export function secondThought(o:{bubbles:number;asked:boolean;heat:number;seed:s
 export const knowsHim=(facts:{key:string;value:string}[])=>{
   const subject=(k:string)=>k.toLowerCase().split(/[\s_:-]+/)[0].replace(/^(?:work|occupation)$/,'job').replace(/^(?:location|hometown|from|state)$/,'city').replace(/^(?:hobby|interests|likes)$/,'hobbies');
   const seen=new Map<string,number>();
-  for(const f of facts){const s=subject(f.key);if(s==='name')continue;seen.set(s,Math.max(seen.get(s)??0,s==='hobbies'?Math.min(2,f.value.split(/\s*,\s*/).filter(Boolean).length):1));}
+  // 'noted:' facts (server/notes.ts, ROUND2 1129) are for her callbacks and the writer, never the rapport count.
+  for(const f of facts){const s=subject(f.key);if(s==='name'||s==='noted')continue;seen.set(s,Math.max(seen.get(s)??0,s==='hobbies'?Math.min(2,f.value.split(/\s*,\s*/).filter(Boolean).length):1));}
   return [...seen.values()].reduce((a,b)=>a+b,0);
 };
 /** How many she needs before she opens the flirt: 3 at 1.00× Aggressiveness, 2 from 1.50×, 4 when relaxed. */
@@ -203,7 +208,7 @@ export function openerPlan(s:Pick<FunnelState,'sessionHeat'|'heatedSinceResolve'
   // He asks to see her after more warm turns than he needed (owner flag 2026-10-12, turn 5, rapport turns 6: "its suppose to send
   // free pic now"): her free one goes on that ask, from his 4th turn (a free pic on a first ask at turn 3 stays too early).
   const askedWarm=warmEnough&&asksNow&&warmTurns>warmNeed;
-  const freebieAt=askedWarm?Math.min(pace.rapportTurns,4):warmEnough?pace.rapportTurns:Math.max(earliest,own-flirts);
+  const freebieAt=read.style==='transactional'&&asksNow?Math.min(pace.rapportTurns,3):askedWarm?Math.min(pace.rapportTurns,4):warmEnough?pace.rapportTurns:Math.max(earliest,own-flirts);
   const flirtyNow=(b?.heat??0)>=1;
   // Build-up between her freebie and the PPV it leads to (owner: "it needs a build-up and chatting in between, like the
   // scripts"; her chats: about 9 of his turns, 5–10, a PPV within 3 only 8% of the time): shorter when he is hot or answers
@@ -223,6 +228,7 @@ export function openerPlan(s:Pick<FunnelState,'sessionHeat'|'heatedSinceResolve'
 /** Chat style from his messages, once there are enough of them. */
 export function chatStyle(p:FanProfile|undefined):{style:ChatStyle;why:string} {
   const x=p??emptyProfile();
+  if(x.msgs>=2&&x.contentAsks>=2&&x.words/x.msgs<=7&&x.asksHer===0&&x.romantic===0)return {style:'transactional',why:'came straight for content, short messages'};
   if(x.msgs<STYLE_EVIDENCE)return {style:'neutral',why:`${x.msgs} of ${STYLE_EVIDENCE} messages to tell`};
   const avg=x.words/x.msgs,asks=x.asksHer/x.msgs,flirts=x.flirts/x.msgs;
   if(avg>=8&&asks>=0.3&&flirts>=0.4&&x.contentAsks<=1)return {style:'gfe',why:'talks, asks and flirts a lot, takes it slow'};
@@ -284,7 +290,7 @@ export function handoffDue(s:Pick<FunnelState,'offers'|'purchases'|'pendingOffer
 export function whaleBriefing(conv:{state:FunnelState;fan:{nickname?:string;name?:string;lists:string[];listNames?:string[];autoLists?:{tier?:string;style?:string};spentUsd?:number}},config:DirectorConfig,facts:{key:string;value:string}[],why:string):string {
   const s=conv.state,r=readFan(s,conv.fan,config),bought=(s.offers??[]).filter(o=>o.status==='unlocked');
   const last=bought.at(-1),told=facts.filter(f=>f.value.trim()).slice(0,6).map(f=>`${f.key}: ${f.value.slice(0,60)}`).join('; ');
-  return [`Hand-off: ${why}`,`${TIER_LABELS[r.tier]}${r.likely?' (likely)':''} · ${STYLE_LABELS[r.style]} (${r.styleWhy})`,
+  return [`Hand-off: ${why}`,`${TIER_LABELS[r.tier]}${r.likely?(r.tier==='whale'?' (likely)':' (likely whale)'):''} · ${STYLE_LABELS[r.style]} (${r.styleWhy})`,
     `${bought.length} PPV${bought.length===1?'':'s'} bought here, $${Math.round(spentOf(s,conv.fan))} spent${last?`, last $${last.price}`:''}${s.pendingOfferId?'; a PPV is waiting for him':''}`,
     told?`He told her: ${told}`:'',`Stage: ${s.stage}`].filter(Boolean).join('. ').slice(0,900);
 }
@@ -318,8 +324,8 @@ export function directorRead(conv:{id?:string;state:FunnelState;fan:{lists:strin
     // flag 54: at turn 6 of 6 the policy said tease and this said rapport, so she never opened the flirt).
     rapportDone:knowsHim(plain)+Math.min(2,p?.shares??0)>=rapportNeed(config.aggroMult)||s.turns>=(extra.rapportTurns??10),
     thread:p?.thread,topics:p?.topics??[],lastTopicKind:p?.lastTopicKind,moves:p?.moves??[],turns:s.turns,hour:extra.hour,seed:`${conv.id??''}:${s.turns}`,
-    himFacts:plain.filter(f=>!used.has(f.key)&&!(p?.topics??[]).includes(`him:${f.key}`)).map(f=>({key:f.key,value:f.value.slice(0,120)})).slice(0,6),
-    dueEvents:due.map(f=>({key:f.key,value:f.value.slice(0,120)})).slice(0,1),returning:extra.returning,askRate:extra.askRate,bubbleMix:extra.bubbleMix,shapes:extra.shapes,recipes:extra.recipes,jokes};
+    himFacts:plain.filter(f=>!used.has(f.key)&&!(p?.topics??[]).includes(`him:${f.key}`)).map(f=>({key:f.key,value:notedLabel(f.key,f.value).slice(0,120)})).slice(0,6),
+    dueEvents:due.map(f=>({key:f.key,value:f.value.slice(0,120)})).slice(0,1),returning:extra.returning,askRate:extra.askRate,...(typeof (config as {askEnd?:unknown}).askEnd==='number'?{askEnd:(config as {askEnd:number}).askEnd}:{}),bubbleMix:extra.bubbleMix,shapes:extra.shapes,recipes:extra.recipes,jokes};
 }
 const shift=(date:string,days:number)=>{const d=new Date(`${date}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
 
@@ -334,4 +340,16 @@ export function afterMove(p:FanProfile|undefined,turn:number,plan:{move?:string;
   else if(plan.move==='her_life'&&plan.lifeItem)next.thread={id:`life:${plan.lifeItem}`,depth:1};
   else next.thread={id:next.thread?.id??`him:${turn}`,depth:(next.thread?.depth??0)+1};
   return next;
+}
+
+export type EroticDynamic='dominant'|'submissive'|'romantic'|'playful';
+const DOM_RE=/\b(?:good girl|show me|let me see|take (?:it|that) off|turn around|on (?:ur|your) knees|open (?:up|wide)|obey|for daddy|do as i say|bend over)\b/i;
+const SUB_RE=/\b(?:goddess|queen|mommy|step on me|worship|on my knees|punish me|ruin me|let me (?:serve|please)|ur my everything|i'?m yours)\b/i;
+export function detectEroticDynamic(recentFanTexts:string[],style:ChatStyle='neutral',romanticCount=0):EroticDynamic {
+  let dom=0,sub=0;
+  for(const t of recentFanTexts){if(DOM_RE.test(t))dom++;if(SUB_RE.test(t))sub++;}
+  if(dom>sub)return 'dominant';
+  if(sub>dom)return 'submissive';
+  if(style==='gfe'||romanticCount>=2)return 'romantic';
+  return 'playful';
 }

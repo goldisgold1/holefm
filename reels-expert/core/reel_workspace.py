@@ -209,6 +209,31 @@ def can_purge(ec_id: str) -> bool:
     return not any(row.get("execution_concept_id") == ec_id for row in S.get_gen_queue())
 
 
+_RO_INDEX = [None, None]   # speed2-1203: [the shared campaigns list, {id: its first row}]
+_get_campaign_at_import = S.get_campaign
+
+
+def _campaign_ro(cid: str):
+    """speed2-1203 (40-account stress test: get_campaign copied a Test per lineage row, 8% of slot_plan). A Test for _summary's
+    read-only check of its variants' Reels, from one {id: row} index per shared parse of campaigns.json (state.campaigns_readonly,
+    v280). READ ONLY. Falls back to S.get_campaign when state.py is older, a test replaced get_campaign, or a row is not a dict."""
+    ro = getattr(S, "campaigns_readonly", None)
+    if ro is None or S.get_campaign is not _get_campaign_at_import:
+        return S.get_campaign(cid)
+    camps = ro()
+    if _RO_INDEX[0] is not camps:
+        if not isinstance(camps, list) or not all(isinstance(c, dict) for c in camps):
+            return S.get_campaign(cid)
+        idx = {}
+        for c in camps:
+            try:
+                idx.setdefault(c.get("id"), c)
+            except TypeError:         # an unhashable id matches nothing, as in get_campaign
+                pass
+        _RO_INDEX[:] = [camps, idx]
+    return _RO_INDEX[1].get(cid)
+
+
 def _summary(card: dict, lineage_links: list[dict] | None = None) -> dict:
     work = card.get("workspace") or {}
     assignments = work.get("test_assignments") or []
@@ -225,7 +250,7 @@ def _summary(card: dict, lineage_links: list[dict] | None = None) -> dict:
         import reel_lineage as RL
     linked = set()
     for row in lineage_links or []:
-        test = S.get_campaign(str(row.get("test_id") or ""))
+        test = _campaign_ro(str(row.get("test_id") or ""))   # speed2-1203: read only (its variants' Reels are compared)
         if row.get("rv_id") in rv_ids and test and any(
                 RL.canonical_url(row.get("url")) in
                 {RL.canonical_url(url) for url in (variant.get("reels") or [])}
@@ -252,7 +277,57 @@ def _summary(card: dict, lineage_links: list[dict] | None = None) -> dict:
         "archived": bool(work.get("archived_at")), "trashed": bool(work.get("deleted_at")),
         "revision": work.get("revision", 0), "updated_at": work.get("updated_at") or card.get("updated_at"),
         "source_url": work.get("source_url"),
+        "task_id": work.get("task_id"),          # mk1127: the Production Test's work ticket (bridge_draft_job task_id)
     }
+
+
+def production_task_id(card: dict) -> str | None:
+    """mk1127 (Vincent 2026-11-27 "Yes, fix all"): the HoleOS task (work ticket) of the card's live Production Test, as
+    production_autorelease.task_for_test gives it (the task_id the bridge jobs of that Test use). None off Production."""
+    for row in (card.get("workspace") or {}).get("test_assignments") or []:
+        tid = str((row or {}).get("test_id") or "") if isinstance(row, dict) else ""
+        test = S.get_campaign(tid) if tid else None
+        if not test or test.get("ofm_stage") != "production" or test.get("archived"):
+            continue
+        try:
+            try:
+                from . import production_autorelease as AR
+            except ImportError:
+                import production_autorelease as AR
+            task = AR.task_for_test(tid)
+        except Exception:  # noqa: BLE001
+            task = None
+        if task:
+            return task
+    return None
+
+
+def stamp_task_ids(test_ids=None, *, dry: bool = False, actor: str = "mk1127 task stamp") -> dict:
+    """mk1127: write workspace.task_id on the live cards of Production Tests through save_card (the creative digest and the
+    approval are unchanged: workspace.task_id is not creative content). Idempotent; archived / trashed cards are left alone."""
+    want = set(test_ids or [])
+    out = {"dry": dry, "stamped": [], "skipped": []}
+    for card in _read()["cards"]:
+        if not isinstance(card, dict):
+            continue
+        work = card.get("workspace") or {}
+        if work.get("archived_at") or work.get("deleted_at"):
+            continue
+        tids = {r.get("test_id") for r in work.get("test_assignments") or [] if isinstance(r, dict)}
+        if want and not (tids & want):
+            continue
+        task = production_task_id(card)
+        if not task or work.get("task_id") == task:
+            continue
+        if not dry:
+            try:
+                save_card({"id": card["id"], "workspace": {"task_id": task}}, expected_revision=int(work.get("revision") or 0),
+                          actor=actor)
+            except ValueError as exc:
+                out["skipped"].append({"id": card["id"], "why": str(exc)[:160]})
+                continue
+        out["stamped"].append({"id": card["id"], "task_id": task})
+    return out
 
 
 def list_cards(*, test_id: str = "", profile_id: str = "", status: str = "",
@@ -641,7 +716,7 @@ def _test_assignment(card: dict, test_id: str) -> dict:
             raise ValueError(f"EC stage {existing_stage} conflicts with Test stage {stage}")
     cluster = _id(test.get("strategy_cluster"))
     if _id(card.get("strategy_cluster")) and cluster and _id(card.get("strategy_cluster")) != cluster:
-        raise ValueError("EC Strategy Cluster conflicts with the selected Test")
+        raise ValueError("EC vertical conflicts with the selected Test")
     profile = str(test.get("profile_id") or "")
     current_profile = str((card.get("workspace") or {}).get("profile_id") or "")
     if current_profile and profile and current_profile != profile:
@@ -771,6 +846,13 @@ def save_card(payload: dict, *, expected_revision: int | None = None, actor: str
                     assigned.update({"ec_revision": work["revision"],
                                      "creative_revision": creative_revision,
                                      "creative_digest": work["creative_digest"]})
+        if not work.get("task_id"):          # mk1127: a card on a live Production Test names its work ticket
+            try:
+                _task = production_task_id(candidate)
+            except Exception:  # noqa: BLE001
+                _task = None
+            if _task:
+                work["task_id"] = _task
         work.setdefault("created_at", _now())
         work["updated_at"] = _now()
         work["last_actor"] = actor
@@ -845,6 +927,13 @@ def assign_test(ec_id: str, test_id: str, *, expected_revision: int, actor: str 
         assignment["creative_revision"] = work["creative_revision"]
         assignment["creative_digest"] = work["creative_digest"]
         work.setdefault("test_assignments", []).append(assignment)
+        if not work.get("task_id"):          # mk1127: assigned to a live Production Test -> its work ticket
+            try:
+                _task = production_task_id(card)
+            except Exception:  # noqa: BLE001
+                _task = None
+            if _task:
+                work["task_id"] = _task
         work["revision"] = revision + 1
         work["updated_at"] = _now()
         work.setdefault("history", []).append({"revision": work["revision"], "at": work["updated_at"],

@@ -9,13 +9,13 @@ import shutil
 HERE=Path(__file__).resolve().parent;WORK=HERE.parent
 INPUTS={
  'production_vault_candidate/frozen-manifest.json':'012e50a0d1c120598ce9ee7b36af0970168295d5b761185c47cd14e8f7a0cad1',
- 'production_vault_transport_candidate/frozen-manifest.json':'72008512ed77b17746e8973d7192f3396edffbbe9c5a15e52690f4571b0d96c7',
- 'production_plan_authoring_candidate/file-manifest.json':'404ce7db9a21cd13e44f3d35b9ea25b7747fcecfaa459a7910fc137a69483f3d',
+ 'production_vault_transport_candidate/frozen-manifest.json':'44b9918a2155303bd9960273dfbe49ed025a44ef8397c737422944268b44c3fd',
+ 'production_plan_authoring_candidate/file-manifest.json':'270a1663ca4d75874570bb05148f62f3d83bca32092d3f559f5c73f73a7e87bc',
  'production_studio_recipe_candidate/frozen-manifest.json':'4055a1fc76c786c4bec318aa77ededdcd88605d34be22d7bb68f1dd6006aae25',
- 'production_studio_native_context_candidate/frozen-manifest.json':'9e3c03ae9e76571b30887cbfeb3dc4e85ad0d796bb46de4fc80ab6fea64cd41a',
+ 'production_studio_native_context_candidate/frozen-manifest.json':'6462a3c39877b985c62c8a65f93d08141d836bc4ff324a28b5e0c513166a8ef9',
  'production_workflow_review_candidate/frozen-manifest.json':'903f5f3d42261a8bd3fdf0eb50c215daa3415af6ef515782707f1cf8cc71fa5f',
- 'production_workflow_upload_candidate/file-manifest.json':'e20b708078c99fe4272090f82bf4e848ba23acf386ad9888df7ceb159d743aec',
- 'production_reel_workflow_candidate/frozen-manifest.json':'317f55e7452eada68fc28c76bbb385722aea381a04c59c7b4847a4285e32c391',
+ 'production_workflow_upload_candidate/file-manifest.json':'0f1a053759ca62c30198e5522bb3906e46f6c6a216f812a5c61e0a30d4d31b3b',
+ 'production_reel_workflow_candidate/frozen-manifest.json':'4b6163233660b6d1aab01c5d122698647b205d6024a30d441df76c1fb68ceacb',
 }
 
 
@@ -52,7 +52,7 @@ def build_manifest():
             add(manifest.parent/relative,row if isinstance(row,str) else row['sha256'])
     # Same reviewed107 native dictionary, copied without changing the original.
     native=WORK/'marketing_reconciled_release_candidate/reviewed-marketing-pins.json'
-    if sha(native.read_bytes())!='0ffbce06178ef5407f95745822f7b1909fb0a856ab796b002c7cabcf0f8389a9':raise ValueError('reconciliation_dictionary_changed')
+    if sha(native.read_bytes())!='1b5b568da1b5a4b002fc71a2f91bb11028b69b561d849f0a265e430635bd86ce':raise ValueError('reconciliation_dictionary_changed')
     target=HERE/'reviewed-marketing-pins.json'
     if not target.exists():shutil.copyfile(native,target)
     if target.read_bytes()!=native.read_bytes():raise ValueError('separate_reviewed_dictionary_changed')

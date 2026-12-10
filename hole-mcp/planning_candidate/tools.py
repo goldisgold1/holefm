@@ -64,6 +64,12 @@ KR_PATCH = obj({"kr_id": {"type": "string", "pattern": r"^[A-Za-z0-9_-]{1,40}$"}
                 "target": {"type": "number", "minimum": 0}}, ["kr_id"], minProperties=2)
 MONTH = {"type": "string", "pattern": r"^\d{4}-(0[1-9]|1[0-2])$"}
 TEST_ID = {"type": "string", "pattern": r"^camp_[0-9]{1,8}$"}
+DECIDED_BY = {"enum": ["autopilot", "Vincent", "Elle"]}   # v273 (H22-fix, release4-1202): who decided this Test change
+DECIDED_NOTE = (" v273 (H22-fix): decided_by is required. Vincent or Elle: owner_instruction carries that person's own words"
+                " (kept on the receipt). autopilot: accepted only when the autopilot's own last run (state/autoloop.json; read it"
+                " with marketing_autopilot) planned exactly this change on this Test within 2 h, else not_the_machines_plan (409)."
+                " A bot never decides a Test by itself.")
+PLAN_MAX_AGE_S = 7200   # v273 (H22-fix): an autopilot plan row older than this is not the machine's current plan
 _N = {"type": "number", "minimum": 0}
 _PCT = {"type": "number", "minimum": 0, "maximum": 100}
 _SPLIT = {"type": "object", "maxProperties": 16, "additionalProperties": _PCT}
@@ -278,9 +284,10 @@ TOOLS = (
          " Zernio-filled numbers can be corrected here; no provider is called." + OWNER_NOTE, destructive=True),
     Tool("marketing_qualification_decision", "marketing", "marketing.tasks.write",
          obj({"test_id": TEST_ID, "value": {"anyOf": [{"enum": ["QUALIFY", "V2", "REPLACE", "PASS", "FAIL"]}, {"type": "null"}]},
-              "basis": TXT(500), **EDIT}, ["test_id", "value", "expected_revision", "request_id", "reason"]),
+              "basis": TXT(500), "decided_by": DECIDED_BY, "owner_instruction": TXT(400), **EDIT},
+             ["test_id", "value", "decided_by", "expected_revision", "request_id", "reason"]),
          "Record the owner's call on a Reel Test (qualification: QUALIFY, V2 or REPLACE; later stages: PASS or FAIL; null clears it),"
-         " as the Tests page buttons do. Stage A is judged on Attention, USR (qualified EC = strong + USR >= 30%) and its 3,000 reach floor; PVR is evidence only until Stage B (owner 2026-10-26), so A_PASS_PENDING_PVR is retired. Qualification has no reach floor: a Reel under 100 views is LOW_VIEWS and does not count. A passing Qualification read is never qualified automatically: QUALIFY is the owner's call 72 h after the last Reel. It overrides the KPI score in the gate; the readings are unchanged. Owner-only." + OWNER_NOTE,
+         " as the Tests page buttons do. Stage A is judged on Attention, USR (qualified EC = strong + USR >= 30%) and its 3,000 reach floor; PVR is evidence only until Stage B (owner 2026-10-26), so A_PASS_PENDING_PVR is retired. Qualification has no reach floor: a Reel under 100 views is LOW_VIEWS and does not count. A passing Qualification read is never qualified automatically: QUALIFY is the owner's call 72 h after the last Reel. It overrides the KPI score in the gate; the readings are unchanged. Owner-only." + DECIDED_NOTE + OWNER_NOTE,
          destructive=True),
     # ---- Release 50: Strategy Clusters, ICP/Position cards, link pages (owner-approved grants 2026-10-18) ----
     Tool("marketing_cluster_edit_context", "marketing", "marketing.tasks.write",
@@ -537,6 +544,130 @@ TOOLS = (
          " pos = what she is remembered for (remembered_for + bio / grid / persona); evidence_reel_ids = 2+ of her analysed"
          " Reels; confidence. fingerprint = the prep's; a changed dossier is refused (prep again). A new save replaces the"
          " old read (history kept). Reel traits are cluster traits; low US% is a USR package, never ICP. " + 'Vincent 2026-10-28 22:04 ICT "Idk u decide lets close all the loops" (COS decided, task_v224).'),
+    Tool("marketing_market_pack", "marketing", "marketing.tasks.write",
+         obj({"handle": {'type': 'string', 'pattern': r'^@?[A-Za-z0-9_.]{1,60}$'}}, ["handle"]),
+         "v253 (Market bot) one WATCHED creator's fresh pack from what hole.fm scrapes now: her numbers (followers + series, usual"
+         " views, Reels per week), bio, link, profile grid (newest posts' thumbnails, pinned first), the 10 newest Reels + the 5 biggest"
+         " outliers with their labels and transcripts, the fingerprint to pass back on save, ready / feed_stale. Read only.", True),
+    Tool("marketing_market_view", "marketing", "marketing.tasks.write",
+         obj({}, []),
+         "v253 (Market bot) the market record: cards by creator, memos by week, workshop options by desire, the bet ledger and its"
+         " score (Stage A pass share of backed Tests vs the rest, 3+ judged each side), what you owe now (due), and the trends summary."
+         " Read only.", True),
+    Tool("marketing_market_card_save", "marketing", "marketing.tasks.write",
+         {'type': 'object', 'properties': {'handle': {'type': 'string', 'pattern': '^@?[A-Za-z0-9_.]{1,60}$'}, 'fingerprint': {'type': 'string', 'pattern': '^[0-9a-f]{16}$'}, 'card': {'type': 'object', 'properties': {'core_desire': {'type': 'string', 'maxLength': 220}, 'desire_group': {'type': 'string', 'maxLength': 60}, 'format': {'type': 'string', 'maxLength': 120}, 'style': {'type': 'string', 'maxLength': 200}, 'job': {'type': 'string', 'maxLength': 200}, 'role': {'type': 'string', 'maxLength': 200}, 'voice': {'type': 'string', 'maxLength': 200}, 'pillars': {'type': 'string', 'maxLength': 300}, 'extra': {'type': 'string', 'maxLength': 200}, 'not': {'type': 'string', 'maxLength': 200}, 'remembered_for': {'type': 'string', 'maxLength': 300}, 'proof': {'type': 'string', 'maxLength': 300}, 'bio': {'type': 'string', 'maxLength': 300}, 'market': {'type': 'string', 'maxLength': 200}, 'context': {'type': 'string', 'maxLength': 200}, 'desire': {'type': 'string', 'maxLength': 200}, 'wanted_role': {'type': 'string', 'maxLength': 200}, 'triggers': {'type': 'string', 'maxLength': 300}, 'link_type': {'type': 'string', 'maxLength': 120}, 'platform': {'type': 'string', 'maxLength': 120}, 'cta': {'type': 'string', 'maxLength': 200}, 'persona': {'type': 'object', 'properties': {'value': {'anyOf': [{'enum': ['alt_performance', 'anime', 'city_lifestyle', 'cooking_host', 'cosplay', 'everyday', 'fashion_sporty', 'fitness', 'glamour', 'goth_alt', 'hobby_host', 'occupation', 'quirky_conversational', 'sports_entertainment', 'travel_beach', 'unclear']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'cites': {'type': 'array', 'maxItems': 12, 'items': {'type': 'object', 'additionalProperties': False, 'required': ['id'], 'properties': {'id': {'type': 'string', 'pattern': '^(reel:[A-Za-z0-9_-]{5,40}#\\d{1,3}|(grid|pin):[A-Za-z0-9_-]{5,40}|bio)$'}, 'note': {'type': 'string', 'maxLength': 200}}}}, 'candidates': {'type': 'array', 'maxItems': 3, 'items': {'anyOf': [{'enum': ['alt_performance', 'anime', 'city_lifestyle', 'cooking_host', 'cosplay', 'everyday', 'fashion_sporty', 'fitness', 'glamour', 'goth_alt', 'hobby_host', 'occupation', 'quirky_conversational', 'sports_entertainment', 'travel_beach', 'unclear']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}}, 'proposed': {'type': 'object', 'properties': {'label': {'type': 'string', 'maxLength': 80}, 'definition': {'type': 'string', 'maxLength': 400}, 'must_see': {'type': 'array', 'maxItems': 5, 'items': {'type': 'string', 'maxLength': 200}}, 'never': {'type': 'array', 'maxItems': 5, 'items': {'type': 'string', 'maxLength': 200}}}, 'required': ['label', 'definition'], 'additionalProperties': False}}, 'required': ['value'], 'additionalProperties': False}, 'face_body': {'type': 'object', 'properties': {'face': {'type': 'object', 'properties': {'value': {'anyOf': [{'enum': ['balanced', 'cant_tell', 'defined', 'soft']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'cites': {'type': 'array', 'maxItems': 12, 'items': {'type': 'object', 'additionalProperties': False, 'required': ['id'], 'properties': {'id': {'type': 'string', 'pattern': '^(reel:[A-Za-z0-9_-]{5,40}#\\d{1,3}|(grid|pin):[A-Za-z0-9_-]{5,40}|bio)$'}, 'note': {'type': 'string', 'maxLength': 200}}}}}, 'required': ['value'], 'additionalProperties': False}, 'build': {'type': 'object', 'properties': {'value': {'anyOf': [{'enum': ['athletic', 'cant_tell', 'curvy', 'petite', 'plus', 'slim']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'cites': {'type': 'array', 'maxItems': 12, 'items': {'type': 'object', 'additionalProperties': False, 'required': ['id'], 'properties': {'id': {'type': 'string', 'pattern': '^(reel:[A-Za-z0-9_-]{5,40}#\\d{1,3}|(grid|pin):[A-Za-z0-9_-]{5,40}|bio)$'}, 'note': {'type': 'string', 'maxLength': 200}}}}}, 'required': ['value'], 'additionalProperties': False}, 'chest': {'type': 'object', 'properties': {'value': {'anyOf': [{'enum': ['cant_tell', 'large', 'medium', 'small']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'cites': {'type': 'array', 'maxItems': 12, 'items': {'type': 'object', 'additionalProperties': False, 'required': ['id'], 'properties': {'id': {'type': 'string', 'pattern': '^(reel:[A-Za-z0-9_-]{5,40}#\\d{1,3}|(grid|pin):[A-Za-z0-9_-]{5,40}|bio)$'}, 'note': {'type': 'string', 'maxLength': 200}}}}}, 'required': ['value'], 'additionalProperties': False}, 'hair': {'type': 'object', 'properties': {'colour': {'anyOf': [{'enum': ['black', 'blonde', 'cant_tell', 'dark_brown', 'dyed_other', 'light_brown', 'red']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'length': {'anyOf': [{'enum': ['cant_tell', 'long', 'short', 'shoulder']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'cites': {'type': 'array', 'maxItems': 12, 'items': {'type': 'object', 'additionalProperties': False, 'required': ['id'], 'properties': {'id': {'type': 'string', 'pattern': '^(reel:[A-Za-z0-9_-]{5,40}#\\d{1,3}|(grid|pin):[A-Za-z0-9_-]{5,40}|bio)$'}, 'note': {'type': 'string', 'maxLength': 200}}}}}, 'required': ['colour', 'length'], 'additionalProperties': False}}, 'required': ['face', 'build', 'chest', 'hair'], 'additionalProperties': False}, 'outside_patterns': {'type': 'array', 'maxItems': 3, 'items': {'type': 'object', 'properties': {'name': {'type': 'string', 'maxLength': 80}, 'reels': {'type': 'array', 'minItems': 2, 'maxItems': 12, 'items': {'type': 'string', 'pattern': '^[A-Za-z0-9_-]{5,40}$'}}}, 'required': ['name', 'reels'], 'additionalProperties': False}}, 'confidence': {'enum': ['low', 'medium', 'high']}, 'reel_side': {'type': 'object', 'properties': {'outfit': {'type': 'object', 'properties': {'value': {'type': 'string', 'maxLength': 160}, 'cites': {'type': 'array', 'minItems': 3, 'maxItems': 12, 'items': {'type': 'object', 'additionalProperties': False, 'required': ['id'], 'properties': {'id': {'type': 'string', 'pattern': '^reel:[A-Za-z0-9_-]{5,40}#\\d{1,3}$'}, 'note': {'type': 'string', 'maxLength': 200}}}}}, 'required': ['value', 'cites'], 'additionalProperties': False}}, 'required': ['outfit'], 'additionalProperties': False}, 'profile_side': {'type': 'object', 'properties': {'bio_cta': {'type': 'object', 'properties': {'quote': {'type': 'string', 'maxLength': 200}, 'cites': {'type': 'array', 'maxItems': 1, 'items': {'enum': ['bio']}}}, 'required': ['quote'], 'additionalProperties': False}, 'link': {'type': 'object', 'properties': {'type': {'type': 'string', 'maxLength': 60}, 'host': {'type': 'string', 'pattern': '^[a-z0-9.-]{0,120}$'}}, 'required': ['type'], 'additionalProperties': False}, 'pins': {'type': 'array', 'maxItems': 6, 'items': {'type': 'object', 'properties': {'code': {'type': 'string', 'pattern': '^[A-Za-z0-9_-]{5,40}$'}, 'shows': {'type': 'string', 'maxLength': 200}}, 'required': ['code'], 'additionalProperties': False}}, 'highlights': {'type': 'array', 'maxItems': 6, 'items': {'type': 'object', 'properties': {'title': {'type': 'string', 'maxLength': 60}, 'shows': {'type': 'string', 'maxLength': 200}}, 'required': ['title'], 'additionalProperties': False}}, 'grid': {'type': 'object', 'properties': {'shows': {'type': 'string', 'maxLength': 200}, 'cites': {'type': 'array', 'maxItems': 12, 'items': {'type': 'string', 'pattern': '^grid:[A-Za-z0-9_-]{5,40}$'}}}, 'required': ['shows'], 'additionalProperties': False}, 'stories': {'type': 'object', 'properties': {'seen': {'const': False}}, 'required': [], 'additionalProperties': False}}, 'required': [], 'additionalProperties': False}}, 'required': ['core_desire', 'desire_group', 'remembered_for', 'role', 'persona', 'face_body', 'confidence'], 'additionalProperties': False}, 'request_id': {'type': 'string', 'pattern': '^[A-Za-z0-9_.:-]{1,120}$'}, 'reason': {'type': 'string', 'minLength': 1, 'maxLength': 500}}, 'required': ['handle', 'fingerprint', 'card', 'request_id', 'reason'], 'additionalProperties': False},
+         "v266 card v3 (Market bot only; request_id market-...): save ONE competitor card after reading her pack as ONE batch, profile"
+         " first (marketing_market_pack: profile = bio, link host, highlight titles, pinned posts, grid of any post type), then her Reels."
+         " v2 blocks as before (persona + cites, face_body, outside_patterns; the cluster block is server-filled). v3 halves: reel_side ="
+         " {outfit: {value (plain words), cites: 3+ reel:<code>#<frame>}}; profile_side = bio_cta {quote found in her bio}, link"
+         " {type, host}, pins (her pinned codes only), highlights (her titles only), grid {shows, cites grid:<code>}, stories {seen:"
+         " false} (Stories are never viewed). clarity is counted by hole.fm (never send it). Her profile visits / link taps are never"
+         " written. Ethnicity, nationality and age are never read or written. A changed pack (fingerprint) or the same pack twice is refused."),
+    Tool("marketing_market_labels_save", "marketing", "marketing.tasks.write",
+         {"type": "object", "properties": {
+             "handle": {"type": "string", "pattern": "^@?[A-Za-z0-9_.]{1,60}$"},
+             "fingerprint": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+             "labels": {"type": "object", "maxProperties": 11},
+             "request_id": {"type": "string", "pattern": "^market-labels-[A-Za-z0-9_.:-]{1,100}$"},
+             "reason": {"type": "string", "minLength": 1, "maxLength": 500}},
+          "required": ["handle", "fingerprint", "labels", "request_id", "reason"], "additionalProperties": False},
+         "marketbot-1202 (Market bot only; request_id market-labels-...): save ONE creator's labels (verticals, look_family, age_band,"
+         " face, build, chest, hair_colour, hair_length, persona, positioning, differs) from her dossier (marketing_market_pack)."
+         " Codebook values only, each with evidence {reel, at_s, saw} / {grid, saw} / {bio}; persona and positioning need 20+ labelled"
+         " Reels of hers cited in rests_on, else not_enough_data. Refused with the reason when a rule breaks; changes since her last"
+         " labels are flagged. Skill market-labels."),
+    Tool("marketing_reel_verdict_save", "marketing", "marketing.tasks.write",
+         obj({"item": {"type": "string", "pattern": r"^[A-Za-z0-9_.:-]{1,120}$"},
+              "verdict": {"type": "string", "enum": ["PASS", "FAIL", "FIX", "UNSURE"]},
+              "lines": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z][A-Z_]{1,30}$"}, "maxItems": 12},
+              "seconds": TXT(20), "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+              "saw": TXT(600), "request_id": REQ, "reason": REASON},
+             ["item", "verdict", "lines", "seconds", "confidence", "request_id", "reason"]),
+         "checklist-1203 (Reviewer only; request_id reviewer-...): record the Reel Inspector's verdict on ONE Reel (its RV id, or the"
+         " answer-key file name in a test) by the shared CHECKLIST.md: PASS (lines [] or [\"OK\"]), FAIL / FIX / UNSURE with the"
+         " checklist line ids, the second(s), confidence and what you saw. Shadow: recorded and scored against Elle's decisions, never"
+         " posts or blocks anything. Refused with the reason when a part breaks the checklist format."),
+    Tool("marketing_market_memo_save", "marketing", "marketing.tasks.write",
+         obj({"memo": obj({"changed": TXT(1200), "why": TXT(1200), "drop": TXT(300), "crowding": TXT(600),
+                           "bets": {"type": "array", "minItems": 1, "maxItems": 3, "items": obj({"kind": {"enum": ["cluster", "desire", "format"]},
+                                    "target": TXT(80), "why": TXT(300), "n": {"type": "integer", "minimum": 1, "maximum": 100000}}, ["kind", "target", "n"])},
+                           "creators_to_add": {"type": "array", "maxItems": 10, "items": TXT(60)}}, ["bets"]),
+              "request_id": REQ, "reason": REASON}, ["memo", "request_id", "reason"]),
+         "v253 (Market bot only; request_id market-...): this ISO week's market memo: what changed, why, 1-3 bets (cluster / desire /"
+         " format + target + the sample n), one thing to drop, crowding, creators to add (people add them). Refused on a stale feed."
+         " A second save the same week revises it; the bet ledger keeps one row per week + target."),
+    Tool("marketing_market_desire_merge", "marketing", "marketing.tasks.write",
+         obj({"target": TXT(80), "action": {"enum": ["merge", "new", "apart"]}, "into": TXT(80), "why": TXT(400), "differs_from": TXT(80),
+              "request_id": REQ, "reason": REASON}, ["target", "action", "why", "request_id", "reason"]),
+         "v253 (the MERGER = the Market bot's main agent only; request_id market-merge-...): answer one pending desire or one"
+         " near-duplicate pair (marketing_market_view due). merge = target into an existing group (every card moves); new = a pending"
+         " desire is truly different (30+ chars why; differs_from when it is close to a group); apart = two real groups that look alike"
+         " differ (30+ chars why). Logged with the reason; the bank still changes only on Vincent's approval."),
+    Tool("marketing_label_queue", "marketing", "marketing.tasks.write",
+         obj({"batch": TXT(120)}, []),
+         "labeller-1202 (Labeller only): the open label batch: its Reels (link, local video, length, caption, audio name), the"
+         " format, desire, place, hook and sound lists, and the SOP name (label-reel). Read only.", True),
+    Tool("marketing_label_save", "marketing", "marketing.tasks.write",
+         obj({"code": TXT(40), "label": {"type": "object", "maxProperties": 24}, "model": TXT(60),
+              "request_id": REQ, "reason": REASON}, ["code", "label", "request_id", "reason"]),
+         "labeller-1202 (Labeller only; request_id labeller-...): save one Reel's label: ONE format and ONE desire from the closed"
+         " lists, each with evidence \"<second>s: ...\", place, what_happens, words, language, us_cues, hook, sound_type, with_man."
+         " Refused without evidence, off the lists (desire new needs desire_new name + differs), or with a vertical / cluster_guess:"
+         " the vertical is computed by code (format x desire)."),
+    Tool("marketing_story_pick_queue", "marketing", "marketing.tasks.write",
+         obj({"account": {"type": "string", "pattern": r"^[A-Za-z0-9_.:-]{1,80}$"}}, []),
+         "storycar-1203 (Story Picker, on the Story Maker): per Story account its empty slots in the next 14 days (1 CTA selfie, 1"
+         " scenery / daily life, 1 selfie a day), Elle's open overrules, and per slot type the eligible Story ideas (newest first,"
+         " with what they show). SOP skill 'story-picker'. Read only.", True),
+    Tool("marketing_story_pick_save", "marketing", "marketing.tasks.write",
+         obj({"account": {"type": "string", "pattern": r"^[A-Za-z0-9_.:-]{1,80}$"},
+              "day": {"type": "string", "pattern": r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+              "slot": {"type": "string", "enum": ["cta_selfie", "scenery_daily", "selfie"]},
+              "item": {"type": "string", "pattern": r"^[a-z0-9._]{1,30}:[0-9]{1,30}$"},
+              "why": TXT(300), "request_id": REQ, "reason": REASON},
+             ["account", "day", "slot", "item", "request_id", "reason"]),
+         "storycar-1203 (Story Picker only; request_id storypicker-...): fill ONE empty Story slot (account, ICT day inside the next"
+         " 14 days, slot) with one Story idea (item = story_inspo id) and why it fits her and the day. Refused with the reason when"
+         " the slot is taken, the day is outside the window, the idea does not fit the slot's type (scenery = a picture), its"
+         " creator is paused / removed / skipped, or the idea is on the same account within 14 days. A pick leaves only by Elle's"
+         " overrule; refill overruled slots first."),
+    Tool("marketing_market_options_save", "marketing", "marketing.tasks.write",
+         {'type': 'object', 'properties': {'desire': {'type': 'string', 'maxLength': 80}, 'step': {'enum': ['face', 'persona', 'position', 'brand']}, 'options': {'type': 'array', 'minItems': 1, 'maxItems': 3, 'items': {'type': 'object', 'maxProperties': 14, 'additionalProperties': {'type': 'string', 'maxLength': 400}, 'properties': {'persona_code': {'anyOf': [{'enum': ['alt_performance', 'anime', 'city_lifestyle', 'cooking_host', 'cosplay', 'everyday', 'fashion_sporty', 'fitness', 'glamour', 'goth_alt', 'hobby_host', 'occupation', 'quirky_conversational', 'sports_entertainment', 'travel_beach', 'unclear']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'face_code': {'anyOf': [{'enum': ['balanced', 'cant_tell', 'defined', 'soft']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'build_code': {'anyOf': [{'enum': ['athletic', 'cant_tell', 'curvy', 'petite', 'plus', 'slim']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'chest_code': {'anyOf': [{'enum': ['cant_tell', 'large', 'medium', 'small']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}}}}, 'request_id': {'type': 'string', 'pattern': '^[A-Za-z0-9_.:-]{1,120}$'}, 'reason': {'type': 'string', 'minLength': 1, 'maxLength': 500}}, 'required': ['desire', 'step', 'options', 'request_id', 'reason'], 'additionalProperties': False},
+         "v265 (Market bot only; request_id market-...): 1-3 options for one workshop step of one desire (the bank key), using only"
+         " that step's fields (+ why). Step persona: persona_code; step face: face_code, build_code, chest_code: codebook keys next to the"
+         " free text (required once card v2 is live). age_look is refused. People pick with Use this on the positioning workshop."),
+    Tool("marketing_positioning_codebook", "marketing", "marketing.tasks.write",
+         {'type': 'object', 'properties': {}, 'required': [], 'additionalProperties': False},
+         "v265 (poscards-1122) the positioning codebook: every persona and face / body value (definition, must see, never, examples,"
+         " state fixed / provisional), banned words, the rule numbers, and the live cluster bank (id, name, DNA, live / provisional)."
+         " The single source every card, option, second read and gold read is checked against. Read only.", True),
+    Tool("marketing_codebook_second_read_save", "marketing", "marketing.tasks.write",
+         {'type': 'object', 'properties': {'id': {'type': 'string', 'pattern': '^[a-z_]{4,20}:[A-Za-z0-9_.:-]{1,130}$'}, 'answers': {'type': 'array', 'minItems': 1, 'maxItems': 20, 'items': {'type': 'object', 'properties': {'handle': {'type': 'string', 'pattern': '^@?[A-Za-z0-9_.]{1,60}$'}, 'value': {'type': 'string', 'pattern': "^[A-Za-z0-9_ /&'-]{2,60}$"}, 'same_as': {'type': 'string', 'pattern': '^(N?C[0-9]{1,3}|none)$'}}, 'required': [], 'additionalProperties': False}}, 'request_id': {'type': 'string', 'pattern': '^[A-Za-z0-9_.:-]{1,120}$'}, 'reason': {'type': 'string', 'minLength': 1, 'maxLength': 500}}, 'required': ['id', 'answers', 'request_id', 'reason'], 'additionalProperties': False},
+         "v265 (the second blind reader = an Analyst worker, never the proposer; request_id second-...): answer one pending second read"
+         " from the wake row codebook:second:<id>. A value proposal: answers = [{handle, value}] one per creator; the blind pass uses only"
+         " current codebook values, the shown pass may also give the proposed key. A cluster group (id cluster:<key>): answers ="
+         " [{same_as: an existing cluster id or none}]. hole.fm then merges, adds (provisional 30 days) or waits."),
+    Tool("marketing_gold_pack", "marketing", "marketing.tasks.write",
+         {'type': 'object', 'properties': {'handle': {'type': 'string', 'pattern': '^@?[A-Za-z0-9_.]{1,60}$'}}, 'required': ['handle'], 'additionalProperties': False},
+         "v265 (Market bot) one gold-set creator's BLIND pack for the monthly gold check (due item market:gold:<month>:<handle>):"
+         " her fresh pack without her card, her gold row or any old read. Read only.", True),
+    Tool("marketing_gold_read_save", "marketing", "marketing.tasks.write",
+         {'type': 'object', 'properties': {'handle': {'type': 'string', 'pattern': '^@?[A-Za-z0-9_.]{1,60}$'}, 'card': {'type': 'object', 'properties': {'persona': {'type': 'object', 'properties': {'value': {'anyOf': [{'enum': ['alt_performance', 'anime', 'city_lifestyle', 'cooking_host', 'cosplay', 'everyday', 'fashion_sporty', 'fitness', 'glamour', 'goth_alt', 'hobby_host', 'occupation', 'quirky_conversational', 'sports_entertainment', 'travel_beach', 'unclear']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'cites': {'type': 'array', 'maxItems': 12, 'items': {'type': 'object', 'additionalProperties': False, 'required': ['id'], 'properties': {'id': {'type': 'string', 'pattern': '^(reel:[A-Za-z0-9_-]{5,40}#\\d{1,3}|(grid|pin):[A-Za-z0-9_-]{5,40}|bio)$'}, 'note': {'type': 'string', 'maxLength': 200}}}}}, 'required': ['value'], 'additionalProperties': False}, 'face': {'anyOf': [{'enum': ['balanced', 'cant_tell', 'defined', 'soft']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'build': {'anyOf': [{'enum': ['athletic', 'cant_tell', 'curvy', 'petite', 'plus', 'slim']}, {'type': 'string', 'pattern': '^[a-z0-9_]{2,40}$'}]}, 'clusters': {'type': 'array', 'maxItems': 3, 'items': {'type': 'string', 'pattern': '^N?C[0-9]{1,3}$'}}}, 'required': ['persona', 'face', 'build'], 'additionalProperties': False}, 'request_id': {'type': 'string', 'pattern': '^[A-Za-z0-9_.:-]{1,120}$'}, 'reason': {'type': 'string', 'minLength': 1, 'maxLength': 500}}, 'required': ['handle', 'card', 'request_id', 'reason'], 'additionalProperties': False},
+         "v265 (Market bot; request_id gold-...): save the BLIND read of one sampled gold creator: persona {value, cites}, face, build"
+         " (codebook keys, unclear / cant_tell allowed), up to 3 cluster ids. Stored in the gold file for this month (never on her card);"
+         " the month's agreement (persona, face + build, cluster) is recomputed on each save."),
+    Tool("marketing_pattern_batch", "marketing", "marketing.tasks.write",
+         {'type': 'object', 'properties': {'week': {'type': 'string', 'pattern': '^\\d{4}-W\\d{2}$'}, 'part': {'type': 'integer', 'minimum': 1, 'maximum': 4}}, 'required': [], 'additionalProperties': False},
+         "v266 (Reader A, upbank-1125) the weekly pattern batch: the week's parts (file name in state/reel_facts, request id, Reels,"
+         " saved or not), the pattern table (bank + watch + resting patterns with their structure) and, with part, that part's card"
+         " (what to do + the answer shape). Read the part FILE whole before answering; frames sit beside it. Read only.", True),
+    Tool("marketing_pattern_batch_save", "marketing", "marketing.tasks.write",
+         {'type': 'object', 'properties': {'result': {'type': 'object', 'properties': {'week': {'type': 'string', 'pattern': '^\\d{4}-W\\d{2}$'}, 'part': {'type': 'integer', 'minimum': 1, 'maximum': 4}, 'patterns': {'type': 'array', 'maxItems': 20, 'items': {'type': 'object', 'properties': {'ref': {'type': 'string', 'pattern': '^new:\\d{1,2}$'}, 'name': {'type': 'string', 'maxLength': 80}, 'situation': {'type': 'string', 'maxLength': 300}, 'central_action': {'type': 'string', 'maxLength': 300}, 'hook': {'type': 'string', 'maxLength': 300}, 'format': {'type': 'string', 'pattern': '^[a-z_]{3,40}$'}, 'payoff': {'type': 'string', 'maxLength': 300}, 'differs_from': {'type': 'string', 'maxLength': 400}}, 'required': ['ref', 'name', 'situation', 'central_action', 'hook', 'format', 'payoff'], 'additionalProperties': False}}, 'reels': {'type': 'array', 'minItems': 1, 'maxItems': 80, 'items': {'type': 'object', 'properties': {'code': {'type': 'string', 'pattern': '^[A-Za-z0-9_-]{5,40}$'}, 'pattern': {'type': 'string', 'pattern': '^(N?C\\d{1,3}|new:\\d{1,2}|none|unavailable)$'}, 'fit': {'type': 'integer', 'minimum': 0, 'maximum': 100}, 'us': {'type': 'object', 'properties': {'language': {'type': 'integer', 'minimum': 0, 'maximum': 30}, 'cultural_specificity': {'type': 'integer', 'minimum': 0, 'maximum': 25}, 'non_primitive_hook': {'type': 'integer', 'minimum': 0, 'maximum': 20}}, 'required': ['language', 'cultural_specificity', 'non_primitive_hook'], 'additionalProperties': False}, 'note': {'type': 'string', 'maxLength': 400}}, 'required': ['code', 'pattern', 'fit', 'us'], 'additionalProperties': False}}, 'pairs': {'type': 'array', 'maxItems': 40, 'items': {'type': 'object', 'properties': {'a': {'type': 'string', 'pattern': '^N?C\\d{1,3}$'}, 'b': {'type': 'string', 'pattern': '^N?C\\d{1,3}$'}, 'same': {'type': 'boolean'}, 'why': {'type': 'string', 'maxLength': 400}}, 'required': ['a', 'b', 'same', 'why'], 'additionalProperties': False}}}, 'required': ['week', 'part', 'reels'], 'additionalProperties': False}, 'reader': {'type': 'string', 'pattern': '^(analyst|analyst worker [1-9])$'}, 'request_id': {'type': 'string', 'pattern': '^pattern-\\d{4}-W\\d{2}-p[1-4]$'}, 'reason': {'type': 'string', 'minLength': 1, 'maxLength': 500}}, 'required': ['result', 'reader', 'request_id', 'reason'], 'additionalProperties': False},
+         "v266 (the Analyst or an Analyst Worker; reader analyst / analyst worker N; request_id = the part's pattern-<week>-p<k>):"
+         " ONE save per part. Every Reel of the part gets exactly one row: an existing pattern id, new:<n> defined in patterns (all five"
+         " fields), none (one-off) or unavailable (deleted). Every pair listed in the file is answered (same true/false + why). Checked"
+         " whole: a missing Reel, an unknown id or a near-duplicate new pattern (name it, or differs_from 30+ characters) refuses the"
+         " whole save and writes nothing. The same request id again returns the first answer."),
     Tool("marketing_desire_bank", "marketing", "marketing.tasks.write",
          obj({}, []),
          "v224 the competitor desire GROUPS (v225: the evidence the fixed bank is built from; the bank itself = marketing_desire_pos),"
@@ -675,7 +806,7 @@ TOOLS = (
          " solve/reopen/reassign/snooze/bump: same as problems_update. wake_ack: after a hole.fm wake, report each item"
          " (wake_id, item_ids, ack_state, bot = you)."),
     Tool("marketing_cluster_reel_add", "marketing", "marketing.tasks.write",
-         obj({"cluster_id": CLUSTER_ID, "reel": obj({"url": {"type": "string", "pattern": r"^https://(www\.)?instagram\.com/(reel|reels|p|tv)/[A-Za-z0-9_-]+([/?#]\S*)?$", "maxLength": 300},
+         obj({"cluster_id": CLUSTER_ID, "reel": obj({"url": {"type": "string", "pattern": r"^https://(www\.)?instagram\.com/([A-Za-z0-9._]{1,40}/)?(reel|reels|p|tv)/[A-Za-z0-9_-]+([/?#]\S*)?$", "maxLength": 300},
               "handle": {"type": "string", "pattern": r"^@?[A-Za-z0-9._]{1,40}$"}, "summary": TXT(1000), "views": _N, "likes": _N, "comments": _N,
               "duration_seconds": _N}, ["url"]), **EDIT}, ["cluster_id", "reel", "expected_revision", "request_id", "reason"]),
          "Add a source Reel to a Strategy Cluster (or move an already saved Reel there) through the app's cluster service. A new Reel"
@@ -920,14 +1051,16 @@ TOOLS = (
          "Make this Test the active Test (the dashboard's Activate): the business state points at it without inventing missing"
          " parent values. owner_approved=true only on the owner's exact instruction." + OWNER_NOTE),
     Tool("marketing_test_start_production", "marketing", "marketing.tasks.write",
-         obj({"test_id": TEST_ID, "expected_revision": REV, "request_id": REQ, "reason": REASON}, ["test_id", "expected_revision", "request_id", "reason"]),
+         obj({"test_id": TEST_ID, "decided_by": DECIDED_BY, "owner_instruction": TXT(400), "expected_revision": REV, "request_id": REQ,
+              "reason": REASON}, ["test_id", "decided_by", "expected_revision", "request_id", "reason"]),
          "Start Production from a passed Stage A Test (the dashboard's Start production): the Test must be the active Test;"
-         " the app creates the Production Test and makes it active. The app refuses if Stage A has not passed." + OWNER_NOTE),
+         " the app creates the Production Test and makes it active. The app refuses if Stage A has not passed." + DECIDED_NOTE + OWNER_NOTE),
     Tool("marketing_test_failed_set", "marketing", "marketing.tasks.write",
          obj({"test_id": TEST_ID, "failed": {"type": "boolean"}, "failure_reason": {"type": "string", "maxLength": 500},
-              "expected_revision": REV, "request_id": REQ, "reason": REASON}, ["test_id", "failed", "expected_revision", "request_id", "reason"]),
+              "decided_by": DECIDED_BY, "owner_instruction": TXT(400),
+              "expected_revision": REV, "request_id": REQ, "reason": REASON}, ["test_id", "failed", "decided_by", "expected_revision", "request_id", "reason"]),
          "Mark a Test failed with a reason, or undo it (failed=false), as the owner does on the dashboard; a failed Test leaves"
-         " Today and shows under the Failed filter. Evidence is kept." + OWNER_NOTE),
+         " Today and shows under the Failed filter. Evidence is kept." + DECIDED_NOTE + OWNER_NOTE),
     Tool("marketing_funnel_manual_save", "marketing", "marketing.tasks.write",
          obj({"profile_id": ID, "link_clicks": NUM0, "subs": NUM0, "card_clicks": NUM0, "fanvue_clicks": NUM0, "revenue": NUM0, "cost": NUM0,
               "expected_revision": REV, "request_id": REQ, "reason": REASON}, ["profile_id", "expected_revision", "request_id", "reason"]),
@@ -1289,12 +1422,13 @@ TOOLS = (
          " batches, and the criterion settings. Qualification recycles these at zero credits. Since v228 (Vincent 2026-10-28 23:12 ICT) a Reel is banked AUTOMATICALLY when its 48 h read meets this rule (no hand-add): counts, newest and last_sync (reads_waiting = 48 h reads whose numbers pass but whose USR evidence is missing or unverified: record it with marketing_usr_evidence_record). Read only.", True),
     Tool("qual_bank_add", "marketing", "marketing.tasks.write",
          obj({"profile_id": {'type': 'string', 'minLength': 1, 'maxLength': 120, 'pattern': '^[A-Za-z0-9_.:-]{1,120}$'}, "reel_url": {"type": "string", "minLength": 20, "maxLength": 300,
-              "pattern": r"^https://www[.]instagram[.]com/reel/[A-Za-z0-9_-]{5,40}/?$"},
+              "pattern": r"^https://www[.]instagram[.]com/reel/[A-Za-z0-9_-]{5,40}/?([?#]\S*)?$"},
               "owner_instruction": TXT(400), "note": TXT(400), "request_id": REQ, "reason": REASON},
              ["profile_id", "reel_url", "request_id", "reason"]),
          "Qualification bank: add one posted Reel by hand (rarely needed since v228: a passing 48 h read is banked automatically; it needs a USR reading in hole.fm). USR >= 30 %, 100+ views and a"
          " 48 h+ read are required; traceable-geography / lineage gaps can be waived only with owner_instruction (Vincent's"
-         " own words), which is recorded. The server copies the media within minutes (status pending_media -> active).", False),
+         " own words), which is recorded. The server copies the media within minutes (status pending_media -> active). A share"
+         " link's ?igsh= (or any ?/#) tail is accepted and dropped: the bank keeps the plain Reel URL.", False),
     Tool("qual_batch_build", "marketing", "marketing.tasks.write",
          obj({"account": {'type': 'string', 'minLength': 1, 'maxLength': 120, 'pattern': '^[A-Za-z0-9_.:-]{1,120}$'}, "dry_run": {"type": "boolean"}, "request_id": REQ, "reason": REASON},
              ["account", "request_id", "reason"]),
@@ -1752,8 +1886,11 @@ TOOLS = (
          " when marketing_reel_post_check is clean; at the Test's planned time (POSTING_TIME on next steps) or pass"
          " scheduled_for (ISO with timezone). trial:true = a trial Reel (non-followers only). The post is queued and the"
          " server sends it within a minute: read the result with marketing_reel_posts (published = live and linked to the"
-         " Reel and its Test). One post per RV; a repeated request_id replays its saved result; a failed or unknown post is"
-         " never retried automatically - report it.", destructive=True),
+         " Reel and its Test). One post per RV; a repeated request_id replays its saved result. A FAILED post (Zernio refused it"
+         " and holds no post) is queued once more by autopost under a new request_id (-r2); a failed"
+         " retry waits for a person. An UNKNOWN post (it may be live) is never resent. While Zernio"
+         " refuses for payment (402) nothing is sent and the post stays queued. Report failed and unknown"
+         " posts.", destructive=True),
     Tool("marketing_carousel_post_check", "marketing", "marketing.tasks.write",
          obj({"job_id": TXT(160), "ec_id": TXT(120), "test_id": TEST_ID, "caption": {"type": "string", "maxLength": 2200},
               "scheduled_for": {"type": "string", "maxLength": 40}}, ["job_id", "ec_id", "test_id"]),
@@ -1837,11 +1974,11 @@ TOOLS = (
     Tool("marketing_qualification_override", "marketing", "marketing.tasks.write",
          obj({"test_id": TXT(80), "override": {"anyOf": [obj({"usr": {"type": "number"}, "combined_reach": {"type": "number"},
                                                               "pvr": {"type": "number"}, "basis": TXT(400)}, ["basis"]), {"type": "null"}]},
-              "owner_instruction": TXT(400), "expected_revision": REV, "request_id": REQ, "reason": REASON},
-             ["test_id", "override", "owner_instruction", "expected_revision", "request_id", "reason"]),
+              "decided_by": DECIDED_BY, "owner_instruction": TXT(400), "expected_revision": REV, "request_id": REQ, "reason": REASON},
+             ["test_id", "override", "decided_by", "owner_instruction", "expected_revision", "request_id", "reason"]),
          "The Tests page \"Edit numbers\": owner-edited headline numbers for an exception (usr, combined_reach, pvr + basis),"
          " or null to go back to what the Reels add up to. Edited values are scored; computed ones stay visible. Revision from"
-         " marketing_qualification_read_context." + " Needs owner_instruction (the owner's own words)." + OWNER_NOTE, destructive=True),
+         " marketing_qualification_read_context." + " Needs owner_instruction (the owner's own words)." + DECIDED_NOTE + OWNER_NOTE, destructive=True),
     Tool("marketing_dashboard_job", "marketing", "marketing.tasks.write",
          obj({"kind": {"type": "string", "enum": ["zernio_candidates", "zernio_assign", "zernio_sync", "media_cleanup_apply"]},
               "profile_id": TXT(120), "days": {"type": "integer", "minimum": 7, "maximum": 366}, "test_id": TXT(80),
@@ -1856,6 +1993,51 @@ TOOLS = (
     Tool("marketing_dashboard_jobs", "marketing", "marketing.tasks.write",
          obj({"request_id": REQ, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}, []),
          "Queued dashboard jobs and their results (status queued / running / done / failed). Read only.", True),
+    Tool("marketing_reel_edit", "marketing", "marketing.tasks.write",
+         obj({"ec_id": {"type": "string", "pattern": r"^[A-Za-z0-9_-]{3,80}$"}, "rv_id": {"type": "string", "pattern": r"^[A-Za-z0-9_-]{3,80}$"},
+              "keep": {"type": "array", "minItems": 1, "maxItems": 12,
+                       "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0, "maximum": 600}}},
+              "crop": obj({"x": {"type": "number", "minimum": 0, "maximum": 1}, "y": {"type": "number", "minimum": 0, "maximum": 1},
+                           "w": {"type": "number", "minimum": 0.3, "maximum": 1}, "h": {"type": "number", "minimum": 0.3, "maximum": 1}},
+                          ["x", "y", "w", "h"]),
+              "text": {"type": "string", "minLength": 4, "maxLength": 500}, "request_id": REQ, "reason": REASON},
+             ["ec_id", "rv_id", "request_id", "reason"]),
+         "v271 (F14, Vincent Nov 11 \"make a bot can use and edit it live for us\"): cut, crop or zoom ONE Reel that waits in Review,"
+         " as Elle does in the Review editor (ffmpeg on the server, 0 credits). Give keep (the parts to KEEP, in seconds, e.g."
+         " [[0, 7.5], [9, 14]]) and/or crop (shares of the frame, at least 0.3 wide and high; zoom = a centred crop), or text in plain"
+         " words ('cut the last 2 seconds', 'cut from 3 to 5.5', 'zoom in 20%', 'crop the top 10%'). Words the server cannot read open"
+         " ONE AI ask that watches and hears the video and only PROPOSES keep / crop: read it with marketing_reel_edit_status, then call"
+         " again with that keep / crop (new request_id) to save it. The dashboard host makes the edit within a minute; the new file is"
+         " attached to the SAME Reel (the old one stays in its history) and comes back to Review to be judged again. The edit is"
+         " recorded under the bot (bot:<role> from a grok-<role>- request_id), never under a person. Same limits as people, counted"
+         " together: one edit at a time, 30 a day, 40 AI asks a day, at least 3 s kept, never a posted Reel.", destructive=True),
+    Tool("marketing_reel_edit_status", "marketing", "marketing.tasks.write",
+         obj({"request_id": REQ}, ["request_id"]),
+         "v271 (F14) the state of one marketing_reel_edit by its request_id: the queue job (queued / running / done / failed + why),"
+         " then the edit (queued / rendering / done / failed) or the AI ask (watching / done with its proposed keep / crop and what it"
+         " did). Read only.", True),
+    Tool("marketing_carousel_plan", "marketing", "marketing.tasks.write", obj({}, []),
+         "v271 (F12) this week's carousel plan (items per account, status, brand check), the carousel clusters (CC ids, never Reel"
+         " verticals), Elle's training, the newest planning commands with their result, whether carousel MAKING is held"
+         " (making_hold: R-LAUNCH-HOLD) and how to write a command. Read only.", True),
+    Tool("marketing_carousel_plan_command", "marketing", "marketing.tasks.write",
+         obj({"command": {"type": "string", "maxLength": 1000,
+                          "pattern": r"^(CONFIRM|EDIT|DROP|ADD|TRAIN|PROPOSE|RERUN|CLUSTER_PROPOSE|CLUSTER_CONFIRM|CLUSTER_EDIT|CLUSTER_RETIRE)( [^\n\r]{1,990})?$"},
+              "request_id": REQ, "reason": REASON}, ["command", "request_id", "reason"]),
+         "v271 (F12) ONE planning command for the weekly carousel plan, the same line a wake_ack note carries ('VERB key=value ... |"
+         " text'; see marketing_carousel_plan how), with no wake needed. The role comes from the request_id: grok-rosie- (Elle's words)"
+         " CONFIRM brand=pass / EDIT / DROP / ADD / TRAIN / CLUSTER_CONFIRM / CLUSTER_EDIT / CLUSTER_RETIRE; grok-strategist- PROPOSE /"
+         " CLUSTER_PROPOSE; grok-chief- (and rosie / strategist) RERUN. Checked at once (role, shape, carousel cluster ids CCn, no text"
+         " on slides) and applied by the server within a minute. Plans only: it starts no job, render or post (making stays held while"
+         " making_hold is set; SUBMIT, AUDIT, SOURCE and SCORE keep their own paths)."),
+    Tool("marketing_rules_read", "marketing", "marketing.tasks.write",
+         obj({"ids": {"type": "array", "minItems": 1, "maxItems": 40, "uniqueItems": True,
+                      "items": {"type": "string", "pattern": r"^R-[A-Z0-9][A-Z0-9-]{0,60}$"}},
+              "changed_since": {"type": "string", "pattern": r"^[0-9]{4}[.][0-9]{2}[.][0-9]{2}-[0-9]{1,4}$"}}, []),
+         "v274 (BOT-4) the LIVE rules of record, read from the table the server keeps (state/rules_of_record.json), never the synced"
+         " copy: the table version, when it took effect, and the rules. ids (up to 40, e.g. [\"R-LAUNCH-HOLD\"]) -> their full texts"
+         " (unknown ids are listed apart); changed_since=<version> (e.g. 2026.12.02-10) -> which rules changed after that version, with"
+         " their current texts; neither -> the index (id, area, first words). Quote the version with any rule you cite. Read only.", True),
     Tool("marketing_okr_month_create", "marketing", "marketing.tasks.write",
          obj({"month": {"type": "string", "pattern": r"^\d{4}-\d{2}$"},
               "objectives": {"type": "array", "minItems": 1, "maxItems": 6, "items": obj({"title": TXT(200), "macro": TXT(4),
@@ -2002,6 +2184,23 @@ TOOLS = (
          " key result and Account OS posting cadence is left unchanged; calculated progress/actuals are never written and no"
          " provider is refreshed." + OWNER_NOTE, destructive=True),
 )
+# ---- v267 (verticals-1130): vertical-named ALIASES of the cluster tools. Each alias is a copy of the old Tool entry with the
+# ---- new name (same domain / scope / schema / flags) and the SAME handler (install: handlers[new] = handlers[old]). Old names
+# ---- keep working unchanged; descriptions of both speak of verticals. No handler logic or id pattern changes here.
+VERTICAL_ALIASES = {'marketing_cluster_edit_context': 'marketing_vertical_edit_context', 'marketing_cluster_reel_tag': 'marketing_vertical_reel_tag', 'marketing_cluster_desire_save': 'marketing_vertical_desire_save', 'marketing_cluster_tags_propose': 'marketing_vertical_tags_propose', 'marketing_cluster_tags_confirm': 'marketing_vertical_tags_confirm', 'marketing_cluster_reel_add': 'marketing_vertical_reel_add', 'marketing_cluster_evidence': 'marketing_vertical_evidence', 'marketing_cluster_evidence_review': 'marketing_vertical_evidence_review', 'marketing_next_cluster_confirm': 'marketing_next_vertical_confirm', 'marketing_cluster_save': 'marketing_vertical_save', 'marketing_carousel_cluster_save': 'marketing_carousel_vertical_save'}
+_V267_DESC = {'marketing_cluster_edit_context': "Read verticals for editing: without arguments the vertical list; with cluster_id (a vertical id, e.g. C5) that vertical's saved source Reels (paged) and its revision for adding a Reel; with content_id one source Reel and its revision for tagging. Every source Reel row has used / used_by (EC ids) / use_count / uses_remaining (an EC card or a published Reel's lineage names it, incl. qualification ECs) and each vertical a source_use summary {total, judged, unscored, used, unused_ready}. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_vertical_edit_context (same tool; both names work).", 'marketing_vertical_edit_context': "Read verticals for editing: without arguments the vertical list; with cluster_id (a vertical id, e.g. C5) that vertical's saved source Reels (paged) and its revision for adding a Reel; with content_id one source Reel and its revision for tagging. Every source Reel row has used / used_by (EC ids) / use_count / uses_remaining (an EC card or a published Reel's lineage names it, incl. qualification ECs) and each vertical a source_use summary {total, judged, unscored, used, unused_ready}. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_cluster_edit_context (the older name, still works).", 'marketing_cluster_reel_tag': "Tag or re-tag one saved source Reel through the app's vertical (cluster) service: move it to another existing vertical (patch.normalized_cluster_id = the vertical id), set its performance tag, fit grade, US-fit score, selection bucket, operator note or its H/S/T/A/Q/P breakdown. Saved as an operator override; the source evidence snapshot is never changed and nothing is deleted. Moving a Reel never creates a vertical. Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_vertical_reel_tag (same tool; both names work).", 'marketing_vertical_reel_tag': "Tag or re-tag one saved source Reel through the app's vertical (cluster) service: move it to another existing vertical (patch.normalized_cluster_id = the vertical id), set its performance tag, fit grade, US-fit score, selection bucket, operator note or its H/S/T/A/Q/P breakdown. Saved as an operator override; the source evidence snapshot is never changed and nothing is deleted. Moving a Reel never creates a vertical. Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_cluster_reel_tag (the older name, still works).", 'marketing_cluster_desire_save': "Grok Analyst only; request_id grok-analyst-...: PROPOSE the desire tag of a vertical in the catalog (cluster_id = the vertical id) = desire_group must be a desire key of the FIXED bank (marketing_desire_pos; same as marketing_vertical_tags_propose with desire only); the Strategist confirms (marketing_vertical_tags_confirm). Stored as a tag (history kept); the next-vertical pick shows it with the bank strength. Never picks, confirms or creates a vertical: the next-vertical pick stays Vincent's (marketing_next_vertical_confirm). Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_vertical_desire_save (same tool; both names work).", 'marketing_vertical_desire_save': "Grok Analyst only; request_id grok-analyst-...: PROPOSE the desire tag of a vertical in the catalog (cluster_id = the vertical id) = desire_group must be a desire key of the FIXED bank (marketing_desire_pos; same as marketing_vertical_tags_propose with desire only); the Strategist confirms (marketing_vertical_tags_confirm). Stored as a tag (history kept); the next-vertical pick shows it with the bank strength. Never picks, confirms or creates a vertical: the next-vertical pick stays Vincent's (marketing_next_vertical_confirm). Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_cluster_desire_save (the older name, still works).", 'marketing_cluster_tags_propose': "Grok Analyst only; request_id grok-analyst-...: propose a catalog vertical's TWO tags (cluster_id = the vertical id): desire = one desire key of the fixed bank (approved list, or the pending proposal) and / or pos = POS-01 / POS-02 (which POS set it belongs to). Only the Strategist's confirm makes a tag count. Never picks or creates a vertical (the pick is Vincent's: marketing_next_vertical_confirm). Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_vertical_tags_propose (same tool; both names work).", 'marketing_vertical_tags_propose': "Grok Analyst only; request_id grok-analyst-...: propose a catalog vertical's TWO tags (cluster_id = the vertical id): desire = one desire key of the fixed bank (approved list, or the pending proposal) and / or pos = POS-01 / POS-02 (which POS set it belongs to). Only the Strategist's confirm makes a tag count. Never picks or creates a vertical (the pick is Vincent's: marketing_next_vertical_confirm). Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_cluster_tags_propose (the older name, still works).", 'marketing_cluster_tags_confirm': "Grok Strategist only; request_id grok-strategist-...: confirm a vertical's desire tag (APPROVED bank only; a desire other than the Analyst's proposal needs the reason) and / or POS fit (POS-02 only once Vincent approved the POS-02 set). Confirmed tags drive desire / POS status and the next-vertical filter; the pick stays Vincent's. A tag never creates a vertical. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_vertical_tags_confirm (same tool; both names work).", 'marketing_vertical_tags_confirm': "Grok Strategist only; request_id grok-strategist-...: confirm a vertical's desire tag (APPROVED bank only; a desire other than the Analyst's proposal needs the reason) and / or POS fit (POS-02 only once Vincent approved the POS-02 set). Confirmed tags drive desire / POS status and the next-vertical filter; the pick stays Vincent's. A tag never creates a vertical. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_cluster_tags_confirm (the older name, still works).", 'marketing_cluster_reel_add': "Add a source Reel to an existing vertical (cluster_id = the vertical id), or move an already saved Reel there, through the app's vertical (cluster) service. A new Reel is marked operator-added and UNSCORED with analysis pending; nothing is scraped or downloaded. expected_revision is the vertical's revision from marketing_vertical_edit_context. Adding a Reel never creates a vertical. Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_vertical_reel_add (same tool; both names work).", 'marketing_vertical_reel_add': "Add a source Reel to an existing vertical (cluster_id = the vertical id), or move an already saved Reel there, through the app's vertical (cluster) service. A new Reel is marked operator-added and UNSCORED with analysis pending; nothing is scraped or downloaded. expected_revision is the vertical's revision from marketing_vertical_edit_context. Adding a Reel never creates a vertical. Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_cluster_reel_add (the older name, still works).", 'marketing_cluster_evidence': "Each vertical's current evidence level next to the level its evidence now supports (UNPROVEN, PROMISING, MARKET VALIDATED from source Reels across independent creators; TESTING / CORE / ARCHIVED from OUR content Tests), why, the owned Tests, and what is missing (primary role, seven-criteria assessment). Account qualification Tests only inform the US direction. Proposals only; the owner decides. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_vertical_evidence (same tool; both names work).", 'marketing_vertical_evidence': "Each vertical's current evidence level next to the level its evidence now supports (UNPROVEN, PROMISING, MARKET VALIDATED from source Reels across independent creators; TESTING / CORE / ARCHIVED from OUR content Tests), why, the owned Tests, and what is missing (primary role, seven-criteria assessment). Account qualification Tests only inform the US direction. Proposals only; the owner decides. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_cluster_evidence (the older name, still works).", 'marketing_cluster_evidence_review': "Record the owner's call on a vertical (cluster_id = the vertical id): evidence level, primary role and/or the seven-criteria assessment (criteria = {market_proof|brand_fit|icp_fit|character_signal|conversation_potential|platform_continuity|monetization_fit|repeatability: {grade: High|Medium|Low|Unknown, reason}}). Pass the owner's own words; the previous values stay in the vertical's evidence history. Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_vertical_evidence_review (same tool; both names work).", 'marketing_vertical_evidence_review': "Record the owner's call on a vertical (cluster_id = the vertical id): evidence level, primary role and/or the seven-criteria assessment (criteria = {market_proof|brand_fit|icp_fit|character_signal|conversation_potential|platform_continuity|monetization_fit|repeatability: {grade: High|Medium|Low|Unknown, reason}}). Pass the owner's own words; the previous values stay in the vertical's evidence history. Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_cluster_evidence_review (the older name, still works).", 'marketing_next_cluster_confirm': "Confirm the vertical of an account's NEXT test (the Next steps START_NEXT_CLUSTER / next-vertical pick); the argument is still named cluster and holds the vertical id (e.g. C5). Needs owner_instruction (the owner's own words). Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_next_vertical_confirm (same tool; both names work).", 'marketing_next_vertical_confirm': "Confirm the vertical of an account's NEXT test (the Next steps START_NEXT_CLUSTER / next-vertical pick); the argument is still named cluster and holds the vertical id (e.g. C5). Needs owner_instruction (the owner's own words). Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_next_cluster_confirm (the older name, still works).", 'marketing_cluster_save': "Create a Reel vertical (no cluster_id; expected_revision = catalog_revision from marketing_vertical_edit_context) or edit one (cluster_id + that vertical's revision; the vertical's fields go in cluster) through the vertical (cluster) service, as the Clusters page does. A NEW vertical is created ONLY on Vincent's own word: the list is closed, so never on a bot's own initiative, from a proposal or to file an odd Reel. Source evidence is never changed. Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_vertical_save (same tool; both names work).", 'marketing_vertical_save': "Create a Reel vertical (no cluster_id; expected_revision = catalog_revision from marketing_vertical_edit_context) or edit one (cluster_id + that vertical's revision; the vertical's fields go in cluster) through the vertical (cluster) service, as the Clusters page does. A NEW vertical is created ONLY on Vincent's own word: the list is closed, so never on a bot's own initiative, from a proposal or to file an odd Reel. Source evidence is never changed. Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_cluster_save (the older name, still works).", 'marketing_carousel_cluster_save': "Create a carousel vertical (cluster without cluster_id), edit one (cluster_id + cluster), or assign a carousel to an existing vertical (cluster_id + assign_content_id) through the Carousel cluster service. A NEW carousel vertical is created ONLY on Vincent's own word (the list is closed); assigning a carousel creates nothing. Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_carousel_vertical_save (same tool; both names work).", 'marketing_carousel_vertical_save': "Create a carousel vertical (cluster without cluster_id), edit one (cluster_id + cluster), or assign a carousel to an existing vertical (cluster_id + assign_content_id) through the Carousel cluster service. A NEW carousel vertical is created ONLY on Vincent's own word (the list is closed); assigning a carousel creates nothing. Owner-only; acts on the authenticated owner's workspace unless member is passed. Requires a current revision, a unique request_id and a reason; a retried request_id replays its saved result; a stale revision is rejected. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_carousel_cluster_save (the older name, still works)."}
+
+
+def _v267_tools(tools):
+    import dataclasses
+    out = [dataclasses.replace(t, description=_V267_DESC.get(t.name, t.description)) for t in tools]
+    out += [dataclasses.replace(t, name=VERTICAL_ALIASES[t.name], schema=copy.deepcopy(t.schema),
+                                description=_V267_DESC[VERTICAL_ALIASES[t.name]]) for t in tools if t.name in VERTICAL_ALIASES]
+    return tuple(out)
+
+
+TOOLS = _v267_tools(TOOLS)
+
 BY_NAME = {t.name: t for t in TOOLS}
 NAMES = frozenset(BY_NAME)
 SELF_OPS = {"self_goal_edit_context": "self.goal_context", "self_goal_create": "self.goal_create", "self_goal_update": "self.goal_update",
@@ -2033,6 +2232,54 @@ def detailed(code, message, status, detail):
 def _owner(p):
     if not (p.tenant == "main" and p.owner == "Vincent" and p.role == "owner"):
         raise Fault("forbidden", "Only the agency owner may use this planning operation", 403)
+
+
+def _machine_plan(op, a, now=None):
+    """v273 (H22-fix, release4-1202): the autopilot's own plan row for this Test change, or None. Read from state/autoloop.json
+    (the file AG reads; bots cannot write it): the hourly run's 'would' list (preview), its done or failed actions, and its own
+    'The autopilot could not ...' questions, each no older than PLAN_MAX_AGE_S. Matched on the Test and the change:
+    decision = "decision V" / "record V"; production = PRODUCTION_STAGE_B / "start Production"; failed = a park / close.
+    Clearing a decision, unfailing and the numbers override are never the autopilot's plan."""
+    import re as _re
+    from datetime import datetime as _dt, timezone as _tz
+    st = None
+    for path in AG.PATHS:
+        try:
+            with open(path.replace("autopilot_effective.json", "autoloop.json"), encoding="utf-8") as fh:
+                st = json.load(fh)
+            break
+        except (OSError, ValueError):
+            continue
+    if not isinstance(st, dict):
+        return None
+    now = time.time() if now is None else now
+
+    def fresh(at):
+        try:
+            t = _dt.strptime(str(at)[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=_tz.utc).timestamp()
+        except ValueError:
+            return False
+        return -300 <= now - t <= PLAN_MAX_AGE_S
+
+    if op == "decision":
+        if not a.get("value"):
+            return None
+        pat = _re.compile(r"\b(?:decision|record) " + _re.escape(str(a["value"])) + r"\b")
+    elif op == "production_started":
+        pat = _re.compile(r"\bPRODUCTION_STAGE_B\b|\bstart Production\b|\bProduction \S+ started\b")
+    elif op == "failed":
+        pat = _re.compile(r"\bpark|\bclose this (?:cluster|vertical)\b", _re.I)
+    else:
+        return None
+    rows = [(r, st.get("last_run")) for r in st.get("would") or [] if isinstance(r, dict)]
+    rows += [(r, r.get("at")) for r in st.get("actions") or [] if isinstance(r, dict)]
+    rows += [(e, e.get("since")) for e in (st.get("exceptions") or {}).values() if isinstance(e, dict)
+             and e.get("status") == "open" and str(e.get("question") or "").startswith("The autopilot could not")]
+    for r, at in rows:
+        text = " ".join(str(r.get(k) or "") for k in ("code", "result", "summary", "question", "error"))
+        if r.get("test_id") == a.get("test_id") and fresh(at) and pat.search(text):
+            return {**{k: r[k] for k in ("id", "rule", "code") if r.get(k)}, "seen_at": at, "text": text.strip()[:200]}
+    return None
 
 
 def supported(backend, name, p):
@@ -2317,7 +2564,7 @@ class Planning:
                                           " -> bio_link_taps. Type link_clicks only if the Reel's Insights shows it; otherwise leave it empty."}},
                 "revision": self._qual_rev(camp)}
 
-    def _qual_write(self, p, a, op):
+    def _qual_write(self, p, a, op, decision=False):
         _owner(p)
         RS = self.backend._m("reel_schedule")
         S = RS.S
@@ -2333,6 +2580,7 @@ class Planning:
                 if prior.get("fingerprint") != fingerprint:
                     raise Fault("request_conflict", "This request ID was already used for a different read change", 409)
                 return {**prior["result"], "replayed": True}
+            who = self._decision_actor(p, a, op) if decision else None   # v273 (H22-fix): refused here, nothing written
             if self._qual_rev(camp) != a["expected_revision"]:
                 raise Fault("revision_conflict", "The Test's read changed; read marketing_qualification_read_context again", 409)
             rows_before = copy.deepcopy((camp.get("qualification_read") or {}).get("rows") or [])
@@ -2342,7 +2590,8 @@ class Planning:
 
             def upsert(c):
                 box["receipt"] = {"request_id": a["request_id"], "fingerprint": fingerprint, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                                  "by": p.subject, "owner": p.owner, "op": op, "reason": a["reason"], "before_revision": a["expected_revision"]}
+                                  "by": p.subject, "owner": p.owner, "op": op, "reason": a["reason"], "before_revision": a["expected_revision"],
+                                  **({"decided_by": who} if who else {})}
                 box["camp"] = c
                 return original({**c, "mcp_read_receipts": (receipts + [box["receipt"]])[-200:]})
             S.upsert_campaign = upsert
@@ -2382,7 +2631,9 @@ class Planning:
                       "gate": gate, "revision": self._qual_rev(after), "before_revision": a["expected_revision"],
                       "provider_refresh_performed": False, "replayed": False}
             # Keep the result with the receipt so a retry returns it (second write inside the same lock).
-            box["receipt"]["result"] = {k: result[k] for k in ("owner", "test_id", "record_id", "changed_fields", "read_version", "revision", "before_revision")}
+            if who:
+                result["decided_by"] = who
+            box["receipt"]["result"] = {k: result[k] for k in ("owner", "test_id", "record_id", "changed_fields", "read_version", "revision", "before_revision", "decided_by") if k in result}
             original({**after, "mcp_read_receipts": (receipts + [box["receipt"]])[-200:]})
             return result
 
@@ -2390,7 +2641,26 @@ class Planning:
         return self._qual_write(p, a, "row")
 
     def qual_decision(self, p, a):
-        return self._qual_write(p, a, "decision")
+        return self._qual_write(p, a, "decision", decision=True)
+
+    def _decision_actor(self, p, a, op):
+        """v273 (H22-fix, release4-1202): who decided this Test change. decided_by Vincent / Elle: owner_instruction must carry that
+        person's words (kept on the receipt). decided_by autopilot: only what the autopilot's own last run planned on this Test within
+        PLAN_MAX_AGE_S (_machine_plan); a bot cannot invent it. Anything else is refused before any write."""
+        who = a.get("decided_by")
+        words = str(a.get("owner_instruction") or "").strip()
+        if who in ("Vincent", "Elle"):
+            if not words:
+                raise Fault("owner_instruction_required", f"decided_by {who}: pass owner_instruction with {who}'s own words", 400)
+            return {"decided_by": who, "words": words[:400]}
+        if who == "autopilot":
+            row = _machine_plan(op, a)
+            if not row:
+                raise Fault("not_the_machines_plan", "decided_by autopilot: the autopilot's last run (state/autoloop.json, read with"
+                            " marketing_autopilot) did not plan this change on this Test in the last 2 h. A bot never decides a Test by"
+                            " itself: pass decided_by Vincent or Elle with their own words in owner_instruction.", 409)
+            return {"decided_by": "autopilot", "plan": row}
+        raise Fault("decided_by_required", "Say who decided: decided_by autopilot, Vincent or Elle", 400)
 
     # ---------------- Strategy Clusters (native cluster_intelligence overrides) ----------------
     @staticmethod
@@ -2711,6 +2981,175 @@ class Planning:
                 reason=a["reason"]))
             return {"record_id": (r.get("read") or {}).get("handle") or a["handle"], **r}
         return self._mkt_write(p, a, "competitor_read_saved", work, grant="market_desire")
+    # ---- v253 (market-bot-1111, Vincent 2026-11-11): the Market bot, core/market_pack.py + core/market_bot.py (UNPINNED) ----
+    def _mb_only(self, a, tool):
+        if not str(a.get("request_id") or "").startswith("market-"):
+            raise Fault("forbidden", f"{tool}: the Market bot saves this (request_id market-...)", 403)
+    def market_pack(self, p, a):
+        _owner(p)
+        with self.backend._read_context():
+            r = self._v196_native(lambda: self.backend._m("market_pack").pack(a["handle"]))
+            if not r:
+                raise Fault("not_found", "not a watched creator (people add creators on the Sourcing page)", 404)
+            return {"owner": p.owner, **r}
+    def market_view(self, p, a):
+        _owner(p)
+        with self.backend._read_context():
+            def v():
+                MB = self.backend._m("market_bot")
+                rec = MB.view()
+                try:
+                    import json as _j
+                    tr = _j.loads((MB.ROOT / "state" / "market_trends.json").read_text(encoding="utf-8"))
+                    trends = {"generated_at": tr.get("generated_at"), "rising": tr.get("rising"), "falling": tr.get("falling"),
+                              "desire": ((tr.get("dims") or {}).get("desire") or {}).get("items")}
+                except Exception:  # noqa: BLE001
+                    trends = None
+                return {**rec, "score": MB.judge_bets(), "due": MB.due(), "trends": trends}
+            return {"owner": p.owner, **self._v196_native(v)}
+    def market_card_save(self, p, a):
+        self._mb_only(a, "marketing_market_card_save")
+        def work():
+            r = self._v196_native(lambda: self.backend._m("market_bot").card_save(
+                a["handle"], a["card"], fingerprint_seen=a["fingerprint"], by="mcp:" + p.owner, request_id=a["request_id"]))
+            return {"record_id": (r.get("card") or {}).get("handle") or a["handle"], **r}
+        return self._mkt_write(p, a, "market_card_saved", work, grant="market_card_v2")   # v265: + value proposals, label queue
+    # ---- v279 (connector-1203): marketbot-1202 labels + checklist-1203 shadow verdicts (core/market_bot, core/reel_inspector) ----
+    def market_labels_save(self, p, a):
+        self._mb_only(a, "marketing_market_labels_save")
+        def work():
+            r = self._v196_native(lambda: self.backend._m("market_bot").labels_save(
+                a["handle"], a["labels"], fingerprint_seen=a["fingerprint"], by="mcp:" + p.owner, request_id=a["request_id"]))
+            return {"record_id": r.get("handle") or a["handle"], **r}
+        return self._mkt_write(p, a, "market_labels_saved", work, grant="market_card_v2")
+    def reel_verdict_save(self, p, a):
+        if not str(a.get("request_id") or "").startswith("reviewer-"):
+            raise Fault("forbidden", "marketing_reel_verdict_save: the Reviewer saves verdicts (request_id reviewer-...)", 403)
+        def work():
+            RI = self.backend._m("reel_inspector")
+            try:
+                r = RI.verdict_save(item=a["item"], verdict=a["verdict"], lines=a.get("lines") or [], seconds=a.get("seconds") or "-",
+                                    confidence=a["confidence"], saw=a.get("saw") or "", by="mcp:" + p.owner, request_id=a["request_id"])
+            except RI.Refused as exc:
+                raise Fault("refused", str(exc)[:900], 422)
+            return {"record_id": a["item"], **r}
+        return self._mkt_write(p, a, "reel_verdict_saved", work, grant="reel_verdicts")
+    def market_memo_save(self, p, a):
+        self._mb_only(a, "marketing_market_memo_save")
+        def work():
+            r = self._v196_native(lambda: self.backend._m("market_bot").memo_save(a["memo"], by="mcp:" + p.owner, request_id=a["request_id"]))
+            return {"record_id": (r.get("memo") or {}).get("week") or "memo", **r}
+        return self._mkt_write(p, a, "market_memo_saved", work, grant="market_desire")
+    def market_options_save(self, p, a):
+        self._mb_only(a, "marketing_market_options_save")
+        def work():
+            r = self._v196_native(lambda: self.backend._m("market_bot").options_save(
+                a["desire"], a["step"], a["options"], by="mcp:" + p.owner, request_id=a["request_id"]))
+            return {"record_id": a["desire"] + ":" + a["step"], **r}
+        return self._mkt_write(p, a, "market_options_saved", work, grant="market_desire")
+    def market_desire_merge(self, p, a):
+        if not str(a.get("request_id") or "").startswith("market-merge-"):
+            raise Fault("forbidden", "marketing_market_desire_merge: the merger answers this (request_id market-merge-...)", 403)
+        def work():
+            r = self._v196_native(lambda: self.backend._m("market_bot").merge_save(
+                a["target"], a["action"], into=a.get("into") or "", why=a.get("why") or "", differs_from=a.get("differs_from") or "",
+                by="mcp:" + p.owner, request_id=a["request_id"]))
+            return {"record_id": r.get("target") or a["target"], **r}
+        return self._mkt_write(p, a, "market_desire_merged", work, grant="market_desire")
+    # ---- v279 (connector-1203): labeller-1202, core/labeller.py (UNPINNED) ----
+    def label_queue(self, p, a):
+        _owner(p)
+        with self.backend._read_context():
+            return {"owner": p.owner, **self._v196_native(lambda: self.backend._m("labeller").batch_view(a.get("batch") or None))}
+    def label_save(self, p, a):
+        if not str(a.get("request_id") or "").startswith("labeller-"):
+            raise Fault("forbidden", "marketing_label_save: the Labeller saves labels (request_id labeller-...)", 403)
+        def work():
+            LB = self.backend._m("labeller")
+            try:
+                r = LB.save(a["code"], a["label"], by="mcp:" + p.owner, request_id=a["request_id"], model=a.get("model") or "")
+            except LB.Refused as exc:
+                raise Fault("refused", str(exc)[:900], 422)
+            return {"record_id": a["code"], **r}
+        return self._mkt_write(p, a, "label_saved", work, grant="labels")
+    # ---- v280 (storycar-1203): Story Picker, core/story_picker.py (UNPINNED) ----
+    def story_pick_queue(self, p, a):
+        _owner(p)
+        with self.backend._read_context():
+            return {"owner": p.owner, **self._v196_native(lambda: self.backend._m("story_picker").queue(a.get("account") or None))}
+    def story_pick_save(self, p, a):
+        if not str(a.get("request_id") or "").startswith("storypicker-"):
+            raise Fault("forbidden", "marketing_story_pick_save: the Story Picker saves picks (request_id storypicker-...)", 403)
+        def work():
+            SP = self.backend._m("story_picker")
+            try:
+                r = SP.pick_save(a["account"], a["day"], a["slot"], a["item"], by="mcp:" + p.owner, request_id=a["request_id"],
+                                 why=a.get("why") or "")
+            except SP.Refused as exc:
+                raise Fault("refused", str(exc)[:900], 422)
+            return {"record_id": f"{a['account']}:{a['day']}:{a['slot']}", **r}
+        return self._mkt_write(p, a, "story_pick_saved", work, grant="story_picks")
+    # ---- v265 (poscards-1122 Task 12): positioning cards v2 - core/positioning_codebook, positioning_values, positioning_gold (UNPINNED) ----
+    def positioning_codebook(self, p, a):
+        _owner(p)
+        with self.backend._read_context():
+            def v():
+                PC = self.backend._m("positioning_codebook")
+                book = PC.load()
+                try:
+                    bank = PC.clusters()
+                except Exception as exc:  # noqa: BLE001 - the codebook still answers when the bank cannot be read
+                    bank = {"error": type(exc).__name__}
+                return {"codebook": book, "rules": book.get("rules"), "clusters": bank}
+            return {"owner": p.owner, **self._v196_native(v)}
+    def codebook_second_read_save(self, p, a):
+        if not str(a.get("request_id") or "").startswith("second-"):
+            raise Fault("forbidden", "marketing_codebook_second_read_save: the second blind reader saves this (request_id second-...)", 403)
+        def work():
+            r = self._v196_native(lambda: self.backend._m("positioning_values").second_read_save(
+                a["id"], a["answers"], by="second-reader:mcp:" + p.owner, request_id=a["request_id"]))
+            return {"record_id": a["id"], **r}
+        return self._mkt_write(p, a, "codebook_second_read_saved", work, grant="positioning_values")
+    def gold_pack(self, p, a):
+        _owner(p)
+        with self.backend._read_context():
+            return {"owner": p.owner, **self._v196_native(lambda: self.backend._m("positioning_gold").blind_pack(a["handle"]))}
+    def gold_read_save(self, p, a):
+        if not str(a.get("request_id") or "").startswith("gold-"):
+            raise Fault("forbidden", "marketing_gold_read_save: the gold blind read is saved with request_id gold-...", 403)
+        def work():
+            r = self._v196_native(lambda: self.backend._m("positioning_gold").read_save(
+                a["handle"], a["card"], by="mcp:" + p.owner, request_id=a["request_id"]))
+            return {"record_id": r.get("handle") or a["handle"], **r}
+        return self._mkt_write(p, a, "gold_read_saved", work, grant="positioning_gold")
+    # ---- v266 (upbank-1125 Task 2.5): the weekly pattern batch - core/pattern_batch (UNPINNED) ----
+    def pattern_batch(self, p, a):
+        _owner(p)
+        with self.backend._read_context():
+            def v():
+                PB = self.backend._m("pattern_batch")
+                CB = self.backend._m("cluster_bank")
+                idx = PB.index()
+                weeks = idx.get("weeks") or {}
+                wk = a.get("week") or (max(weeks) if weeks else None)
+                w = weeks.get(wk) or {}
+                parts = [{"part": x.get("k"), "file": x.get("file"), "request_id": x.get("request_id"), "reels": len(x.get("codes") or []),
+                          "saved": bool(x.get("saved"))} for x in w.get("parts") or []]
+                out = {"week": wk, "parts": parts, "wait_labels": w.get("wait_labels"), "rolled": w.get("rolled")}
+                if a.get("part") and wk:
+                    out["card"] = PB.card_text(wk, int(a["part"]))
+                sup = (PB._read(PB.ROOT / "state" / "source_supply.json", {}) or {}).get("clusters") or {}
+                out["patterns"] = PB.patterns(CB.load(), PB._catalog(), sup)[:60]
+                return out
+            return {"owner": p.owner, **self._v196_native(v)}
+    def pattern_batch_save(self, p, a):
+        rid = str(a.get("request_id") or "")
+        if not (rid.startswith("pattern-") and "-W" in rid and "-p" in rid):
+            raise Fault("forbidden", "marketing_pattern_batch_save: request_id is the part's pattern-<week>-p<k>", 403)
+        def work():
+            r = self._v196_native(lambda: self.backend._m("pattern_batch").save(a["result"], by=a["reader"], request_id=rid))
+            return {"record_id": rid, **r}
+        return self._mkt_write(p, a, "pattern_batch_saved", work, grant="pattern_batch")
     def desire_bank(self, p, a):
         _owner(p)
         with self.backend._read_context():
@@ -2835,7 +3274,8 @@ class Planning:
         with self.backend._read_context():
             return {"owner": p.owner, **self._md_read(lambda M: M.overview())}
     def desire_bank_propose(self, p, a):
-        self._v225_role(a, "analyst", "marketing_desire_bank_propose")
+        if not str(a.get("request_id") or "").startswith("market-"):   # v253: the Market bot may propose too
+            self._v225_role(a, "analyst", "marketing_desire_bank_propose")
         return self._v225_write(p, a, "desire_bank_proposed", lambda M: M.bank_propose(
             a["desires"], by="mcp:" + p.owner, request_id=a["request_id"], reason=a["reason"]), "desire_bank")
     def desire_bank_decide(self, p, a):
@@ -3481,7 +3921,7 @@ class Planning:
     def reel_assign(self, p, a):
         return self._reel_write(p, a, "test_assignment", lambda RW: RW.assign_test(a["ec_id"], a["test_id"], expected_revision=a["expected_revision"], actor="holefm_private_mcp"))
 
-    def _test_step(self, p, a, op, work, grant=None):
+    def _test_step(self, p, a, op, work, grant=None, decision=False):
         """Run one native Test action under the Tests lock after checking the Test revision; idempotent receipt."""
         _owner(p)
         from hole_mcp.write_guard import extra_grant
@@ -3498,6 +3938,7 @@ class Planning:
                 if prior["fingerprint"] != fingerprint:
                     raise Fault("request_conflict", "This request ID was already used for a different Test change", 409)
                 return {**json.loads(prior["result"]), "replayed": True}
+            who = self._decision_actor(p, a, op) if decision else None   # v273 (H22-fix): refused here, nothing written
             with S.campaigns_lock():
                 raw = S.get_campaign(a["test_id"])
                 if raw is None:
@@ -3518,7 +3959,8 @@ class Planning:
             result = {"owner": p.owner, "test_id": a["test_id"], "result_test_id": row.get("id"), "revision": rev(row) if row else None,
                       "before_revision": a["expected_revision"], "stage": row.get("ofm_stage") or row.get("stage"),
                       "versions": [str(v.get("version")) for v in row.get("variants") or []], "failed": bool(row.get("failed")),
-                      "active_test_id": active, "changed_fields": [{"field": op}], "replayed": False}
+                      "active_test_id": active, "changed_fields": [{"field": op}], "replayed": False,
+                      **({"decided_by": who} if who else {})}
             db.execute("INSERT INTO test_step_receipts VALUES(?,?,?,?,?,?)", (key, fingerprint, json.dumps(result), p.subject, a["reason"],
                                                                              time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
             return result
@@ -3545,10 +3987,11 @@ class Planning:
             if c:
                 self.backend._m("business_state").bind_campaign(c)
             return c
-        return self._test_step(p, a, "production_started", work, grant="business_state")
+        return self._test_step(p, a, "production_started", work, grant="business_state", decision=True)
 
     def test_failed_set(self, p, a):
-        return self._test_step(p, a, "failed" if a["failed"] else "unfailed", lambda S, F, raw: F.fail_campaign(a["test_id"], a.get("failure_reason") or "", a["failed"]))
+        return self._test_step(p, a, "failed" if a["failed"] else "unfailed", lambda S, F, raw: F.fail_campaign(a["test_id"], a.get("failure_reason") or "", a["failed"]),
+                               decision=True)
 
     def _mkt_write(self, p, a, op, work, grant=None):
         """One native Marketing action with an idempotent receipt, under an optional per-call write grant."""
@@ -4121,7 +4564,8 @@ class Planning:
     def qual_bank_add(self, p, a):
         def work():
             Q = self.backend._m("qual_bank")
-            return self._v196_native(lambda: Q.add(a["profile_id"], a["reel_url"], by="mcp:" + p.owner,
+            url = a["reel_url"].split("?", 1)[0].split("#", 1)[0]   # F10 v269: a share link's ?igsh= tail is dropped
+            return self._v196_native(lambda: Q.add(a["profile_id"], url, by="mcp:" + p.owner,
                                                    owner_instruction=a.get("owner_instruction") or "", note=a.get("note") or ""))
         return self._mkt_write(p, a, "qual_bank_added", work, grant="qual_bank")
 
@@ -4689,7 +5133,8 @@ class Planning:
             r = self.backend._m("reel_post").enqueue(a["ec_id"], a["rv_id"], caption=a["caption"], request_id=a["request_id"],
                                                      trial=bool(a.get("trial")), scheduled_for=a.get("scheduled_for") or "",
                                                      test_id=a.get("test_id") or "", share_to_feed=a.get("share_to_feed"),
-                                                     actor="mcp:" + p.owner)
+                                                     actor="mcp:" + p.owner,
+                                                     reason=a["reason"])   # F09 v268: the reason goes in explicitly
             return {"record_id": a["request_id"], "status": r.get("status"), "test_id": r.get("test_id"),
                     "next": "The server sends it within a minute: check marketing_reel_posts."}
         return self._mkt_write(p, a, "reel_post", work, grant="reel_posts")
@@ -4891,7 +5336,7 @@ class Planning:
 
     def qual_override(self, p, a):
         self._need_words(a)
-        return self._qual_write(p, a, "override")
+        return self._qual_write(p, a, "override", decision=True)
 
     def dashboard_job(self, p, a):
         if a["kind"] == "media_cleanup_apply":
@@ -4909,6 +5354,106 @@ class Planning:
         _owner(p)
         with self.backend._read_context():
             return {"owner": p.owner, "jobs": self.backend._m("mcp_jobs").recent(int(a.get("limit") or 20), a.get("request_id") or "")}
+
+    # ---- v271 (release round 3a, release3-1202) ----
+    def reel_edit(self, p, a):
+        """F14: a bot's cut / crop / zoom of one Reel in Review. This worker may start no process, so the edit is queued for the
+        dashboard host (core/mcp_jobs.py kind reel_edit, run within a minute by reels-mcp-jobs) under the mcp_jobs grant. The edit is
+        recorded under the bot (bot:<role> from a grok-<role>- request_id; else bot:connector), never under a person."""
+        import re
+        if not (a.get("keep") or a.get("crop") or str(a.get("text") or "").strip()):
+            raise Fault("invalid_arguments", "marketing_reel_edit: give keep / crop, or text in plain words", 400)
+        m = re.match(r"^grok-([a-z][a-z0-9_]{1,30})-", str(a["request_id"]))
+        actor = "bot:" + (m.group(1) if m else "connector")
+
+        def work():
+            args = {"rv_id": a["rv_id"], "ec_id": a["ec_id"], "actor": actor, **{k: a[k] for k in ("keep", "crop", "text") if a.get(k)}}
+            r = self.backend._m("mcp_jobs").enqueue("reel_edit", args, request_id=a["request_id"], by="mcp:" + p.owner, reason=a["reason"][:300])
+            return {"record_id": a["request_id"], "kind": "reel_edit", "status": r["status"], "by": actor,
+                    "next": "The dashboard host makes the edit within a minute: read marketing_reel_edit_status with this request_id."}
+        return self._mkt_write(p, a, "reel_edit_queued", work, grant="mcp_jobs")
+
+    def reel_edit_status(self, p, a):
+        _owner(p)
+        with self.backend._read_context():
+            jobs = [j for j in self.backend._m("mcp_jobs").recent(request_id=a["request_id"]) if j.get("kind") == "reel_edit"]
+            if not jobs:
+                raise Fault("not_found", "No Reel edit has this request_id (marketing_reel_edit queues one)", 404)
+            j = jobs[-1]
+            out = {"owner": p.owner, "request_id": j.get("request_id"), "job": j.get("status"), "error": j.get("error"),
+                   "by": (j.get("args") or {}).get("actor"), "result": j.get("result")}
+            eid = str((j.get("result") or {}).get("id") or "")
+            if eid:
+                RE = self.backend._m("reel_edit")
+                out["edit"] = RE.ai_status(eid) if eid.startswith("ai-") else RE.status(eid)
+            return out
+
+    def carousel_plan(self, p, a):
+        _owner(p)
+        with self.backend._read_context():
+            CP, WD = self.backend._m("carousel_plan"), self.backend._m("wake_dispatch")
+            out = {"owner": p.owner, **CP.summary(compact=True)}
+            out["commands"] = WD.carousel_commands(10)
+            out["making_hold"] = CP.making_hold()
+            out["how"] = CP.HOW
+            return out
+
+    def carousel_plan_command(self, p, a):
+        import re
+        rid = str(a["request_id"])
+        m = re.match(r"^grok-(rosie|strategist|chief)-", rid)
+        if not m:
+            raise Fault("forbidden", "marketing_carousel_plan_command: request_id grok-rosie-... (Elle's words), grok-strategist-... or grok-chief-...", 403)
+
+        def work():
+            r = self.backend._m("wake_dispatch").carousel_command(m.group(1), a["command"], by="mcp:" + p.owner)
+            return {"record_id": rid, **r}
+        return self._mkt_write(p, a, "carousel_plan_command", work, grant="ops")
+
+    # ---- v274 (release round 4, release4-1202): BOT-4 ----
+    def rules_read(self, p, a):
+        """BOT-4: the live rules of record through core/rules_of_record.load_strict (a missing, half-written or empty table is said,
+        never read as 'no rule'), so bots quote the live table and its version instead of a synced copy. Read only."""
+        import re
+        _owner(p)
+        with self.backend._read_context():
+            RR = self.backend._m("rules_of_record")
+            try:
+                t = RR.load_strict()
+            except Exception as exc:
+                if type(exc).__name__ == "TableUnreadable":
+                    raise Fault("rules_unreadable", str(exc)[:300], 503) from None
+                raise
+        rows = {r.get("id"): r for r in t.get("rules") or [] if isinstance(r, dict) and r.get("id")}
+
+        def full(r):
+            return {"id": r.get("id"), "area": r.get("area"), "text": r.get("text"), "value": r.get("value")}
+        out = {"owner": p.owner, "version": t.get("version"), "effective": t.get("effective"), "count": len(rows),
+               "source": "state/rules_of_record.json (live table)"}
+        if a.get("changed_since"):
+            hist = [h for h in t.get("history") or [] if isinstance(h, dict)]
+            at = next((i for i, h in enumerate(hist) if h.get("version") == a["changed_since"]), None)
+            if at is None:
+                raise Fault("not_found", f"Rule table version {a['changed_since']} is not in the table history (live: {t.get('version')})", 404)
+            changed, ids = [], []
+            for h in hist[at + 1:]:
+                rid = []
+                for c in h.get("changes") or []:
+                    m = re.match(r"^(R-[A-Z0-9][A-Z0-9-]*)", str(c))
+                    if m and m.group(1) not in rid:
+                        rid.append(m.group(1))
+                changed.append({"version": h.get("version"), "effective": h.get("effective"), "rule_ids": rid})
+                ids += [x for x in rid if x not in ids]
+            out.update(since=a["changed_since"], changed=changed, rules=[full(rows[i]) for i in ids if i in rows],
+                       retired=[i for i in ids if i not in rows])
+            return out
+        if a.get("ids"):
+            out.update(rules=[full(rows[i]) for i in a["ids"] if i in rows], unknown_ids=[i for i in a["ids"] if i not in rows])
+            return out
+        out.update(index=[{"id": i, "area": r.get("area"), "head": str(r.get("text") or "")[:140]} for i, r in rows.items()],
+                   how="Pass ids (up to 40) for the full texts, or changed_since=<version> for what changed after that version."
+                       " Quote the version with any rule you cite.")
+        return out
 
     def _goals_call(self, fn):
         G = self.backend._m("goals")
@@ -5349,11 +5894,12 @@ def install(catalog):
                 "marketing_qualification_read_context": planning.qual_context, "marketing_qualification_read_save": planning.qual_save,
                 "marketing_qualification_decision": planning.qual_decision,
                 "marketing_cluster_edit_context": planning.cluster_context, "marketing_cluster_reel_tag": planning.cluster_tag,
-                "marketing_cluster_reel_add": planning.cluster_add, "marketing_production_factory_update": planning.production_factory_update, "marketing_production_owner_override": planning.production_owner_override, "marketing_production_owner_override_revoke": planning.production_owner_override_revoke, "marketing_usr_package_unbind": planning.usr_package_unbind, "marketing_usr_mappings_clear": planning.usr_mappings_clear, "marketing_usr_frame_audit": planning.usr_frame_audit, "marketing_usr_frame_status": planning.usr_frame_status, "marketing_usr_frame_score_save": planning.usr_frame_score_save, "marketing_usr_vault": planning.usr_vault, "marketing_usr_lessons_update": planning.usr_lessons_update, "marketing_usr_market_reel_flag": planning.usr_market_reel_flag, "marketing_usr_frame_config": planning.usr_frame_config, "marketing_reel_brief": planning.reel_brief, "marketing_reel_brief_save": planning.reel_brief_save, "marketing_look_library": planning.look_library, "marketing_look_library_save": planning.look_library_save, "marketing_outfit_variant_prep": planning.outfit_variant_prep, "marketing_test_labels": planning.test_labels, "marketing_competitor_reads": planning.competitor_reads, "marketing_competitor_read_prep": planning.competitor_read_prep, "marketing_competitor_read_save": planning.competitor_read_save, "marketing_desire_bank": planning.desire_bank, "marketing_cluster_desire_save": planning.cluster_desire_save, "marketing_model_check": planning.model_check, "marketing_desire_pos": planning.desire_pos, "marketing_system_map": planning.system_map, "problems_log": planning.problems_log, "problems_update": planning.problems_update, "problems_summary": planning.problems_summary, "ops_summary": planning.ops_summary, "ops_update": planning.ops_update, "marketing_desire_bank_propose": planning.desire_bank_propose, "marketing_desire_bank_decide": planning.desire_bank_decide, "marketing_cluster_tags_propose": planning.cluster_tags_propose, "marketing_cluster_tags_confirm": planning.cluster_tags_confirm, "marketing_pos02_draft_save": planning.pos02_draft_save, "marketing_pos02_decide": planning.pos02_decide, "marketing_model_flag_answer": planning.model_flag_answer, "marketing_positioning_card_context": planning.card_context,
+                "marketing_cluster_reel_add": planning.cluster_add, "marketing_production_factory_update": planning.production_factory_update, "marketing_production_owner_override": planning.production_owner_override, "marketing_production_owner_override_revoke": planning.production_owner_override_revoke, "marketing_usr_package_unbind": planning.usr_package_unbind, "marketing_usr_mappings_clear": planning.usr_mappings_clear, "marketing_usr_frame_audit": planning.usr_frame_audit, "marketing_usr_frame_status": planning.usr_frame_status, "marketing_usr_frame_score_save": planning.usr_frame_score_save, "marketing_usr_vault": planning.usr_vault, "marketing_usr_lessons_update": planning.usr_lessons_update, "marketing_usr_market_reel_flag": planning.usr_market_reel_flag, "marketing_usr_frame_config": planning.usr_frame_config, "marketing_reel_brief": planning.reel_brief, "marketing_reel_brief_save": planning.reel_brief_save, "marketing_look_library": planning.look_library, "marketing_look_library_save": planning.look_library_save, "marketing_outfit_variant_prep": planning.outfit_variant_prep, "marketing_test_labels": planning.test_labels, "marketing_competitor_reads": planning.competitor_reads, "marketing_competitor_read_prep": planning.competitor_read_prep, "marketing_competitor_read_save": planning.competitor_read_save, "marketing_market_pack": planning.market_pack, "marketing_market_view": planning.market_view, "marketing_market_card_save": planning.market_card_save, "marketing_market_labels_save": planning.market_labels_save, "marketing_reel_verdict_save": planning.reel_verdict_save, "marketing_market_memo_save": planning.market_memo_save, "marketing_market_options_save": planning.market_options_save, "marketing_market_desire_merge": planning.market_desire_merge, "marketing_label_queue": planning.label_queue, "marketing_label_save": planning.label_save, "marketing_story_pick_queue": planning.story_pick_queue, "marketing_story_pick_save": planning.story_pick_save, "marketing_pattern_batch": planning.pattern_batch, "marketing_pattern_batch_save": planning.pattern_batch_save, "marketing_positioning_codebook": planning.positioning_codebook, "marketing_codebook_second_read_save": planning.codebook_second_read_save, "marketing_gold_pack": planning.gold_pack, "marketing_gold_read_save": planning.gold_read_save, "marketing_desire_bank": planning.desire_bank, "marketing_cluster_desire_save": planning.cluster_desire_save, "marketing_model_check": planning.model_check, "marketing_desire_pos": planning.desire_pos, "marketing_system_map": planning.system_map, "problems_log": planning.problems_log, "problems_update": planning.problems_update, "problems_summary": planning.problems_summary, "ops_summary": planning.ops_summary, "ops_update": planning.ops_update, "marketing_desire_bank_propose": planning.desire_bank_propose, "marketing_desire_bank_decide": planning.desire_bank_decide, "marketing_cluster_tags_propose": planning.cluster_tags_propose, "marketing_cluster_tags_confirm": planning.cluster_tags_confirm, "marketing_pos02_draft_save": planning.pos02_draft_save, "marketing_pos02_decide": planning.pos02_decide, "marketing_model_flag_answer": planning.model_flag_answer, "marketing_positioning_card_context": planning.card_context,
                 "marketing_positioning_card_save": planning.card_save, "marketing_link_page_context": planning.link_context,
                 "marketing_link_page_update": planning.link_update, "marketing_funnel_test_start": planning.funnel_test_start, "marketing_link_page_assign": planning.link_assign, "marketing_link_page_create": planning.link_create, "marketing_link_page_duplicate": planning.link_create, "marketing_bonus_channels": planning.bonus_channels, "marketing_bonus_account_save": planning.bonus_account_save, "marketing_stacked_link_create": planning.stacked_link_create, "marketing_stacked_links": planning.stacked_links,
-                "marketing_reel_db": planning.reel_db, "marketing_reel_assign_test": planning.reel_assign, "marketing_reel_card_save": planning.reel_card_save, "marketing_carousel_post_save": planning.carousel_post_save, "marketing_carousel_tests": planning.carousel_tests, "marketing_autopilot": planning.autopilot, "marketing_fixed_costs": planning.fixed_costs, "marketing_autopilot_raise": planning.autopilot_raise, "marketing_carousel_test_create": planning.carousel_test_create, "marketing_carousel_test_post": planning.carousel_test_post, "marketing_usr_packages": planning.usr_packages, "marketing_usr_library": planning.usr_library, "marketing_test_learning": planning.test_learning, "marketing_test_learning_note": planning.test_learning_note, "marketing_funnel_manual_context": planning.funnel_manual_context, "marketing_funnel_manual_save": planning.funnel_manual_save, "marketing_research_staging_context": planning.research_staging_context, "marketing_research_creators_stage": planning.research_creators_stage, "marketing_research_creator_update": planning.research_creator_update, "marketing_research_creator_remove": planning.research_creator_remove, "marketing_positioning_pair_context": planning.positioning_pair_context, "marketing_positioning_pair_save": planning.positioning_pair_save, "marketing_usr_library_item_save": planning.usr_library_item_save, "marketing_usr_library_item_archive": planning.usr_library_item_archive, "marketing_usr_library_family_add": planning.usr_library_family_add, "marketing_usr_ec_map": planning.usr_ec_map, "marketing_usr_package_save": planning.usr_package_save, "marketing_usr_package_bind": planning.usr_package_bind, "marketing_test_next_steps": planning.test_next_steps, "marketing_attention_baseline": planning.attention_baseline, "marketing_attention_baseline_freeze": planning.attention_baseline_freeze, "marketing_reel_observations": planning.reel_observations, "marketing_reel_observe_estimate": planning.reel_observe_estimate, "marketing_reel_observe_request": planning.reel_observe_request, "marketing_reel_media_link": planning.reel_media_link, "warmup_handles_list": planning.warmup_handles_list, "warmup_handles_set": planning.warmup_handles_set, "warmup_status": planning.warmup_status, "warmup_run_step": planning.warmup_run_step, "warmup_device_user_set": planning.warmup_device_user_set, "warmup_live_set": planning.warmup_live_set, "warmup_day2_handles_set": planning.warmup_day2_handles_set, "qual_bank_list": planning.qual_bank_list, "qual_bank_add": planning.qual_bank_add, "qual_batch_build": planning.qual_batch_build, "reel_archive_queue_list": planning.reel_archive_queue_list, "reel_archive_run": planning.reel_archive_run, "story_inspo_add_handle": planning.story_inspo_add_handle, "story_inspo_scrape": planning.story_inspo_scrape, "story_inspo_list": planning.story_inspo_list, "fb_weekly_folder_set": planning.fb_weekly_folder_set, "fb_weekly_folder_clear": planning.fb_weekly_folder_clear, "fb_weekly_folder_list": planning.fb_weekly_folder_list, "fb_feed_status": planning.fb_feed_status, "fb_feed_mode_set": planning.fb_feed_mode_set, "marketing_source_filter_queue": planning.source_filter_queue, "story_inspo_label": planning.story_inspo_label, "story_runway_status": planning.story_runway_status, "story_handles_request": planning.story_handles_request, "marketing_attention_gate_set": planning.attention_gate_set, "marketing_reel_analysis_save": planning.reel_analysis_save, "marketing_reel_observation_confirm": planning.reel_observation_confirm, "marketing_cluster_evidence": planning.cluster_evidence, "marketing_cluster_evidence_review": planning.cluster_evidence_review, "marketing_test_variables": planning.test_variables, "marketing_test_variables_declare": planning.test_variables_declare, "marketing_tracking_check": planning.tracking_check, "marketing_usr_positive_library": planning.usr_positive_library, "marketing_usr_evidence": planning.usr_evidence, "marketing_usr_evidence_record": planning.usr_evidence_record, "marketing_usr_evidence_review": planning.usr_evidence_review, "marketing_usr_version_fork": planning.usr_version_fork, "marketing_imported_posts": planning.imported_posts, "marketing_imported_post_save": planning.imported_post_save, "marketing_carousel_read_add": planning.carousel_read_add, "marketing_carousel_review": planning.carousel_review, "marketing_carousel_archive": planning.carousel_archive, "marketing_account_lifecycle_context": planning.account_lifecycle_context, "marketing_account_lifecycle": planning.account_lifecycle, "marketing_account_health_record": planning.account_health_record, "marketing_story_read_save": planning.story_read_save, "marketing_loops": planning.loops, "marketing_test_timeline": planning.test_timeline, "marketing_test_timeline_plan": planning.test_timeline_plan, "marketing_looks": planning.looks, "marketing_look_adopt": planning.look_adopt, "marketing_ec_board": planning.ec_board, "marketing_ec_read_estimate": planning.ec_read_estimate, "marketing_ec_read_request": planning.ec_read_request, "marketing_portfolio": planning.portfolio, "marketing_owner_board": planning.owner_board, "marketing_owner_assign": planning.owner_assign, "marketing_reel_post_check": planning.reel_post_check, "marketing_reel_post": planning.reel_post, "marketing_prep_options": planning.prep_options, "marketing_daily_ops": planning.daily_ops, "marketing_daily_ops_set": planning.daily_ops_set, "marketing_bonus_post_check": planning.bonus_post_check, "marketing_bonus_post": planning.bonus_post, "marketing_reel_posts": planning.reel_posts, "marketing_carousel_post_check": planning.carousel_post_check, "marketing_carousel_post": planning.carousel_post, "marketing_carousel_posts": planning.carousel_posts, "marketing_carousel_post_switch": planning.carousel_post_switch, "marketing_task_schedule": planning.task_schedule, "marketing_task_work": planning.task_work, "marketing_source_reels": planning.source_reels, "marketing_weekly_task_assign": planning.weekly_task_assign, "marketing_today_task_done": planning.today_task_done, "marketing_roadmap": planning.roadmap, "marketing_qualification_override": planning.qual_override, "marketing_dashboard_job": planning.dashboard_job, "marketing_dashboard_jobs": planning.dashboard_jobs, "marketing_okr_month_create": planning.okr_month_create, "marketing_account_cadence": planning.account_cadence, "marketing_post_log": planning.post_log, "marketing_next_cluster_confirm": planning.next_cluster_confirm, "marketing_media_cleanup": planning.media_cleanup, "marketing_media_keep": planning.media_keep, "marketing_portfolio_targets": planning.portfolio_targets, "marketing_auto_tests_preview": planning.auto_tests_preview, "marketing_card_choice": planning.card_choice, "marketing_card_choose": planning.card_choose, "marketing_cluster_save": planning.cluster_save, "marketing_carousel_cluster_save": planning.carousel_cluster_save, "marketing_test_new_version": planning.test_new_version, "marketing_test_activate": planning.test_activate, "marketing_test_start_production": planning.test_start_production, "marketing_test_failed_set": planning.test_failed_set, "marketing_reel_treatment_add": planning.reel_treatment_add,
+                "marketing_reel_db": planning.reel_db, "marketing_reel_assign_test": planning.reel_assign, "marketing_reel_card_save": planning.reel_card_save, "marketing_carousel_post_save": planning.carousel_post_save, "marketing_carousel_tests": planning.carousel_tests, "marketing_autopilot": planning.autopilot, "marketing_fixed_costs": planning.fixed_costs, "marketing_autopilot_raise": planning.autopilot_raise, "marketing_carousel_test_create": planning.carousel_test_create, "marketing_carousel_test_post": planning.carousel_test_post, "marketing_usr_packages": planning.usr_packages, "marketing_usr_library": planning.usr_library, "marketing_test_learning": planning.test_learning, "marketing_test_learning_note": planning.test_learning_note, "marketing_funnel_manual_context": planning.funnel_manual_context, "marketing_funnel_manual_save": planning.funnel_manual_save, "marketing_research_staging_context": planning.research_staging_context, "marketing_research_creators_stage": planning.research_creators_stage, "marketing_research_creator_update": planning.research_creator_update, "marketing_research_creator_remove": planning.research_creator_remove, "marketing_positioning_pair_context": planning.positioning_pair_context, "marketing_positioning_pair_save": planning.positioning_pair_save, "marketing_usr_library_item_save": planning.usr_library_item_save, "marketing_usr_library_item_archive": planning.usr_library_item_archive, "marketing_usr_library_family_add": planning.usr_library_family_add, "marketing_usr_ec_map": planning.usr_ec_map, "marketing_usr_package_save": planning.usr_package_save, "marketing_usr_package_bind": planning.usr_package_bind, "marketing_test_next_steps": planning.test_next_steps, "marketing_attention_baseline": planning.attention_baseline, "marketing_attention_baseline_freeze": planning.attention_baseline_freeze, "marketing_reel_observations": planning.reel_observations, "marketing_reel_observe_estimate": planning.reel_observe_estimate, "marketing_reel_observe_request": planning.reel_observe_request, "marketing_reel_media_link": planning.reel_media_link, "warmup_handles_list": planning.warmup_handles_list, "warmup_handles_set": planning.warmup_handles_set, "warmup_status": planning.warmup_status, "warmup_run_step": planning.warmup_run_step, "warmup_device_user_set": planning.warmup_device_user_set, "warmup_live_set": planning.warmup_live_set, "warmup_day2_handles_set": planning.warmup_day2_handles_set, "qual_bank_list": planning.qual_bank_list, "qual_bank_add": planning.qual_bank_add, "qual_batch_build": planning.qual_batch_build, "reel_archive_queue_list": planning.reel_archive_queue_list, "reel_archive_run": planning.reel_archive_run, "story_inspo_add_handle": planning.story_inspo_add_handle, "story_inspo_scrape": planning.story_inspo_scrape, "story_inspo_list": planning.story_inspo_list, "fb_weekly_folder_set": planning.fb_weekly_folder_set, "fb_weekly_folder_clear": planning.fb_weekly_folder_clear, "fb_weekly_folder_list": planning.fb_weekly_folder_list, "fb_feed_status": planning.fb_feed_status, "fb_feed_mode_set": planning.fb_feed_mode_set, "marketing_source_filter_queue": planning.source_filter_queue, "story_inspo_label": planning.story_inspo_label, "story_runway_status": planning.story_runway_status, "story_handles_request": planning.story_handles_request, "marketing_attention_gate_set": planning.attention_gate_set, "marketing_reel_analysis_save": planning.reel_analysis_save, "marketing_reel_observation_confirm": planning.reel_observation_confirm, "marketing_cluster_evidence": planning.cluster_evidence, "marketing_cluster_evidence_review": planning.cluster_evidence_review, "marketing_test_variables": planning.test_variables, "marketing_test_variables_declare": planning.test_variables_declare, "marketing_tracking_check": planning.tracking_check, "marketing_usr_positive_library": planning.usr_positive_library, "marketing_usr_evidence": planning.usr_evidence, "marketing_usr_evidence_record": planning.usr_evidence_record, "marketing_usr_evidence_review": planning.usr_evidence_review, "marketing_usr_version_fork": planning.usr_version_fork, "marketing_imported_posts": planning.imported_posts, "marketing_imported_post_save": planning.imported_post_save, "marketing_carousel_read_add": planning.carousel_read_add, "marketing_carousel_review": planning.carousel_review, "marketing_carousel_archive": planning.carousel_archive, "marketing_account_lifecycle_context": planning.account_lifecycle_context, "marketing_account_lifecycle": planning.account_lifecycle, "marketing_account_health_record": planning.account_health_record, "marketing_story_read_save": planning.story_read_save, "marketing_loops": planning.loops, "marketing_test_timeline": planning.test_timeline, "marketing_test_timeline_plan": planning.test_timeline_plan, "marketing_looks": planning.looks, "marketing_look_adopt": planning.look_adopt, "marketing_ec_board": planning.ec_board, "marketing_ec_read_estimate": planning.ec_read_estimate, "marketing_ec_read_request": planning.ec_read_request, "marketing_portfolio": planning.portfolio, "marketing_owner_board": planning.owner_board, "marketing_owner_assign": planning.owner_assign, "marketing_reel_post_check": planning.reel_post_check, "marketing_reel_post": planning.reel_post, "marketing_prep_options": planning.prep_options, "marketing_daily_ops": planning.daily_ops, "marketing_daily_ops_set": planning.daily_ops_set, "marketing_bonus_post_check": planning.bonus_post_check, "marketing_bonus_post": planning.bonus_post, "marketing_reel_posts": planning.reel_posts, "marketing_carousel_post_check": planning.carousel_post_check, "marketing_carousel_post": planning.carousel_post, "marketing_carousel_posts": planning.carousel_posts, "marketing_carousel_post_switch": planning.carousel_post_switch, "marketing_task_schedule": planning.task_schedule, "marketing_task_work": planning.task_work, "marketing_source_reels": planning.source_reels, "marketing_weekly_task_assign": planning.weekly_task_assign, "marketing_today_task_done": planning.today_task_done, "marketing_roadmap": planning.roadmap, "marketing_qualification_override": planning.qual_override, "marketing_dashboard_job": planning.dashboard_job, "marketing_dashboard_jobs": planning.dashboard_jobs, "marketing_reel_edit": planning.reel_edit, "marketing_reel_edit_status": planning.reel_edit_status, "marketing_carousel_plan": planning.carousel_plan, "marketing_carousel_plan_command": planning.carousel_plan_command, "marketing_rules_read": planning.rules_read, "marketing_okr_month_create": planning.okr_month_create, "marketing_account_cadence": planning.account_cadence, "marketing_post_log": planning.post_log, "marketing_next_cluster_confirm": planning.next_cluster_confirm, "marketing_media_cleanup": planning.media_cleanup, "marketing_media_keep": planning.media_keep, "marketing_portfolio_targets": planning.portfolio_targets, "marketing_auto_tests_preview": planning.auto_tests_preview, "marketing_card_choice": planning.card_choice, "marketing_card_choose": planning.card_choose, "marketing_cluster_save": planning.cluster_save, "marketing_carousel_cluster_save": planning.carousel_cluster_save, "marketing_test_new_version": planning.test_new_version, "marketing_test_activate": planning.test_activate, "marketing_test_start_production": planning.test_start_production, "marketing_test_failed_set": planning.test_failed_set, "marketing_reel_treatment_add": planning.reel_treatment_add,
                 "marketing_reel_attach_output": planning.reel_attach, "marketing_reel_mark_published": planning.reel_publish}
+    handlers.update({_new: handlers[_old] for _old, _new in VERTICAL_ALIASES.items()})  # v267 vertical aliases
     count = 0
     for t in TOOLS:
         if t.worker_only and not worker:

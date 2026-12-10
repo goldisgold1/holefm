@@ -6,6 +6,8 @@ that need that are queued here (state/mcp_jobs.json) and run on the dashboard ho
 - zernio_assign {test_id, profile_id, post_ids}: add those Reels to the test's read (reel_schedule.assign_posts).
 - zernio_sync {test_id}: refresh the Zernio numbers of the test's Reels (reel_schedule.sync_from_zernio).
 - media_cleanup_apply {report_id}: delete the files of the Storage list the owner saw (media_cleanup.apply).
+- reel_edit {rv_id, ec_id, actor, keep|crop|text} (F14, v271): a bot's cut / crop / zoom of one Reel in Review
+  (reel_edit.bot_edit, rendered here inline; the connector tool marketing_reel_edit queues it, marketing_reel_edit_status reads it).
 One job per request_id; a job runs once (failed jobs are never retried by themselves)."""
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state" / "mcp_jobs.json"
-KINDS = {"zernio_candidates", "zernio_assign", "zernio_sync", "media_cleanup_apply"}
+KINDS = {"zernio_candidates", "zernio_assign", "zernio_sync", "media_cleanup_apply", "reel_edit"}
 
 
 def _now() -> str:
@@ -50,10 +52,19 @@ def enqueue(kind: str, args: dict, *, request_id: str, by: str, reason: str = ""
         raise ValueError("request_id must be 6-120 letters, digits or : _ . -")
     args = dict(args or {})
     need = {"zernio_candidates": ["profile_id"], "zernio_assign": ["test_id", "post_ids"], "zernio_sync": ["test_id"],
-            "media_cleanup_apply": ["report_id"]}[kind]
+            "media_cleanup_apply": ["report_id"], "reel_edit": ["rv_id", "ec_id", "actor"]}[kind]
     missing = [k for k in need if not args.get(k)]
     if missing:
         raise ValueError(f"{kind} needs " + ", ".join(missing))
+    if kind == "reel_edit":   # F14 (v271): a bot edits under its own name, and says what to change
+        if not re.fullmatch(r"bot:[a-z][a-z0-9_.-]{1,40}", str(args["actor"])):
+            raise ValueError("reel_edit needs actor bot:<name>: a bot never edits under a person's name")
+        if not (args.get("keep") or args.get("crop") or str(args.get("text") or "").strip()):
+            raise ValueError("reel_edit needs keep / crop, or text in plain words")
+        import reel_edit as RE
+        held = RE.bot_hold()
+        if held:
+            raise ValueError(held)
     d = _read()
     prior = next((j for j in d["jobs"] if j.get("request_id") == request_id), None)
     if prior:
@@ -84,6 +95,13 @@ def _run(job: dict):
     if k == "media_cleanup_apply":
         import media_cleanup as MC
         return MC.apply(a["report_id"])
+    if k == "reel_edit":   # F14 (v271): rendered inline (this is a oneshot unit: a detached render would be killed when it exits)
+        import reel_edit as RE
+        spec = {"keep": a.get("keep"), "crop": a.get("crop")} if (a.get("keep") or a.get("crop")) else None
+        r = RE.bot_edit(a["actor"], a["rv_id"], a["ec_id"], spec=spec, text=a.get("text") or "", spawn=RE.run, ai_spawn=RE.ai_run)
+        if not r.get("ok"):
+            raise ValueError(r.get("error") or "the editor refused this")
+        return r
     raise ValueError("unknown job")
 
 

@@ -728,16 +728,74 @@ def _agent(key, label, status, last, last_text, nxt, signal, why=None, recent=No
             "recent": recent or [], "open": open_items or [], "link": link, "source": src, **(extra or {})}
 
 
+_WK = {"t": 0.0, "v": {}}
+
+
+def _wake_silence(now: datetime) -> dict:
+    """[PC Claude 2026-11-07 re-audit] {bot: why} for bots hole.fm keeps waking that answer nothing: wake-up(s) sent 2 h+
+    ago after the bot's last ack, and no ack for 4 h. The top-bar chip said "Bots 7/8 on time" while every bot had been
+    signed out of hole.fm for 8 h (an idle bot and a signed-out bot looked the same). Cached 60 s."""
+    if time.time() - _WK["t"] < 60:
+        return _WK["v"]
+    out = {}
+    try:
+        d = json.loads((STATE / "wake_items.json").read_text(encoding="utf-8"))
+        items = d.get("items", d) if isinstance(d, dict) else d
+        items = list(items.values()) if isinstance(items, dict) else (items or [])
+        last_ack, pend = {}, {}
+        for i in items:
+            b = i.get("bot") if isinstance(i, dict) else None
+            if not b:
+                continue
+            for t in (i.get("acked_at"), (i.get("last_ack") or {}).get("at")):
+                ts = _ts(t) if t else None
+                if ts and (b not in last_ack or ts > last_ack[b]):
+                    last_ack[b] = ts
+            w = _ts(i.get("woken_at")) if i.get("woken_at") else None
+            if i.get("state") == "woken" and w:
+                pend.setdefault(b, []).append(w)
+        for b, ws in pend.items():
+            la = last_ack.get(b)
+            late = [w for w in ws if (la is None or w > la) and (now - w).total_seconds() >= 7200]
+            if late and (la is None or (now - la).total_seconds() >= 4 * 3600):
+                since = la.astimezone(ZoneInfo("Asia/Bangkok")).strftime("%a %H:%M ICT") if la else "never"
+                out[b] = (f"answers nothing: {len(late)} wake-up{'s' if len(late) != 1 else ''} unanswered "
+                          f"(oldest {_dur((now - min(late)).total_seconds())}), last ack {since}; signed out of hole.fm?")
+    except Exception:  # noqa: BLE001
+        return _WK["v"]
+    _WK.update(t=time.time(), v=out)
+    return out
+
+
+def _wake_last_acks() -> dict:
+    """[PC Claude 2026-11-07] {bot: newest own wake-ack time (ISO)} from wake_items.json, so a bot that answered a wake-up is
+    not "Can't tell" in Your team (the Agents now strip already counted it). Cached with _wake_silence's 60 s file read."""
+    out = {}
+    try:
+        d = json.loads((STATE / "wake_items.json").read_text(encoding="utf-8"))
+        items = d.get("items", d) if isinstance(d, dict) else d
+        items = list(items.values()) if isinstance(items, dict) else (items or [])
+        for i in items:
+            b = i.get("bot") if isinstance(i, dict) else None
+            la = (i.get("last_ack") or {}).get("at") if b else None
+            if la and str(la) > str(out.get(b) or ""):
+                out[b] = la
+    except Exception:  # noqa: BLE001
+        return {}
+    return out
+
+
 def build_agents(C, st, caps, br, ingest, now) -> list:
     out = []
     hb = C.get("heartbeats") or {}
     acts = C.get("bot_activity") or {}
     tasks = C.get("tasks") or []
     stage_a_pass = any(t.get("stage") == "stage_a" and (t.get("status") == "passed" or t.get("gate") == "PASS") for t in C.get("tests") or [])
+    _WA = _wake_last_acks()   # [PC Claude 2026-11-07] wake answers count as activity
     for b, label in BOT_LABEL.items():
         a = acts.get(b) or []
         h = hb.get(b)
-        last_at = max([x for x in ((h or {}).get("at"), a[0]["at"] if a else None) if x] or [None], key=lambda x: str(x or ""))   # v230
+        last_at = max([x for x in ((h or {}).get("at"), a[0]["at"] if a else None, _WA.get(b)) if x] or [None], key=lambda x: str(x or ""))   # v230
         s = bot_status(b, last_at, now, waits_for_pass=(b == "growth" and not stage_a_pass), inferred=not h)
         if h and h.get("running"):
             run_s = (now - (_ts(h.get("started_at")) or now)).total_seconds()
@@ -749,12 +807,15 @@ def build_agents(C, st, caps, br, ingest, now) -> list:
             s["status"], s["why"] = "stuck", f"its last run ({h.get('routine')}) reported a failure" + (f": {h['note']}" if h.get("note") else "")
         elif h and s["status"] == "working":
             s["status"], s["why"] = "idle", None   # checked out: not working any more (the heartbeat beats the guess)
+        sil = _wake_silence(now).get(b)   # [PC Claude 2026-11-07] signed out / silent bots show as down, not idle
+        if sil and s["status"] in ("idle", "late", "unknown") and not (h and h.get("running")):
+            s["status"], s["why"], s["short"] = "down", sil, "answers nothing"
         mine = [t for t in tasks if t.get("owner") == b or (b == "chief" and t.get("owner") in ("ai", "codex"))]
         txt = (a[0]["text"] if a else None)
         if h and (not a or str(h.get("at") or "") >= str(a[0].get("at") or "")):
             txt = (f"Started {h.get('routine')}" if h.get("running") else f"Finished {h.get('routine')}" + (" (failed)" if h.get("ok") is False else "")) \
                 + (f": {h['note']}" if h.get("note") else "")
-        last_at = max([x for x in ((h or {}).get("at"), a[0]["at"] if a else None) if x] or [None], key=lambda x: str(x or ""))
+        last_at = max([x for x in ((h or {}).get("at"), a[0]["at"] if a else None, _WA.get(b)) if x] or [None], key=lambda x: str(x or ""))
         out.append(_agent(b, label, s["status"], last_at, txt,
                           s["next_due"], "heartbeat" if h else "inferred from hole.fm writes", s["why"],
                           a[:5], None, "#weekly", extra={"open_n": len(mine), "plan": (C.get("plans") or {}).get(b),
@@ -980,6 +1041,23 @@ def build_queue(C, st, caps, br, ingest, health, now) -> list:
 SYSTEM_CODES = {"spend_cap", "agent_unavailable", "backup:pc"}
 
 
+def _decisions_shown(role: str) -> dict | None:
+    """count-1110 (Vincent 2026-11-10: "the decision said i have 5 decisions but when i open it theres nothing"): the Live page
+    counted every open problem, the Decisions page shows only what waits on the person. Now both use core/inbox: waiting =
+    the big decisions it shows. A question sent back to its bot for a clearer text, and a small item the COS handles, do not
+    count as needing the person. None when the inbox cannot be read (then the old count stands, never 0 by mistake)."""
+    try:
+        import inbox as IB
+        p = (IB.get(role, wait_s=6) or {}).get("payload") or {}
+        if "items" not in p:
+            return None
+        c = IB.collect(role)
+        why = {r["key"]: "sent back to " + str(r.get("raiser") or "the bot") + " for a clearer question" for r in c.get("rewrite") or []}
+        return {"waiting": {i.get("key") for i in p["items"] if i.get("level") == "high"}, "why": why}
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def inbox(queue: list) -> dict:
     """v230: the CEO / COO Inbox = open problems (core/problems.py) + the system edge items from build_queue (spend cap,
     critical alerts, VPN, sign-in, backups) that are not problems. Bot questions and owner cards are problems now (the
@@ -992,6 +1070,11 @@ def inbox(queue: list) -> dict:
         out[o] = [dict(p, kind_word=p.get("kind"), source="problem") for p in l.get("open") or []]
         out["parked"] += len(l.get("parked") or [])
         out[o + "_parked"] = [{"id": p["id"], "title": p["title"], "age_h": p.get("age_h")} for p in l.get("parked") or []]
+        shown = _decisions_shown(o)   # count-1110: one count with the Decisions page
+        if shown is not None:
+            out[o + "_not_waiting"] = [{"id": p["id"], "title": p["title"], "why": shown["why"].get(p["id"], "small: the COS handles it")}
+                                       for p in out[o] if p["id"] not in shown["waiting"]]
+            out[o] = [p for p in out[o] if p["id"] in shown["waiting"]]
     for q in queue:
         sysitem = q.get("code") in SYSTEM_CODES or str(q.get("key") or "").startswith(("al:", "vpn:", "signin:", "elle-pc", "caps"))
         if not sysitem:
@@ -1252,12 +1335,52 @@ def _fix_test(t: dict) -> dict:
     if fo:
         t = {**t, "follow_on": fo["text"], "decision": fo.get("decision")}
         if t.get("status") in ("decision_due", "reading", "posting", None):
-            t["status"] = "failed" if fo.get("decision") in ("REPLACE", "FAIL", "PARK", "V2") else "passed"
+            t["status"] = ("discarded" if fo.get("decision") == "NO_RESULT"   # fix1201: no result = finished, never passed or failed
+                           else "failed" if fo.get("decision") in ("REPLACE", "FAIL", "PARK", "V2") else "passed")
         t.pop("decide_at", None)
     return t
 
 
+_SWR = {}
+_SWR_LOCKS = {}
+SWR_MAX_STALE = 180.0   # [PC Claude 2026-11-07, swr-bg-v1] oldest answer served while a fresh one is built
+
+
+def swr(key: str, ttl: float, build):
+    """[PC Claude 2026-11-07, dashboard speed] One shared answer per key for ttl seconds. Expired: the last answer is served at
+    once while one caller rebuilds; nobody waits behind a second build. The first build of a cold process is waited for."""
+    # [PC Claude 2026-11-07, swr-bg-v1] an expired answer younger than SWR_MAX_STALE is returned at once and ONE background
+    # thread rebuilds it (before, the caller that found it expired waited the whole rebuild: Control 7-11 s, summary 7-13 s).
+    # No answer yet, or one older than SWR_MAX_STALE: wait for a fresh build (shared with a build already running).
+    lock = _SWR_LOCKS.setdefault(key, threading.Lock())
+    c = _SWR.get(key)
+    if c is not None and time.time() - c[0] < ttl:
+        return c[1]
+    if c is not None and time.time() - c[0] < SWR_MAX_STALE:
+        if lock.acquire(blocking=False):
+            def _bg():
+                try:
+                    _SWR[key] = (time.time(), build())
+                except Exception as exc:  # noqa: BLE001  (the stale answer stays; the next caller tries again)
+                    print(f"swr {key} rebuild failed: {type(exc).__name__}: {str(exc)[:160]}", file=__import__("sys").stderr)
+                finally:
+                    lock.release()
+            threading.Thread(target=_bg, daemon=True, name=f"swr-{key}").start()
+        return c[1]
+    with lock:
+        c = _SWR.get(key)
+        if c is None or time.time() - c[0] >= ttl:
+            c = (time.time(), build())
+            _SWR[key] = c
+        return c[1]
+
+
 def summary() -> dict:
+    """[PC Claude 2026-11-07] Shared for 20 s (the Live page, the Conquer top bar and every open tab poll it)."""
+    return swr("summary", 20, _summary_uncached)
+
+
+def _summary_uncached() -> dict:
     t0 = time.time()
     now = _now()
     C = dict(_cache())

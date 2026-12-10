@@ -8,7 +8,7 @@ ROOT = HERE.parent
 BASE = ROOT / 'personal_runtime_candidate'
 DISCOVERY = ROOT / 'oauth_discovery_candidate/payload/hole_mcp'
 MAIN_SHA = '17c0cb750a022eaa4d34c41316c20fee3ce6e9288046d2e5e3035dffc83e4dee'
-PINS_SHA = '866a7fb6e6efe9d7a93e51a0d0e88585a3a930824d1fa6f94f4f1789554d5e57'
+PINS_SHA = '0565d85d09437d57363e44431d448581da64e2faa5d5fa7a9ad8dbb6f6763434'
 
 
 def sha(raw): return hashlib.sha256(raw).hexdigest()

@@ -1,0 +1,8 @@
+# Hole.fm Live Steerer (`hole-steer`) — Always-On Guardrails
+
+- **Strictly CEO-only:** `hole-steer` is exclusively for Vincent (CEO). Never invoke `hole-steer` tools, proxy its media, or surface its outputs for Elle, COO workflows, or any non-CEO context.
+- **Never silently post to Instagram:** Never silently publish, approve-and-post, or push live Instagram posts, Reels, Carousels, or Stories. Any live social mutation requires explicit confirmation from Vincent.
+- **Never mutate live `M1` Face or Body:** Live model `M1` (Scarlett Rose) `face` and `body` slots are permanently locked. Only `hair` may be edited on `M1`; `face` and `body` generation/saving is strictly restricted to Draft models (`M2+`).
+- **Always confirm revision # after live bridge saves:** Whenever a `scarlettroses.com` bridge page is saved live (`app_save_bridge_page`), always confirm the updated `page_id` and returned `revision` number (e.g., `rev 39`) to Vincent.
+- **Pinterest-first before Model Birth generation:** Before generating face, hair, styling, or body concepts from scratch for any new Draft model (`M2+`), ALWAYS scrape/inspect real Pinterest aesthetic boards + view-ranked market creators first, audit against Vincent's `Niching Theories` / `02_model_face.md` feminine-face rules, and strip out Snapchat/TikTok blur filters in favor of raw unedited iPhone skin pores.
+- **Higgsfield-only (`gpt_image_2_6` / `nano_banana_2_1`) for Model Birth:** Always generate Model Birth faces, identity selfies, and 5-panel body sheets through Vincent's Higgsfield MCP (`gpt_image_2_6` or `nano_banana_2_1`) — never WaveSpeed and never `soul_2` — using 100% calm neutral closed-mouth resting expressions for canonical identity refs.

@@ -86,9 +86,9 @@ revisions. Only on the owner's words. Never count an Unscheduled task as done; g
   clusters tested, tests decided, ECs made. Steady: accounts producing, Normal Reels, Trial Reels, ECs made / original /
   remix, views. Scale: NET, subs, first buyers, whales, views, profile visits, link clicks, accounts producing. Other metrics
   are refused ("NET is not a ramp-up goal").
-- **Failed qualification:** Next steps shows "X: qualification failed - retest once, replace or keep" with a **Decide**
-  button: Retest once (V2: same stories and design, change only Outfit / Background / Presentation), Replace (archive the
-  account; a Ready account gets its Qualification card automatically) or Keep. Always Vincent's call.
+- **Failed qualification:** no Decide button and no V2 (R-QUAL-NO-V2, R-REPLACE-PROPOSAL, Vincent Dec 1): the machine
+  records the fail, retires the account (reversible) and gives Elle one card to replace it. A US package never changes
+  the background: new rated outfits and obvious US cues added to it (Vincent Nov 25: "I don't think we should do background changes at all, just add new outfits (rated) and add US cues to the background and make it obvious").
 - **Reels page:** Search, Account, Sort, Cards/Table on one row; the count boxes (Drafts & review, Approved, Produced,
   Published) are tabs; other filters under "More filters"; Reel Workspace and Content Inbox fold away.
 - **Accounts page:** one card per account with a state (Testing / Setting up / Ready / Failed), one sentence, one main

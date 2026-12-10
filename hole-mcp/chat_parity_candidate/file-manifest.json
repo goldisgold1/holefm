@@ -31,7 +31,7 @@
     "creator_native_authority_candidate/common.mjs": "ffd0c04f11699d090c82953a589c13489c572a22860377479bfdfdb778c315cc",
     "creator_native_authority_candidate/self_saved.mjs": "5038d3cdaa0b48492d84a6a1203b9e47b38a91e9676dddf0e81a987cd18c61c4",
     "creator_profile_candidate/policy.mjs": "a5e7982f6cf7037434f6e545d5fad0107b52e9d158ee0d886099641f08f202ce",
-    "full_shared_patch/connector/hole_mcp/catalog.py": "ea68578fc7d8c9b6b3f7fbec3bc3eaca06bb9553ef556e14f9712bf9596f4abc",
+    "full_shared_patch/connector/hole_mcp/catalog.py": "59dd10f38f1156878a2f4f1f11f56285cb814de3df2d2a6431e0c650161e9c3e",
     "full_shared_patch/connector/hole_mcp/security.py": "6e324a01f17c82d82ad31009b7252f8095b00c9453498d10b324c1feffa14dbc",
     "admin_expansion/native_coverage.json": "d8659932579c8b17af6accf60b87e97c159993155f861d84ac29a466a20ad28d",
     "production_validation/v8-discovery-ceiling.json": "0110bd1ef965629b4e1928ab8fa5f19e91da5d816a40ccad8db2584c089aaf45"

@@ -200,10 +200,13 @@ def _clean_reading(raw: dict) -> dict:
     if reach is not None and reach < 0:
         raise ValueError("reach cannot be negative")
     age = _num(raw.get("read_age_hours"))
+    pv = _num(raw.get("profile_visits"))   # READFIX ap1130: kept (was dropped); unknown stays None, never 0
+    if pv is not None and pv < 0:
+        raise ValueError("profile_visits cannot be negative")
     basis = str(raw.get("geo_basis") or "unknown")
     if basis not in GEO_BASES:
         raise ValueError("geo_basis is one of " + ", ".join(GEO_BASES))
-    return {"captured_at": captured, "us_pct": usr, "reach": reach, "views": _num(raw.get("views")),
+    return {"captured_at": captured, "us_pct": usr, "reach": reach, "views": _num(raw.get("views")), "profile_visits": pv,
             "read_age_hours": age, "geo_basis": basis, "geo": raw.get("geo") if isinstance(raw.get("geo"), dict) else None,
             "source": str(raw.get("source") or "recorded")[:300]}
 
@@ -232,7 +235,10 @@ def ingest(record: dict, *, actor: str, threshold: float = POSITIVE_USR_THRESHOL
         _merge_context(entry, ctx)
         # Identity = the measurement itself (not where it was copied from), so one reading carried through several
         # read versions is stored once.
-        rid = "USRR-" + _digest({"key": key, **{k: reading[k] for k in ("captured_at", "us_pct", "reach", "views", "read_age_hours", "geo_basis")}})[:20]
+        ident = {k: reading[k] for k in ("captured_at", "us_pct", "reach", "views", "read_age_hours", "geo_basis")}
+        if reading.get("profile_visits") is not None:   # READFIX ap1130: only then part of the identity (old ids unchanged)
+            ident["profile_visits"] = reading["profile_visits"]
+        rid = "USRR-" + _digest({"key": key, **ident})[:20]
         exists = next((r for r in entry["readings"] if r["id"] == rid), None)
         changed = False
         if exists is None:
@@ -575,6 +581,7 @@ def backfill(*, actor: str = "backfill", dry_run: bool = False) -> dict:
                 rec = {"profile_id": camp.get("profile_id"), "reel_url": url, "test_id": camp["id"], "stage": camp.get("ofm_stage"),
                        "test_version": camp.get("test_version") or 1, "published_at": row.get("published_at"), "post_ref": row.get("post_id"),
                        "reading": {"captured_at": str(captured), "us_pct": row.get("us_pct"), "reach": row.get("reach"), "views": row.get("views"),
+                                   "profile_visits": row.get("profile_visits"),   # READFIX ap1130
                                    "read_age_hours": row.get("read_age_hours"), "geo": row.get("geo"),
                                    "geo_basis": "owner_hand_reading" if (hand and row.get("us_pct") is not None) else "unknown",
                                    "source": f"{camp['id']} qualification read v{read.get('version')}: {src[:200]}"}}

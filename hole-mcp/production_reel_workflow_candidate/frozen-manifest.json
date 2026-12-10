@@ -60,7 +60,7 @@
       "bytes": 14466
     },
     "native-source-manifest.json": {
-      "sha256": "af80e8b82ffdf42a06945923f0b2915d8c5b2cf2c4791e608d4e24a238e58f00",
+      "sha256": "f3ec599421dcde297293ca88817d7c53eab9ece87e73c15d5292da93385f2e42",
       "bytes": 5320
     },
     "native_bridge.py": {
@@ -140,7 +140,7 @@
       "bytes": 19764
     },
     "SOURCE-ASSESSMENT.md": {
-      "sha256": "e3a524a21502970eaf33c4bf8cf0fa5bcf6c6860de7f180a93f2ccc0747864b1",
+      "sha256": "01ff9cdb8390965a69362d79bf349b72cf9133605b0381db4399f345873ea29d",
       "bytes": 6553
     },
     "source.py": {
@@ -196,7 +196,7 @@
       "bytes": 1655
     },
     "verification-result.json": {
-      "sha256": "f29d20403797a667dae85fff2aa3438afc6c64bed9b870c1fb96695a0f59532d",
+      "sha256": "92dd6e78190f024c60b7bf1b89bed2c621f77122f36a22e5bd854ace1edb4398",
       "bytes": 2814
     },
     "verify.py": {

@@ -1,4 +1,4 @@
-"""Versioned Brand Core and production-asset resolver.
+"""Versioned model look record and production-asset resolver (F19, Vincent Nov 22: the brandcore layer is removed).
 
 The resolver assigns one declared role to every reference used by a Reel job.
 Explicit job assets win, then operator-selected core defaults, then approved
@@ -130,16 +130,16 @@ def _asset(raw: dict, *, character_id: str = "") -> dict:
 
 def normalize_core(raw: dict) -> dict:
     if not isinstance(raw, dict):
-        raise ValueError("Brand Core must be an object")
+        raise ValueError("a model look record must be an object")
     core_id = _text(raw.get("id"))
     character_id = _text(raw.get("character_id"))
     identity_version = _text(raw.get("identity_version"))
     if not core_id or not character_id or not identity_version:
-        raise ValueError("Brand Core requires id, character_id, and identity_version")
+        raise ValueError("a model look record requires id, character_id, and identity_version")
     assets = [_asset(item, character_id=character_id) for item in (raw.get("assets") or [])]
     ids = [item["id"] for item in assets]
     if len(ids) != len(set(ids)):
-        raise ValueError("asset ids must be unique inside a Brand Core")
+        raise ValueError("asset ids must be unique inside a model look record")
     defaults = deepcopy(raw.get("defaults") or {})
     known = set(ids)
     for role, selected in list(defaults.items()):
@@ -222,7 +222,7 @@ def save_core(raw: dict, *, owner_approved: bool = False) -> dict:
         data = _read()
         existing = next((row for row in data["cores"] if row.get("id") == core["id"]), None)
         if existing and existing.get("identity_version") != core["identity_version"] and not owner_approved:
-            raise PermissionError("owner approval required to change Brand Core identity_version")
+            raise PermissionError("owner approval required to change a model look record's identity_version")
         replaced = False
         for index, row in enumerate(data["cores"]):
             if row.get("id") == core["id"]:
@@ -238,7 +238,7 @@ def save_core(raw: dict, *, owner_approved: bool = False) -> dict:
 def index_library(root: str | Path, *, core_id: str, character_id: str,
                   identity_version: str, core_status: str = "draft",
                   asset_status: str = "experiment", merge_existing: bool = True) -> dict:
-    """Index an operator-specified Brand Core folder without generating or uploading anything.
+    """Index an operator-specified model look folder without generating or uploading anything.
 
     Top-level folder names determine the asset role.  Optional
     ``asset-metadata.json`` may override status, tags, controls, version and notes
@@ -246,7 +246,7 @@ def index_library(root: str | Path, *, core_id: str, character_id: str,
     """
     base = Path(root).expanduser().resolve()
     if not base.is_dir():
-        raise ValueError(f"Brand Core library folder not found: {base}")
+        raise ValueError(f"model look library folder not found: {base}")
     if asset_status not in APPROVAL_STATES:
         raise ValueError(f"invalid default asset status: {asset_status}")
     metadata_path = base / "asset-metadata.json"
@@ -456,7 +456,7 @@ def resolve_assets(job: dict, route: dict) -> dict:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Brand Core registry and reference resolver")
+    parser = argparse.ArgumentParser(description="Model look record registry and reference resolver")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("list")
     p = sub.add_parser("save"); p.add_argument("core"); p.add_argument("--owner-approved", action="store_true")

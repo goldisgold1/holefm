@@ -456,6 +456,9 @@ def plan(week: str | None = None, now: datetime | None = None, d: dict | None = 
                 room -= 1
         m1 = [r for r in m1_all if (r["source_key"], aid) not in done]
         m2 = [r for r in m2_all if (r["source_key"], aid) not in done]
+        import model_guard as _MG   # [models-1111 part 12] a Reel is recycled only to the Facebook accounts of the model it shows;
+        m1 = _MG.keep(m1, aid, source=lambda r: r.get("ig_account"), test=lambda r: r.get("test_id"))
+        m2 = _MG.keep(m2, aid)      # Elle's weekly folder carries no model: it is the first model's
         if m1:                               # accounts start evenly apart in the queue: never the same Reel the same day
             k = (j * len(m1)) // len(accts)
             m1 = m1[k:] + m1[:k]

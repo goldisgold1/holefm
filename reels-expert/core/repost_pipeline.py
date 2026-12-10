@@ -49,7 +49,7 @@ MEDIA = ROOT / "state" / "repost_media"
 STORY_READY = ROOT / "state" / "story_media" / "ready"
 QUEUE_DB = "/var/lib/dot-bridge/queue.sqlite"
 DEFAULTS = {"drive_remote": "", "drive_folder": "", "strength": "aggressive", "fb_reels_per_day": 3, "stories_per_day": 3,
-            "story_times_ny": ["10:00", "14:30", "19:30"], "cta_slot": 2,
+            "story_times_ny": ["10:00", "14:30", "19:30"], "cta_slot": 2, "cta_every_n_days": 2,
             "ig_story_stages": ["stage_b", "c1", "c2", "production"]}
 SOURCE_DOWNLOAD_MAX = 300 * 1024 * 1024
 
@@ -170,9 +170,43 @@ def accounts() -> dict:
         elif a.get("platform") == "instagram" and not a.get("bonus_of"):
             st = stages.get(a["id"])
             (ig if st in s["ig_story_stages"] else ig_skipped).append({**row, "stage": st})
-    return {"facebook": fb, "instagram_stories": ig, "instagram_not_eligible": ig_skipped,
-            "rule": "FB: every active Facebook bonus account (legacy fb_* rows without bonus_of are the same Pages and are "
-                    "skipped so nothing doubles). IG Stories: only accounts with a live Test at Stage B or later."}
+    out = {"facebook": fb, "instagram_stories": ig, "instagram_not_eligible": ig_skipped,
+           "rule": "FB: every active Facebook bonus account (legacy fb_* rows without bonus_of are the same Pages and are "
+                   "skipped so nothing doubles). IG Stories: only accounts with a live Test at Stage B or later."}
+    try:
+        import post_accounts as PA
+        if PA.active():
+            return story_targets(None, {r["id"]: r for r in fb + ig + ig_skipped})
+    except Exception as exc:  # noqa: BLE001  (fail closed: no Story account rather than the old list after the switch)
+        import post_accounts as PA
+        if PA.active():
+            return {"facebook": [], "instagram_stories": [], "instagram_not_eligible": ig + ig_skipped,
+                    "rule": f"{PA.RULE}: the Story accounts could not be read ({type(exc).__name__}): none until it reads"}
+    return out
+
+
+def story_targets(now: datetime | None = None, extra: dict | None = None) -> dict:
+    """R-POST-ACCOUNTS (Vincent Nov 22, from post_accounts.RULE_FROM): Stories go on every Facebook bonus account + every IG
+    Stage A and Stage B account (never Qualification; never one not set up, warming up or with an open setup checklist). Same
+    shape as accounts(); extra = {id: the old row (link, zernio, adspower)} merged in."""
+    import post_accounts as PA
+    extra = extra or {}
+    el = PA.eligible("story", now)
+    row = lambda r: {**(extra.get(r["id"]) or {"link": None, "zernio": None, "adspower": None}), "id": r["id"],  # noqa: E731
+                     "label": r["label"], "platform": r["platform"], "stage": r["stage"]}
+    fb = [row(r) for r in el if r["platform"] == "facebook"]
+    ig = [row(r) for r in el if r["platform"] == "instagram"]
+    ids = {r["id"] for r in el}
+    return {"facebook": fb, "instagram_stories": ig,
+            "instagram_not_eligible": [v for k, v in extra.items() if k not in ids and v.get("platform") == "instagram"],
+            "rule": f"{PA.RULE}: every Facebook bonus account + every IG Stage A and Stage B account; never Qualification, never an "
+                    "account not set up, warming up or with an open setup checklist (core/post_accounts.py)."}
+
+
+def ticked_for(masters, account: str) -> list:
+    """R-POST-ACCOUNTS: the approved masters this account may get a copy / slot of. A master's `accounts` = the accounts Elle
+    left ticked at Approve in HoleBot Review -> Stories; None / missing (approved before the rule) = every account."""
+    return [(k, m) for k, m in masters if (m or {}).get("accounts") is None or account in (m or {}).get("accounts")]
 
 
 # ---------------- Facebook Reel reposts ----------------
@@ -197,16 +231,30 @@ def stage_a_reels() -> list[dict]:
     return sorted(out, key=lambda r: str(r.get("published_at") or ""))
 
 
-def fb_plan() -> dict:
+def fb_plan(gate=None) -> dict:
     d, accts = _read(), accounts()["facebook"]
-    items = []
+    items, held = [], []
+    import model_guard as _MG   # [models-1111 part 12] a Reel is reposted only to the Facebook accounts of the model it shows
+    try:   # [coohud-1122 T7] R-BONUS-REVIEW: once live, only (Reel, account) pairs Elle approved for bonus with that BOTH file
+        import bonus_review as _BR
+        on = _BR.live()
+        gate = gate or _BR.may_post
+    except Exception:  # noqa: BLE001
+        on = False
     for r in stage_a_reels():
         for a in accts:
+            if not _MG.ok(a["id"], test_id=r.get("test_id"))[0]:
+                continue
+            if on:
+                ok, why = gate(r.get("ec_id"), r.get("rv_id"), a["id"], r.get("output"))
+                if not ok:
+                    held.append({"key": f"{r['rv_id']}|{a['id']}", "rv_id": r.get("rv_id"), "account": a["id"], "why": why})
+                    continue
             key = f"{r['rv_id']}|{a['id']}"
             have = d["fb"].get(key) or {}
             items.append({"key": key, **r, "account": a["id"], "account_label": a["label"], "status": have.get("status") or "todo"})
     return {"items": items, "todo": [i for i in items if i["status"] not in ("uploaded",)],
-            "accounts": [a["id"] for a in accts], "reels": len({i["rv_id"] for i in items})}
+            "accounts": [a["id"] for a in accts], "reels": len({i["rv_id"] for i in items}), "held": held}
 
 
 def _fetch_source(output: str, dest: Path) -> Path:
@@ -334,20 +382,60 @@ def hold() -> dict | None:
             return None
 
 
-MASTER_META = ("purpose", "cta_box", "kind", "job_id", "source", "model")   # v194: image-job masters
+MASTER_META = ("purpose", "cta_box", "kind", "job_id", "source", "model", "for_model")   # v194: image-job masters
 
 
-def pick_master(masters, used: set, cta: bool):
-    """v194: the CTA slot takes an unused CTA master first; other slots never take a CTA master."""
+SLOT_TYPES = {1: "scenery_daily", 2: "cta_selfie", 3: "selfie"}   # R-STORY-ROLE default (settings story_slot_types wins)
+
+
+def _stype(m) -> str:
+    import story_images as _STI   # one mapping: cta -> cta_selfie, regular / highlight -> selfie
+    return _STI.story_type(m)
+
+
+def slot_type(n: int, s: dict | None = None) -> str:
+    """R-STORY-ROLE (Vincent Nov 22): 3 a day = 1 of each type. The cta_slot is always cta_selfie."""
+    s = s or {}
+    if n == int(s.get("cta_slot") or 2):
+        return "cta_selfie"
+    cfg = {int(k): v for k, v in (s.get("story_slot_types") or {}).items()} or SLOT_TYPES
+    t = cfg.get(n) or SLOT_TYPES.get(n) or "selfie"
+    return "selfie" if t == "cta_selfie" else t
+
+
+def pick_master(masters, used: set, cta: bool, want: str | None = None):
+    """v194: the CTA slot takes an unused CTA master first; other slots never take a CTA master.
+    R-STORY-ROLE (want = the slot's type, from the Monday switch): that type first, then the old rule."""
     free = [(sha, m) for sha, m in masters if sha not in used]
+    if want:
+        hit = [sha for sha, m in free if _stype(m) == want]
+        if hit:
+            return hit[0]
     if cta:   # a CTA image first, else any image (the link sticker goes in the poster's clear area)
-        return ([sha for sha, m in free if m.get("purpose") == "cta"] or [sha for sha, _m in free] or [None])[0]
-    return ([sha for sha, m in free if m.get("purpose") != "cta"] or [None])[0]   # CTA images are kept for CTA slots
+        return ([sha for sha, m in free if _stype(m) == "cta_selfie"]   # never a scene without her under a link sticker
+                or [sha for sha, m in free if not want or _stype(m) != "scenery_daily"] or [None])[0]
+    return ([sha for sha, m in free if _stype(m) != "cta_selfie"] or [None])[0]   # CTA images are kept for CTA slots
 
 
-def stories_add(paths: list[str], by: str = "story-creator", meta: list | None = None) -> dict:
+# [Coder 2026-11-05] Story tone (Elle via Rosie, Nov 5 2026: look 2 "soft film" at -0.5 EV;
+# preset /data/OpenBot/Shared/story-tone-test/PRESET-look2-soft-film.md). Applied ONLY when a NEW Story image master is
+# added; existing/approved masters never change (their sha is their approval). Turn off: STORY_TONE["on"] = False.
+STORY_TONE = {"on": True, "name": "look2_soft_film_minus0.5EV",
+              "vf": "eq=gamma=0.67,curves=all='0/0.07 0.25/0.26 0.5/0.47 0.8/0.77 0.92/0.88 1/0.97',"
+                    "colorbalance=rs=0.02:bs=0.01:rm=0.04:gm=0.01:bm=-0.03:rh=0.01:bh=-0.02,eq=saturation=0.9"}
+
+
+def masters_for(masters, account: str):
+    """[models-1111 part 12] The Story masters this account may use: her own model's only (a master's for_model; one made
+    before a second model existed is the first model's). One model = every master."""
+    import model_guard as _MG
+    return _MG.keep(masters, account, tag=lambda kv: (kv[1] or {}).get("for_model"))
+
+
+def stories_add(paths: list[str], by: str = "story-creator", meta: list | None = None, tone: bool = True) -> dict:
     """Register prepared Stories (copied into state/story_media/ready, keyed by content hash: re-adding is a no-op).
-    v194: meta[i] (optional) = {purpose cta|highlight|regular, cta_box, kind, job_id, source, model} for paths[i]."""
+    v194: meta[i] (optional) = {purpose cta_selfie|selfie|scenery_daily (old: cta|highlight|regular), cta_box, kind, job_id,
+    source, model} for paths[i]. tone=False (R-STORY-ROLE scenery_daily repost): the original as is, no tone grade."""
     d = _read()
     STORY_READY.mkdir(parents=True, exist_ok=True)
     added = []
@@ -355,17 +443,69 @@ def stories_add(paths: list[str], by: str = "story-creator", meta: list | None =
         src = Path(p)
         if src.suffix.lower() not in RP.VIDEO + RP.IMAGE or not src.is_file():
             raise ValueError(f"not a Story image/video: {p}")
+        tone = None
+        if tone and src.suffix.lower() in RP.IMAGE and STORY_TONE.get("on"):   # [Coder 2026-11-05] Story tone: Elle's pick, NEW masters only
+            graded = STORY_READY / f".tone-{os.getpid()}-{i}{src.suffix.lower()}"
+            r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", STORY_TONE["vf"], "-q:v", "2", str(graded)],
+                               capture_output=True, text=True, timeout=120)
+            if r.returncode or not graded.is_file():
+                raise RuntimeError(f"story tone step failed for {src.name}: {r.stderr[-200:]}")
+            src, tone = graded, STORY_TONE["name"]
         sha = RP._sha(src)
         if sha in d["story_masters"]:
+            if tone:
+                src.unlink(missing_ok=True)
             continue
         dest = STORY_READY / f"{sha[:24]}{src.suffix.lower()}"
         shutil.copyfile(src, dest)
-        d["story_masters"][sha] = {"file": str(dest), "name": src.name, "added_at": _now(), "by": by,
+        if tone:
+            src.unlink(missing_ok=True)
+        d["story_masters"][sha] = {"file": str(dest), "name": Path(p).name, "added_at": _now(), "by": by,
+                                   **({"tone": tone, "original": str(p)} if tone else {}),
                                    **{k: v for k, v in ((meta[i] if meta and i < len(meta) else None) or {}).items()
                                       if k in MASTER_META and v is not None}}
         added.append(sha)
     _write(d)
     return {"added": len(added), "masters": len(d["story_masters"])}
+
+
+POSTED = ("queued", "scheduled", "published", "sent")
+
+
+def story_ready(d: dict | None = None) -> dict:
+    """R-COO-CONTENT-OK + R-MEDIA-BOTH (PC Claude 2026-11-08; Vincent ~11:30 ICT: "coo have to approve stories and carousels as
+    well build That into review queues of course all content need to be an ouput of the BOTH folder on the vps ( media tool)").
+    A master is usable only when it is not held, its media tool BOTH version is back (core/media_autoclean images ->
+    media_gate.both_image) and the COO (or Vincent) approved THAT BOTH version in HoleBot Review -> Stories (core/content_ok).
+    The old Rosie record in story_approvals.json no longer makes a Story postable. Each account's copy is made FROM the BOTH file.
+    -> {"masters": [(sha, master + both_file/both_sha)], "waiting_review", "skipped", "in_media_tool"}"""
+    import media_gate as MG
+    import content_ok as CO
+    d = d or _read()
+    reg = MG.registry()
+    ok, waiting, skipped, tool = [], 0, 0, 0
+    for sha, m in d["story_masters"].items():
+        if m.get("hold"):
+            continue
+        b = MG.both_image(MG.sha_of(Path(str(m.get("file") or ""))) or sha, reg)
+        if not b:
+            tool += 1
+            continue
+        st, _rec = CO.state_of(CO.story_key(sha), [b["both_sha"]])
+        if st == "approved":   # accounts = the ones Elle left ticked at Approve (R-POST-ACCOUNTS); None = every account
+            ok.append((sha, {**m, "both_file": b["both_file"], "both_sha": b["both_sha"], "accounts": _rec.get("accounts")}))
+        elif st == "skipped":
+            skipped += 1
+        elif st != "fix":   # a Story sent back waits on its remake, not on the COO; the remake is counted itself
+            waiting += 1
+    ok.sort(key=lambda kv: kv[1]["added_at"])
+    return {"masters": ok, "waiting_review": waiting, "skipped": skipped, "in_media_tool": tool}
+
+
+def no_story_msg(r: dict) -> str:
+    return (f"no Story approved for posting on this slot: {r['waiting_review']} wait for the COO's Approve in HoleBot Review -> "
+            f"Stories, {r['in_media_tool']} still getting the media tool BOTH version, {r['skipped']} skipped "
+            f"(R-COO-CONTENT-OK, R-MEDIA-BOTH)")
 
 
 def _slot_time(day: date, hhmm: str) -> str:
@@ -378,12 +518,19 @@ def stories_plan(days: int = 1, start: date | None = None) -> dict:
     Masters are dealt so one account never repeats a master, and each account's copy is its own repurposed file."""
     s, d, acc = settings(), _read(), accounts()
     targets = [{**a, "platform": "instagram"} for a in acc["instagram_stories"]] + [{**a, "platform": "facebook"} for a in acc["facebook"]]
-    masters = sorted(d["story_masters"].items(), key=lambda kv: kv[1]["added_at"])
+    _ready = story_ready(d)   # R-COO-CONTENT-OK + R-MEDIA-BOTH (2026-11-08): approved in Review + BOTH version back (hold still wins)
+    masters = _ready["masters"]
+    ok_set = {k for k, _m in masters}
     used = {}
     for row in d["stories"].values():
         used.setdefault(row["account"], set()).add(row.get("master"))
     start = start or datetime.now(NY).date()
     soon = datetime.now(timezone.utc) + timedelta(minutes=15)
+    try:
+        import story_inspo as _SIN
+        _role_on = _SIN.active()
+    except Exception:  # noqa: BLE001
+        _role_on = False
     slots = []
     for i in range(days):
         day = start + timedelta(days=i)
@@ -395,9 +542,15 @@ def stories_plan(days: int = 1, start: date | None = None) -> dict:
                 if not have and datetime.fromisoformat(at) < soon:
                     continue                   # a slot already (nearly) past is skipped, never posted late
                 master = (have or {}).get("master")
+                if master and master not in ok_set and (have or {}).get("status") not in POSTED:
+                    master = None   # R-COO-CONTENT-OK: an older pick that is not approved / BOTH-ready now is never used
+                mine = ticked_for(masters, a["id"])   # R-POST-ACCOUNTS: only Stories Elle left this account ticked on
+                if master and (have or {}).get("status") not in POSTED and master not in {k for k, _m in mine}:
+                    master = None
                 cta = n == s["cta_slot"]
                 if not master:
-                    master = pick_master(masters, used.get(a["id"], set()), cta)   # v194: CTA masters go to CTA slots
+                    master = pick_master(masters_for(mine, a["id"]), used.get(a["id"], set()), cta,   # v194: CTA masters go to CTA slots
+                                         want=slot_type(n, s) if _role_on else None)   # R-STORY-ROLE: 1 of each type a day
                     if master:
                         used.setdefault(a["id"], set()).add(master)
                 slots.append({"key": key, "account": a["id"], "account_label": a["label"], "platform": a["platform"],
@@ -406,10 +559,31 @@ def stories_plan(days: int = 1, start: date | None = None) -> dict:
                               "link_sticker": ({"url": a.get("link"), "status": "unsupported_by_zernio" if a.get("link") else "no_bridge_link"}
                                                if cta else None)})
     return {"slots": slots, "accounts": [t["id"] for t in targets], "masters_ready": len(masters),
-            "masters_needed": max(0, s["stories_per_day"] * days - len(masters)), "hold": hold()}
+            "masters_needed": max(0, s["stories_per_day"] * days - len(masters)), "hold": hold(),
+            "masters_waiting_review": _ready["waiting_review"], "masters_in_media_tool": _ready["in_media_tool"],
+            "masters_skipped": _ready["skipped"], "no_story_why": no_story_msg(_ready)}
 
 
-def stories_run(days: int = 1, dry_run: bool = False) -> dict:
+def _phone_route() -> bool:
+    """R-PHONE-PUBLISH live -> the CTA selfie Story (link sticker + music) is the phone's; it waits red, never Zernio."""
+    try:
+        import publish_route as _PR
+        return _PR.live()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _post_allowed(account: str) -> tuple:
+    """fix1201 4c: the one posting switch (core/post_switch: Stop all, this account's pause). Unreadable = held (fails closed)."""
+    try:
+        import post_switch as PSW
+        return PSW.allowed(account)
+    except Exception as exc:  # noqa: BLE001
+        return False, f"the posting switch could not be read ({type(exc).__name__}): held"
+
+
+def stories_run(days: int = 1, dry_run: bool = False, accounts: list | None = None, skip_cta: bool = False,
+                only_ready: bool = False, platforms: list | None = None) -> dict:
     import reel_post as RPOST
     import reel_workspace as RW
     held = hold()
@@ -418,7 +592,20 @@ def stories_run(days: int = 1, dry_run: bool = False) -> dict:
     day = _ny_day()
     job = f"pipe-stories-{day}"
     plan = stories_plan(days)
+    # v-coder-20261105s: optional filters (defaults unchanged): only these account ids, no CTA slots (link-sticker Stories wait
+    # for the Pixel poster), only slots that already have a finished master.
+    if accounts:
+        plan["slots"] = [x for x in plan["slots"] if x["account"] in accounts]
+        plan["accounts"] = [x for x in plan["accounts"] if x in accounts]
+    if platforms:   # fix1201 4c (Vincent Dec 1 2026): plain Stories on EVERY live Instagram account (story-zernio-run: --platform instagram)
+        plan["slots"] = [x for x in plan["slots"] if x.get("platform") in platforms]
+        plan["accounts"] = sorted({x["account"] for x in plan["slots"]})
+    if skip_cta or _phone_route():   # R-PHONE-PUBLISH (COO HUD Task 19): CTA slots post from the phone, never Zernio
+        plan["slots"] = [x for x in plan["slots"] if not x["link_sticker"]]
+    if only_ready:
+        plan["slots"] = [x for x in plan["slots"] if x["master"] or x["status"] in ("queued", "scheduled", "published", "sent")]
     d = _read()
+    _rmap = dict(story_ready(d)["masters"])   # R-MEDIA-BOTH: each copy is made FROM the approved BOTH file
     event(job, "stage", f"Stories run: {len(plan['slots'])} slot(s) for {len(plan['accounts'])} account(s)"
           + (" — DRY RUN (Vincent's Stories hold is on: nothing is made or posted)" if held else " (dry run)" if dry_run else ""),
           stage="stories", status="start")
@@ -427,16 +614,23 @@ def stories_run(days: int = 1, dry_run: bool = False) -> dict:
         if sl["status"] in ("queued", "scheduled", "published", "sent"):
             out.append({**sl, "result": "already queued"})
             continue
-        no_master = ["no prepared Story left for this account (Story creator)"] if not sl["master"] else []
+        sw_ok, sw_why = _post_allowed(sl["account"])   # fix1201 4c: Stop all / this account's pause hold its Stories: no copy, no queue
+        if not sw_ok and not dry_run:
+            out.append({**sl, "result": "held", "blockers": [sw_why]})
+            continue
+        no_master = [plan.get("no_story_why") or "no prepared Story left for this account (Story creator)"] if not sl["master"] else []
+        _mb = _rmap.get(sl["master"]) if sl["master"] else None
+        if sl["master"] and not _mb:
+            no_master = ["this slot's Story is not approved in HoleBot Review or has no media tool BOTH version (R-COO-CONTENT-OK)"]
         if no_master and not dry_run:
             out.append({**sl, "result": "blocked", "blockers": no_master})
             continue
-        master_file = d["story_masters"][sl["master"]]["file"] if sl["master"] else None
+        master_file = _mb["both_file"] if _mb else None
         ctype = "story"
         if dry_run:
             # the checks the live run makes, on a placeholder media path (no file is made, nothing is queued)
             c = RPOST.bonus_check(sl["account"], content_type=ctype, media="https://dry-run.invalid/story.mp4")
-            blockers = no_master + [b for b in c["blockers"]]
+            blockers = ([sw_why] if not sw_ok else []) + no_master + [b for b in c["blockers"]]
             if RPOST._route(sl["account"]) == "adspower":
                 import adspower_poster as AP
                 blockers += AP.route_ok(sl["account"], ctype)
@@ -451,19 +645,22 @@ def stories_run(days: int = 1, dry_run: bool = False) -> dict:
             if not m["ok"]:
                 raise RuntimeError(f"metadata left after cleaning: {m['meta_clean']['leftover']}")
             event(job, "activity", f"{sl['account_label']}: Story {sl['slot']}/3 for {sl['day']} repurposed + cleaned", stage="meta_clean")
+            import media_gate as MG   # R-MEDIA-BOTH: this copy was made FROM the BOTH file (the gate accepts it by lineage)
+            MG.record_copy(m["file"], _mb["both_sha"], kind="story", master=sl["master"], account=sl["account"], ref=sl["key"],
+                           channel="zernio")
             media = RW.store_local_media(m["file"])
             rid = "v188-story-" + hashlib.sha256(sl["key"].encode()).hexdigest()[:20]
             rec = RPOST.bonus_enqueue(sl["account"], content_type=ctype, caption="", request_id=rid, media=media,
                                       scheduled_for=sl["at"], actor="repost_pipeline")
             _set("stories", sl["key"], account=sl["account"], master=sl["master"], file=m["file"], media=media, request_id=rid,
-                 status="queued", at=sl["at"], link_sticker=sl["link_sticker"])
+                 status="queued", at=sl["at"], link_sticker=sl["link_sticker"], from_both=_mb["both_sha"])
             event(job, "activity", f"{sl['account_label']}: Story {sl['slot']}/3 queued for {sl['at']}", stage="queue")
             out.append({**sl, "result": "queued", "request_id": rec["request_id"]})
         except Exception as exc:
             _set("stories", sl["key"], account=sl["account"], master=sl["master"], status="failed", error=str(exc)[:300])
             event(job, "activity", f"{sl['account_label']}: Story {sl['slot']} failed: {str(exc)[:200]}", stage="stories", status="failed")
             out.append({**sl, "result": "failed", "error": str(exc)[:300]})
-    summary = {k: sum(1 for r in out if r["result"] == k) for k in ("dry_run", "queued", "blocked", "failed", "already queued")}
+    summary = {k: sum(1 for r in out if r["result"] == k) for k in ("dry_run", "queued", "blocked", "held", "failed", "already queued")}
     if dry_run:
         for acct in dict.fromkeys(r["account"] for r in out):
             rows = [r for r in out if r["account"] == acct]
@@ -492,11 +689,15 @@ def main(argv=None) -> int:
     s = sub.add_parser("stories-add"); s.add_argument("files", nargs="+"); s.add_argument("--by", default="story-creator")
     s = sub.add_parser("stories-plan"); s.add_argument("--days", type=int, default=1)
     s = sub.add_parser("stories-run"); s.add_argument("--days", type=int, default=1); s.add_argument("--dry-run", action="store_true")
+    s.add_argument("--account", action="append", help="only this account id (repeatable)")
+    s.add_argument("--skip-cta", action="store_true", help="skip CTA (link sticker) slots; they wait for the Pixel poster")
+    s.add_argument("--only-ready", action="store_true", help="only slots that already have a finished master")
+    s.add_argument("--platform", action="append", help="only accounts on this platform (repeatable; fix1201 4c: instagram)")
     sub.add_parser("status")
     a = ap.parse_args(argv)
     fn = {"accounts": accounts, "fb-plan": fb_plan, "status": status,
           "fb-run": lambda: fb_run(a.limit, a.dry_run), "stories-add": lambda: stories_add(a.files, a.by),
-          "stories-plan": lambda: stories_plan(a.days), "stories-run": lambda: stories_run(a.days, a.dry_run)}[a.cmd]
+          "stories-plan": lambda: stories_plan(a.days), "stories-run": lambda: stories_run(a.days, a.dry_run, a.account, a.skip_cta, a.only_ready, a.platform)}[a.cmd]
     try:
         res = fn()
     except Exception as exc:

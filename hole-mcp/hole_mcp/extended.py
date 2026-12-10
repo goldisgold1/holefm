@@ -23,7 +23,8 @@ READS={
  "marketing_production_factory":("marketing.insights.read","Read the Production factory: each account's factory (mode, health, weekly plan, aggregate, content rule, clusters, content and funnel tests), the generation queue with its latest plan, and the production route matrix with its audit. Read only; nothing is queued, generated or changed."),
  "marketing_research_workspace":("marketing.library.read","Read staged research creators, saved schedules and review status. Does not scrape, analyze or queue work."),
  "marketing_competitor_dossier":("marketing.library.read","Read one saved competitor dossier and existing evidence (creator, card, research_row, profile_grid, recent_reels, outlier_reels, clusters, sample). Fits one result: inline images (data:image) are left out, clusters come compact (source_reel_ids and the brief test_brief; full detail with marketing_cluster_edit_context) and any other part over 30 KB is a {_omitted_bytes, _read_with_path} stub: read it with path (e.g. outlier_reels.0) and, for long text, offset. Does not scrape or run a model."),
- "marketing_clusters":("marketing.library.read","Read saved Reel Strategy Clusters and their current deterministic dataset in compact form: each cluster with its source Reel IDs and test brief summary, and source Reels without bulky evidence. Full detail for one cluster or source Reel: marketing_cluster_edit_context. No model or media generation."),
+ "marketing_clusters":('marketing.library.read','Read the saved verticals and their current deterministic dataset in compact form: each vertical with its source Reel IDs and test brief summary, and source Reels without bulky evidence. Full detail for one vertical or source Reel: marketing_vertical_edit_context (same as marketing_cluster_edit_context). No model or media generation. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Older name of marketing_verticals (same tool; both names work).'),
+ "marketing_verticals":('marketing.library.read','Read the saved verticals and their current deterministic dataset in compact form: each vertical with its source Reel IDs and test brief summary, and source Reels without bulky evidence. Full detail for one vertical or source Reel: marketing_vertical_edit_context (same as marketing_cluster_edit_context). No model or media generation. Vertical = one format + one desire + a one-line concept (the old word was cluster; ids keep their form: C2 and C5 are verticals). The list of verticals is closed: only Vincent adds one. Same tool as marketing_clusters (the older name, still works).'),  # v267 alias
  "marketing_parent_cards":("marketing.library.read","Read the current ICP, Position and Brand Core cards. Does not edit, lock or create versions."),
  "marketing_reel_cards":("marketing.library.read","Read bounded saved Execution Concept/Reel cards, including archived/trash views only when explicitly selected. test_id filters to one Test. Each card: id, title, status, lifecycle (draft / approved / produced / published), stage, strategy_cluster, profile_id, test_ids (list of the Tests it belongs to; there is no single test_id field), produced_count (finished RVs), qa_passed_count (RVs that passed QA), published_count / published_variant_count, generated_count, variant_count / required_variant_count, test_linked_variant_count, revision, updated_at; counts = totals per lifecycle. Does not generate or publish."),
  "marketing_reel_card_detail":("marketing.library.read","Read one saved Reel/Execution Concept card and its revision/evidence context. No model calls or asset generation. A card larger than one result comes back compact: parts over 30 KB show {_omitted_bytes, _read_with_path}; read each with path (dot path, e.g. workspace.creative_versions.3); long text pages with offset. Edit with its revision."),
@@ -49,6 +50,9 @@ READS={
  "chatting_team":("chatting.team.read","Read current safe team-member fields and creator assignments only if current employee-management permissions allow it."),
  "chatting_saved_analytics":("chatting.analytics.read","Read bounded local job/outcome analytics metadata for a permitted creator, without provider sync or AI evaluation."),
 }
+
+# v267 (verticals-1130): read aliases -> the read they run (same handler, same schema)
+READ_ALIASES={'marketing_verticals': 'marketing_clusters'}  # alias -> old read
 
 WRITES={
  "self_task_create":"self.tasks.write",
@@ -88,7 +92,7 @@ def install(c):
         if name.startswith("chatting_") and name!="chatting_team":props["creator_id"]=ID;required.append("creator_id")
         if name=="chatting_fan_dossier":props["fan_id"]=ID;required.append("fan_id")
         if name=="chatting_creator_profile":props["view"]={"enum":["persona","today","life","texting"],"default":"persona"}
-        c.add(name,description,obj(props,required),scope,lambda p,a,name=name:c.backend.extended_read(name,p,a))
+        c.add(name,description,obj(props,required),scope,lambda p,a,name=READ_ALIASES.get(name,name):c.backend.extended_read(name,p,a))
     taskfields={"title":{"type":"string","minLength":1,"maxLength":300},"details":{"type":"string","maxLength":10000},
                 "scheduled_date":{"anyOf":[DATE,{"type":"null"}]},"links":obj({"profile_id":ID,"test_id":ID,"ec_id":ID,"ec_ids":{"type":"array","items":ID,"maxItems":30}})}
     schemas={

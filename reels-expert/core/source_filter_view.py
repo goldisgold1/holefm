@@ -78,13 +78,12 @@ def assigned_handles() -> dict:
     clusters = (_read(SOURCES, {}).get("clusters") or {})
     rows = _read(WORKSPACE, {}).get("creators") or {}
     rows = list(rows.values() if isinstance(rows, dict) else rows)
-    tag = re.compile(r"source_for\s*:\s*([C0-9,\s]+)", re.I)
+    import vertical_id as _VID
     out = {k: [_h(x) for x in (v.get("handles") or [])] for k, v in clusters.items()}
     for r in rows:
-        for m in tag.findall(str(r.get("notes") or "")):
-            for c in {x.strip().upper() for x in m.split(",") if x.strip()}:
-                if _h(r.get("handle")) not in out.setdefault(c, []):
-                    out[c].append(_h(r.get("handle")))
+        for c in _VID.parse_source_for(str(r.get("notes") or "")):
+            if _h(r.get("handle")) not in out.setdefault(c, []):
+                out[c].append(_h(r.get("handle")))
     return out
 
 
@@ -107,7 +106,7 @@ def row(r: dict, created: dict, now: datetime) -> dict:
     vbasis = r.get("fit_basis") if "priority" in r else None
     fit_v = r.get("fit") if str(vbasis or "").startswith("video") else None
     checks = r.get("checks") or {}
-    reviewed = r.get("status") in ("rejected", "recommended", "accepted")   # v201: pending = waiting for a full Grok read
+    reviewed = r.get("status") in ("rejected", "recommended", "accepted") and not r.get("dna_due")   # v201: pending = waiting for a full Grok read; R-PERSON-PICK: a pick waits for its DNA
     url = str(r.get("url") or "").split("?")[0]
     if url.startswith("/"):
         url = "https://www.instagram.com" + url
@@ -126,8 +125,26 @@ def row(r: dict, created: dict, now: datetime) -> dict:
             "rerouted": r.get("rerouted"), "queue_cluster_first": r.get("queue_cluster_first"),
             "expired_reason": r.get("expired_reason"), "superseded_fit": r.get("superseded_fit"),
             "unavailable_reason": r.get("unavailable_reason"), "superseded_accept": r.get("superseded_accept"),
-            "origin": r.get("origin"), "reread_after": r.get("reread_after"),   # v209
+            "origin": r.get("origin"), "reread_after": r.get("reread_after"), "person_pick": r.get("person_pick"), "dna_due": r.get("dna_due"),   # v209; R-PERSON-PICK
             "dual_credit": r.get("dual_credit"), "source_uses": r.get("source_uses")}
+
+
+def read_waiting() -> dict:
+    """clrq-1115: code -> why for every Reel source_video_fit.todo() counts as waiting for a full read: re_judge (rejected,
+    flagged after a cluster or model-card change), person_pick (accepted, needs its Reel DNA), recheck (accepted on an old
+    partial read), new (pending / recommended, not read yet). The queue tool's status unreviewed used to hide the first three,
+    so the Analyst saw 0 waiting while the clear loop counted 230."""
+    try:
+        import source_video_fit as SVF
+        out = {}
+        for it in SVF.todo():
+            code = str(it.get("content_id") or "").split(":")[-1]
+            st = it.get("status")
+            out[code] = ("re_judge" if st == "rejected" else "person_pick" if st == "accepted" and it.get("person_pick")
+                         else "recheck" if st == "accepted" else "new")
+        return out
+    except Exception:  # noqa: BLE001  never break the read
+        return {}
 
 
 def overview(cluster=None, source_for=None, status=None, max_age_days=90, handle=None, limit=50, offset=0,
@@ -137,6 +154,10 @@ def overview(cluster=None, source_for=None, status=None, max_age_days=90, handle
     items = [x for x in (q.get("items") or []) if isinstance(x, dict)]
     created = created_map()
     rows = [row(x, created, now) for x in items]
+    waiting = read_waiting()   # clrq-1115: what clear_loop counts as waiting for a read
+    for r in rows:
+        why = waiting.get(str(r["id"] or "").split(":")[-1])
+        r["read_waiting"], r["read_why"] = bool(why), why
     src = assigned_handles()
     if status not in (None, "all", "reviewed", "unreviewed"):
         raise ValueError("status must be reviewed, unreviewed or all")
@@ -156,7 +177,7 @@ def overview(cluster=None, source_for=None, status=None, max_age_days=90, handle
             continue
         if status == "reviewed" and not r["reviewed"]:
             continue
-        if status == "unreviewed" and (r["reviewed"] or r["queue_status"] == "unavailable"):   # v205: nothing to watch
+        if status == "unreviewed" and not r["read_waiting"] and (r["reviewed"] or r["queue_status"] == "unavailable"):   # v205: nothing to watch; clrq-1115: + re-judge / pick / recheck
             continue
         if max_age_days and (r["age_days"] is None or r["age_days"] > max_age_days):
             continue
@@ -180,9 +201,10 @@ def overview(cluster=None, source_for=None, status=None, max_age_days=90, handle
     except Exception as exc:   # never break the read
         judge, keys = [{"error": str(exc)[:200]}], []
     sup = _read(ROOT / "state" / "source_supply.json", {})   # v209: what Production counts as its sources
-    prod = {cl: {k: c.get(k) for k in ("usable", "usable_ids", "dual_credit_ids", "used", "in_use", "max_uses", "low", "threshold")}
-            | {"uses": {k: {x: u.get(x) for x in ("use_count", "uses_remaining", "dual_credit_from")}
-                        for k, u in (c.get("uses") or {}).items()}}
+    # slim-1119: counts only. The id lists + per-source uses were ~13k chars on EVERY page (60% of a limit-2 page) and the
+    # Analyst workers stopped on cost (Nov 18); each item already carries its own source_uses / dual_credit.
+    prod = {cl: {k: c.get(k) for k in ("usable", "used", "in_use", "max_uses", "low", "threshold")}
+            | {"dual_credit": len(c.get("dual_credit_ids") or [])}
             for cl, c in (sup.get("clusters") or {}).items() if c.get("production")}
     return {"queue_updated_at": q.get("updated_at"), "rule": q.get("rule"),
             "production_sources": {"generated_at": sup.get("generated_at"), "rule": sup.get("source_rule"), "clusters": prod},
@@ -191,6 +213,9 @@ def overview(cluster=None, source_for=None, status=None, max_age_days=90, handle
                         "max_age_days": max_age_days or None, "sort": sort},
             "counts": {"queue_total": len(rows), "matched": len(out), "returned": len(out[offset:offset + limit]),
                        "matched_by_review_status": by_review,
+                       "waiting_for_read": sum(1 for r in out if r["read_waiting"]),   # clrq-1115
+                       "waiting_for_read_by_why": {w: sum(1 for r in out if r["read_why"] == w)
+                                                   for w in sorted({r["read_why"] for r in out if r["read_why"]})},
                        "queue_age_labels_wrong": sum(1 for r in rows if r["queue_age_label_wrong"])},
             "source_handles": ({str(source_for).upper(): sorted(want_src)} if want_src is not None else src),
             "notes": ["age_days and post_date come from the real post date (scraped created_at, else the shortcode); the"
@@ -198,7 +223,7 @@ def overview(cluster=None, source_for=None, status=None, max_age_days=90, handle
                       " queue_age_label_wrong is true.",
                       "v201: fit_score = the Grok Analyst's read of the Reel in the item's cluster (video_fit has every"
                       " cluster's fit, US, ICP, positioning and quoted reasons); null = waiting for the Analyst (never"
-                      " rejected for that). Pass = ICP + positioning + US >= 75 (language + culture + hook) + fit >= 60 in"
+                      " rejected for that). Pass = ICP + positioning + US >= 60 (language + culture + hook) + fit >= 60 in"
                       " the best cluster; an item that fits another cluster better is rerouted there (rerouted). No She is"
                       " NOT check. priority = the metadata pre-score (" + METADATA_BASIS + "), a review order only."
                       " superseded_fit = the old v199 Codex/Claude read, comparison only.",

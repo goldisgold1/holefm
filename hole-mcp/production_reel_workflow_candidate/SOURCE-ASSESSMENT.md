@@ -31,9 +31,9 @@ The four held older-desktop source pins are deliberately preserved:
 
 ```text
 business_view.py    4ec88c6961eedd0c5241f17446108a301214385b6383a577304210ec1d682885
-goals.py            cf89a79c5416cf985828125499032d97ecf5d042d44cca05dd0a935c7f2bbcfd
-operating_state.py  278060182f1bd44a0af5d1e4242f11f4d605fa7672ccae5c38aaf1d5ee06c8ba
-work_planning.py    ba185e22cfa20b97b4a83b99dac053b5966aed431ca64552f51e751b6134065c
+goals.py            394d41a8689a9328f6acda84d80ea57b37a54826d2e2a3ea7cff727e040e5f0f
+operating_state.py  b962300f6ed4182d946f237d24f468942977082a026fb3274626610644d9e2ad
+work_planning.py    ce1f26a770818884f0df3c69095caeee6e601ca57098ba08a8289209cbcd9fdb
 ```
 
 The direct pure gate hash is

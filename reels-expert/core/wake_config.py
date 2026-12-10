@@ -27,12 +27,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SECRETS = ROOT / "secrets" / "wake_endpoints.json"
-BOTS = ("producer", "publisher", "analyst", "strategist", "story_maker", "rosie", "chief", "carousel_maker")   # v238: + Rosie (COO
+BOTS = ("producer", "publisher", "analyst", "strategist", "story_maker", "rosie", "chief", "carousel_maker", "image_producer", "growth", "coder", "market", "labeller")   # market-bot-1111 + labeller-1202   # v238: + Rosie (COO
 # side); v239: + COS; v245: + Carousel Maker
 LABEL = {"producer": "Producer", "publisher": "Publisher", "analyst": "Analyst", "strategist": "Strategist", "story_maker": "Story Maker",
-         "rosie": "Rosie", "chief": "Chief of Staff", "carousel_maker": "Carousel Maker"}
+         "rosie": "Rosie", "chief": "Chief of Staff", "carousel_maker": "Carousel Maker", "image_producer": "Image Producer",
+         "growth": "Growth", "coder": "Coder", "market": "Market", "labeller": "Labeller"}   # 2026-11-06 L30 (+market v253)
 ALIASES = {"chief_of_staff": "chief", "cos": "chief",      # v239: wake_ack bot="Chief of Staff" / "COS" works too
-           "carousels": "carousel_maker", "carousel": "carousel_maker", "carousels_maker": "carousel_maker"}   # v245
+           "carousels": "carousel_maker", "carousel": "carousel_maker", "carousels_maker": "carousel_maker",
+           "image": "image_producer", "images": "image_producer", "growth_bot": "growth", "engineer": "coder"}   # 2026-11-06 L30   # v245
+BOTS = BOTS + ("reviewer",)   # checklist-1203: the Reel Inspector (HoleBot agent "Reviewer"); shadow verdicts, never gates posting
+LABEL["reviewer"] = "Reviewer"
+ALIASES.update({"inspector": "reviewer", "reel_inspector": "reviewer", "reel_reviewer": "reviewer"})
 
 
 def bot_id(name) -> str | None:

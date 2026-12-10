@@ -1,0 +1,247 @@
+"""R-QUAL-POST: the server queues the Qualification Reels itself, 2 a day per account (Coder 2026-11-10, job qualsched).
+
+Vincent 2026-11-10 ~16:50 ICT: "I approved those idk do what claude saif" (PC Claude lever c, relayed by the COS).
+Run by the existing qual timer (core.qual_flow.run calls run() at its end) or by hand:  python -m core.qual_post [--dry]
+
+For each account whose own Qualification set is released, has BOTH copies back (every media row both_ready), is not held
+(qual_flow hold, the skip list below, a Test on job hold) and has a live Qualification Test:
+  - the account's unposted files (a file already on a live post row or a published RV is never queued again),
+  - at most per_day new queues per account per New York day, and never both copies of one Reel on the same day,
+  - same reel_post.check() / enqueue() path as the Producer: post text = the SOURCE Reel's caption (autopost.source_caption),
+    slot = autopost.next_slot (6:15 pm / 9:15 pm New York, 2 a day per Test), request_id qualsched-<ec>-<rv> (idempotent),
+  - stops by itself when every file of the set has a live post.
+Off: state/autopost_config.json {"on": false} (posting off) or state/qual_post.json {"on": false}.  Dry: {"dry": true} or --dry.
+A failed queue/send is never retried here: the failed row stays (its request_id is spent) and shows in the run log.
+"""
+import json
+import os
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+STATE = Path(os.environ.get("QUAL_POST_STATE_DIR") or (ROOT / "state"))
+CFG = STATE / "qual_post.json"
+LOG = STATE / "qual_post_log.json"
+NY = ZoneInfo("America/New_York")
+LIVE = ("queued", "scheduled", "sent", "published")
+WORDS = ('Vincent 2026-11-10 ~16:50 ICT: "I approved those idk do what claude saif" (R-QUAL-BANK, R-NEW-ACCOUNTS; '
+         "server queues the Qualification Reels, 2 a day per account)")
+DEFAULT = {"on": True, "dry": False, "per_day": 2,
+           "skip": {"ig_21": "held by the Producer until the COS lifts it (Coder 2026-11-10)"}}
+
+
+def _load(p, default):
+    try:
+        return json.loads(Path(p).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def _save(p, data):
+    p = Path(p)
+    fd, tmp = tempfile.mkstemp(prefix=f".{p.name}.", dir=str(p.parent))
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=1, ensure_ascii=False)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, p)
+
+
+def cfg():
+    c = _load(CFG, {})
+    return {**DEFAULT, **{k: v for k, v in c.items() if k in DEFAULT}}
+
+
+def _own(out):
+    import qual_flow as QF
+    return QF._own_path(out or "")
+
+
+def _at(x):
+    try:
+        return datetime.fromisoformat(str(x.get("at")).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+class Deps:
+    """Everything outside this file, so a test can swap it."""
+    def cards(self):
+        import reel_workspace as RW
+        return RW._read()["cards"]
+
+    def posts(self):
+        import reel_post as RP
+        return [p for p in RP._read()["posts"] if isinstance(p, dict) and p.get("kind") != "bonus"]
+
+    def store(self):
+        import qual_flow as QF
+        return QF.store()
+
+    def campaigns(self):
+        import qual_flow as QF
+        return QF._campaigns()
+
+    def posting_on(self):
+        import autopost as AP
+        return bool(AP.cfg().get("on"))
+
+    def held_tests(self):
+        try:
+            import job_exclusions as JX
+            return JX.held_tests()
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def review_held(self):
+        try:
+            import review_queue as RQ
+            return RQ.autopost_view()[0]
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def check(self, ec, rv, tid):
+        import reel_post as RP
+        return RP.check(ec, rv, tid)
+
+    def caption(self, url, dry):
+        import autopost as AP
+        return AP.source_caption(url, {}, dry)
+
+    def slot(self, pid, tid, taken):
+        import autopost as AP
+        return AP.next_slot(pid, tid, AP.cfg(), taken)
+
+    def enqueue(self, ec, rv, **kw):
+        import reel_post as RP
+        return RP.enqueue(ec, rv, **kw)
+
+
+def run(dry=None, now=None, deps=None):
+    D = deps or Deps()
+    now = now or datetime.now(timezone.utc)
+    c = cfg()
+    dry = bool(c["dry"]) if dry is None else (bool(dry) or bool(c["dry"]))
+    out = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "dry_run": dry, "on": bool(c["on"]), "queued": [], "skipped": [], "errors": []}
+    if not c["on"]:
+        out["skipped"].append({"all": "qual_post switched off (state/qual_post.json on=false)"})
+        return out
+    if not D.posting_on():
+        out["skipped"].append({"all": "posting is off (state/autopost_config.json on=false): nothing queued"})
+        return out
+    today = now.astimezone(NY).date()
+    d = D.store()
+    camps = D.campaigns()
+    cards = D.cards()
+    posts = D.posts()
+    held_tests = D.held_tests()
+    rq_held = D.review_held()
+    live_keys = {(x.get("ec_id"), x.get("rv_id")) for x in posts if x.get("status") in LIVE}
+    live_files = set()   # every file on a live post or a published RV, whatever card it was queued from
+    for card in cards:
+        for v in card.get("variants") or []:
+            if (card.get("id"), v.get("id")) in live_keys or v.get("published_url"):
+                live_files.add(_own(v.get("output")))
+    taken = {}
+    for pid, st in sorted((d.get("sets") or {}).items()):
+        try:
+            if pid in (c.get("skip") or {}):
+                out["skipped"].append({"account": pid, "why": f"skip list: {c['skip'][pid]}"})
+                continue
+            hold = (d.get("holds") or {}).get(pid) or {}
+            if hold.get("on"):
+                out["skipped"].append({"account": pid, "why": "held in qual_flow (" + str(hold.get("by"))[:60] + ")"})
+                continue
+            live = [x for x in camps if x.get("ofm_stage") == "account_qualification" and not x.get("archived") and not x.get("failed")
+                    and pid in {x.get("profile_id"), *(x.get("profile_ids") or [])}]
+            if not live:
+                out["skipped"].append({"account": pid, "why": "no live Qualification Test"})
+                continue
+            tid = live[-1]["id"]
+            if str(tid).lower() in held_tests:
+                out["skipped"].append({"account": pid, "why": f"{tid} is on job hold"})
+                continue
+            media = [m for m in (d.get("media") or {}).values() if m.get("profile_id") == pid and m.get("set_id") == st.get("set_id")]
+            back = sum(1 for m in media if m.get("status") == "both_ready")
+            if not media or back < len(media):
+                out["skipped"].append({"account": pid, "why": f"set not fully back from BOTH ({back}/{len(media)})"})
+                continue
+            todo = {_own(m.get("media_url")) for m in media} - live_files
+            if not todo:
+                out["skipped"].append({"account": pid, "why": "all files already queued or posted: done"})
+                continue
+            mine = [x for x in posts if x.get("profile_id") == pid and str(x.get("request_id", "")).startswith("qualsched-")
+                    and x.get("status") != "cancelled" and _at(x) and _at(x).astimezone(NY).date() == today]
+            room = int(c["per_day"]) - len(mine)
+            if room <= 0:
+                out["skipped"].append({"account": pid, "why": f"already queued {len(mine)} today (NY): max {c['per_day']} a day"})
+                continue
+            nof = {_own(m.get("media_url")): (m.get("n") or 99) for m in media}
+            src = {x.get("id"): x.get("source_url") for x in cards}
+            sib_ecs = {src.get(x.get("ec_id")) or x.get("ec_id") for x in mine}   # the other copy of a Reel queued today waits for tomorrow
+            cand = []
+            for card in cards:
+                if card.get("profile_id") != pid:
+                    continue
+                for v in card.get("variants") or []:
+                    f = _own(v.get("output"))
+                    if f in todo:
+                        cand.append((card, v, f))
+            cand.sort(key=lambda t: (nof.get(t[2], 99), -len(t[0].get("variants") or []), str(t[0].get("id")), str(t[1].get("id"))))
+            used_ec, used_file = set(sib_ecs), set()
+            for card, v, f in cand:
+                if room <= 0:
+                    break
+                if f in used_file:
+                    continue
+                reel = card.get("source_url") or card["id"]
+                if reel in used_ec:
+                    out["skipped"].append({"account": pid, "ec": card["id"], "rv": v["id"], "why": "other copy of this Reel queued today: next day"})
+                    continue
+                if v.get("id") in rq_held:
+                    out["skipped"].append({"account": pid, "rv": v["id"], "why": "Review hold: " + str(rq_held[v["id"]])[:120]})
+                    continue
+                chk = D.check(card["id"], v["id"], tid)
+                if not chk.get("ok"):
+                    out["skipped"].append({"account": pid, "ec": card["id"], "rv": v["id"], "why": "check: " + "; ".join(chk.get("blockers") or [])[:200]})
+                    continue
+                text, how = D.caption(card.get("source_url") or (card.get("workspace") or {}).get("source_url"), dry)
+                if not text and dry and str(how).startswith("would fetch"):
+                    text = "(source caption not cached: fetched when it runs)"
+                if not text:
+                    out["skipped"].append({"account": pid, "ec": card["id"], "rv": v["id"], "why": "caption: " + str(how)[:160]})
+                    continue
+                slot = D.slot(pid, tid, taken.setdefault(pid, []))
+                if not slot:
+                    out["skipped"].append({"account": pid, "ec": card["id"], "rv": v["id"], "why": "no free slot in the next days"})
+                    break
+                taken[pid].append({"scheduled_for": slot, "test_id": tid, "profile_id": pid})
+                rid = f"qualsched-{card['id']}-{v['id']}"[:120]
+                row = {"account": pid, "ec": card["id"], "rv": v["id"], "slot": slot, "request_id": rid, "caption": text[:60], "dry": dry}
+                if not dry:
+                    try:
+                        r = D.enqueue(card["id"], v["id"], caption=text, request_id=rid, scheduled_for=slot, test_id=tid,
+                                      actor="qualsched", reason=f"qualsched ({WORDS})")
+                        row["status"] = r.get("status")
+                    except Exception as exc:  # noqa: BLE001  one Reel never stops the others
+                        out["errors"].append({"account": pid, "rv": v["id"], "error": str(exc)[:240]})
+                        break   # a failed queue stops this account for the run: no retry loop
+                out["queued"].append(row)
+                used_ec.add(reel)
+                used_file.add(f)
+                room -= 1
+        except Exception as exc:  # noqa: BLE001  one account never stops the others
+            out["errors"].append({"account": pid, "error": f"{type(exc).__name__}: {str(exc)[:200]}"})
+    if not dry and deps is None:
+        lg = _load(LOG, {"runs": []})
+        lg["runs"] = (lg.get("runs") or [])[-100:] + [out]
+        _save(LOG, lg)
+    return out
+
+
+if __name__ == "__main__":
+    print(json.dumps(run(dry=True if "--dry" in sys.argv else None), indent=1, ensure_ascii=False, default=str))

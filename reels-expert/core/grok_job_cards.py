@@ -106,6 +106,46 @@ def _card_patch(offer):
             "links": {"test_id": test} if test and str(test).startswith("camp_") else {}}
 
 
+QUEUE_END = {"completed": "done", "failed": "cancelled", "withdrawn": "cancelled", "cancelled": "cancelled"}
+
+
+def _job_state(job_id):
+    try:
+        with _ro(QUEUE_DB) as db:
+            r = db.execute("SELECT state FROM jobs WHERE job_id=?", (job_id,)).fetchone()
+        return r[0] if r else None
+    except sqlite3.Error:
+        return None
+
+
+def _close_aged(cards, live_offer_ids, dry):
+    """[coder-1112 aged] An open card whose offer aged out of _offers() (MAX_AGE_S) was never moved again, so a failed job stayed
+    'Reel job ready' for days (job-20261109-camp0016-c5-pick-dfc7g8-rv1, re-offered to the Producer every wake). Such a card now
+    follows the bridge job's own end state: completed -> done, failed / withdrawn / cancelled -> cancelled. Live or unknown jobs: untouched."""
+    out = []
+    for job_id, known in cards.items():
+        if job_id in live_offer_ids or known.get("status") not in ("planned", "in_progress"):
+            continue
+        want = QUEUE_END.get(_job_state(job_id) or "")
+        if not want:
+            continue
+        out.append((want + " (aged)", job_id, known["task_id"]))
+        if dry:
+            continue
+        patch = {"status": want}
+        if want == "done":
+            patch["done_evidence"] = f"Bridge job {job_id} completed (offer aged out; closed from the bridge job state)."
+        try:
+            _apply("status", task_id=known["task_id"], patch=patch, request_id=_rid("grok-ready", job_id, want + "-aged"),
+                   reason=f"bridge job {job_id} ended ({_job_state(job_id)}); its offer aged out, so the card follows the job")
+        except WP.WorkPlanningError as exc:
+            if "already" not in str(exc).lower():
+                out.append(("error", job_id, str(exc)[:200]))
+                continue
+        known["status"] = want
+    return out
+
+
 def run(dry=False):
     state = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {"cards": {}}
     cards = state.setdefault("cards", {})
@@ -140,7 +180,9 @@ def run(dry=False):
                     raise
             continue
         reoffer = status == "offered" and offer.get("offered_at") != known.get("offered_at")
-        if want == known.get("status") and not reoffer:
+        # [PC Claude 2026-11-07, grok-cards-done-skip-v1] a done/gone card is never reopened below, so it needs no planner
+        # read (an offer withdrawn after its card was done rebuilt WP.view every minute for 2 days)
+        if known.get("status") in ("done", "gone") or (want == known.get("status") and not reoffer):
             continue
         if board is None:
             board = {x["id"]: x for x in WP.view(include_all=True).get("all_tasks") or []}
@@ -164,6 +206,7 @@ def run(dry=False):
                 actions.append(("error", job_id, str(exc)[:200]))
                 continue
         known.update(status=want, offered_at=offer.get("offered_at"))
+    actions += _close_aged(cards, {o["job_id"] for o in _offers()}, dry)
     if not dry:
         tmp = STATE_FILE.with_suffix(".tmp")
         tmp.write_text(json.dumps(state, indent=1))

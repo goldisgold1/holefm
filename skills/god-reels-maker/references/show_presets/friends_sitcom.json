@@ -1,0 +1,32 @@
+{
+  "preset_id": "friends_sitcom",
+  "name": "90s 3-Camera Live-Audience Studio Sitcom (Friends / Seinfeld Rhythm)",
+  "workflow": "workflow_c_multicam",
+  "default_engine": "wan3_0",
+  "example_sources": ["32691f86"],
+  "camera_plan": [
+    {"id": "cam1", "role": "wide_master_2shot", "framing": "wide 2-shot reception/living-room set", "eye_line": "180-degree stage axis"},
+    {"id": "cam2", "role": "costar_single", "framing": "medium close-up over counter", "eye_line": "looks screen-left toward Scarlett"},
+    {"id": "cam3", "role": "scarlett_single", "framing": "medium close-up behind counter", "eye_line": "looks screen-right toward co-star"}
+  ],
+  "editing_rhythm": {
+    "l_cut_sec": 0.3,
+    "laugh_track_hold_sec": 1.4,
+    "split_screen_supported": false,
+    "avg_shot_sec": 2.0,
+    "listener_reaction_cut": true
+  },
+  "audio_wrapper": {
+    "mic_type": "boom_broadcast_90s",
+    "music_bed": "none",
+    "sfx": ["live_studio_audience_laugh_track"],
+    "room_tone": "90s_tv_soundstage"
+  },
+  "subtitle_style": {
+    "font": "arialbd.ttf",
+    "y_frac": 0.68,
+    "fontsize": 44,
+    "fontcolor": "yellow",
+    "borderw": 4
+  }
+}

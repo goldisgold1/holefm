@@ -36,7 +36,297 @@ GRADE = {"High": 2, "Medium": 1, "Low": 0, "Unknown": 0}
 US_PACKAGE_FIELDS = ["outfit", "setting_background", "presentation"]
 SOURCE_LOCKED = ["hook", "situation", "trigger", "central_action", "viewer_question", "payoff", "language_voice", "music", "cta"]
 CURIOSITY_FIELDS = ["central_action", "language_voice", "hook", "viewer_question", "payoff", "outfit", "cta"]
+# wrapup-1202 C-VD11: R-FIX-SIZE (Vincent Nov 25, owner answer 8: "I don't think we should do background changes at all, just add new
+# outfits (rated) and add US cues to the background and make it obvious"; rule value repair_recipe = outfit_cues_no_background): a full
+# USR repair changes the outfit and adds obvious US cues in the EXISTING background; the background itself is never swapped. Live when
+# the switch repair_recipe_v2 is on (core/upstream_switches, the same switch core/usr_frame.repair_route reads); off = the old package.
+USR_REPAIR_FIELDS = ["outfit", "us_cues"]
+USR_REPAIR_TEXT = {"outfit": "a rated outfit from her look store (R-FIX-SIZE)",
+                   "us_cues": "obvious US cues placed in the existing background (R-FIX-SIZE)"}
+REPAIR_RECIPE_HOOK = None   # tests: fn() -> bool
+
+
+def repair_recipe_v2() -> bool:
+    """True while R-FIX-SIZE's repair recipe is live (switch repair_recipe_v2). Unreadable = off (the old package), as usr_frame."""
+    if REPAIR_RECIPE_HOOK is not None:
+        return bool(REPAIR_RECIPE_HOOK())
+    try:
+        import upstream_switches as _USW
+        return bool(_USW.on("repair_recipe_v2"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def usr_repair_fields() -> list:
+    """What a USR repair changes: R-FIX-SIZE's outfit + US cues (background kept) while the recipe is live, else the old package."""
+    return list(USR_REPAIR_FIELDS) if repair_recipe_v2() else list(US_PACKAGE_FIELDS)
+
+
+# cleanup-1202 WR-8: R-QUAL-NO-V2 (rule table; Vincent Dec 1 2026: "Its not suppose to ask me, if it pass it pass, and if it fail, it
+# prompt elle to remove it from zernios and shit, and tell her to make new account base on the goals"): a qualification US miss replaces
+# the account (core/autoloop records REPLACE once the US share is read; Elle gets the card); no second qualification version, so no
+# Outfit / Background / Presentation package with it (Vincent Nov 25: "I don't think we should do background changes at all").
+
+# drop-qual-1207 (Vincent Dec 7 2026): Stage A absorbs Qualification (6 distinct ECs x 1, zero RV2)
+STAGE_A_ECS = 6
+STAGE_A_RV_PER_EC = 1
+STAGE_A_MAX_ECS = 12
+STAGE_A_US_PASS = 30.0
+STAGE_A_US_INSTANT_FAIL = 18.0
+STAGE_A_STRONG_EC_MIN_VIEWS = 3000
+STAGE_A_NO_BASELINE_BATCH_VIEWS = 10000
+STAGE_A_US_CATASTROPHIC_FAIL = 10.0       # Dec 9 CEO rule: <10% US on 6 US-cued copies = 1-strike geo-lock -> REPLACE_ACCOUNT
+STAGE_A_US_CONSECUTIVE_REPLACE = 2        # Dec 9 CEO rule: 2 consecutive Stage A tests <18% US on same account -> REPLACE_ACCOUNT
+STAGE_A_DEAD_REACH_TOTAL_VIEWS = 2000     # Dec 9 CEO rule: <2,000 combined views across 6 market copies
+STAGE_A_DEAD_REACH_MAX_REEL_VIEWS = 1000  # AND no single Reel >=1,000 views
+
+
+def _test_us_pct(t: dict) -> float | None:
+    qr = t.get("qualification_read") or {}
+    for k in ("us_pct", "usr_pct", "us_share_pct", "weighted_us_pct"):
+        v = _num(qr.get(k))
+        if v is not None:
+            return float(v)
+    rows = [r for r in (qr.get("rows") or []) if isinstance(r, dict)]
+    vals = [_num(r.get("us_pct")) for r in rows if _num(r.get("us_pct")) is not None]
+    return round(sum(vals) / len(vals), 2) if vals else None
+
+
+def cross_account_us_passed(cluster: str | None, profile_id: str | None, tests: list | None,
+                            *, model_id: str | None = None, acct_model: dict | None = None,
+                            any_model: bool = True) -> list[str]:
+    """Return other account profile_ids where the same vertical/pillar passed US >= 30% (cross-model by default per Dec 9 CEO rule)."""
+    want = str(cluster or "").strip().upper()
+    if not want or not tests:
+        return []
+    am = acct_model or {}
+    my_model = model_id or am.get(profile_id)
+    passed: list[str] = []
+    for t in tests:
+        if not isinstance(t, dict) or t.get("archived"):
+            continue
+        pid = t.get("profile_id")
+        if not pid or pid == profile_id:
+            continue
+        if (not any_model) and my_model and am and am.get(pid) and am.get(pid) != my_model:
+            continue
+        cid = str(_cluster_id(t) or "").strip().upper()
+        if cid != want:
+            continue
+        us = _test_us_pct(t)
+        dec = str((((t.get("qualification_read") or {}).get("decision") or {}).get("value")) or "").upper()
+        if (us is not None and us >= STAGE_A_US_PASS) or dec in ("PASS", "A_PASS", "A_PASS_PENDING_PVR"):
+            if pid not in passed:
+                passed.append(pid)
+    return passed
+
+
+def consecutive_us_fails_on_account(profile_id: str | None, tests: list | None, *,
+                                    current_test_id: str | None = None,
+                                    threshold: float = STAGE_A_US_INSTANT_FAIL) -> list[str]:
+    """Return consecutive prior Stage A test IDs on profile_id (most recent first) with measured US% < threshold."""
+    if not profile_id or not tests:
+        return []
+    cand = []
+    for t in tests:
+        if not isinstance(t, dict) or t.get("archived"):
+            continue
+        if t.get("profile_id") != profile_id:
+            continue
+        if current_test_id and t.get("id") == current_test_id:
+            continue
+        if t.get("ofm_stage") not in ("stage_a", "usr_repair"):
+            continue
+        us = _test_us_pct(t)
+        if us is None:
+            continue
+        ts = str(t.get("created_at") or t.get("started_at") or t.get("updated_at") or t.get("id") or "")
+        cand.append((ts, str(t.get("id") or ""), float(us)))
+    cand.sort(key=lambda x: x[0], reverse=True)
+    fails: list[str] = []
+    for _, tid, us in cand:
+        if us < float(threshold):
+            fails.append(tid)
+        else:
+            break
+    return fails
+
+
+def _row_views(r: dict) -> float | None:
+    if not isinstance(r, dict):
+        return None
+    for k in ("views", "plays", "reach"):
+        v = _num(r.get(k))
+        if v is not None:
+            return float(v)
+    return None
+
+
+def _test_row_views(t: dict) -> list[float]:
+    rows = [r for r in ((t.get("qualification_read") or {}).get("rows") or []) if isinstance(r, dict)]
+    vals = []
+    for r in rows:
+        v = _row_views(r)
+        if v is not None:
+            vals.append(v)
+    return vals
+
+
+def stage_a_dead_reach_verdict(test: dict | None, tests: list | None = None, *,
+                               cluster: str | None = None, profile_id: str | None = None,
+                               acct_model: dict | None = None) -> dict:
+    """Dec 9 CEO rule: Detect dead/shadowbanned accounts (<2,000 combined views AND max single Reel <1,000 across >=6 read Reels).
+    1-strike REPLACE_ACCOUNT if vertical is proven on any other account; 2 consecutive dead-reach Stage A tests on an untested vertical."""
+    if not isinstance(test, dict):
+        return {"dead_reach": False, "replace_account": False, "reason": "no test payload"}
+    pid = profile_id or test.get("profile_id")
+    cid = str(cluster or _cluster_id(test) or "").strip().upper()
+    vals = _test_row_views(test)
+    if len(vals) < STAGE_A_ECS:
+        return {"dead_reach": False, "replace_account": False, "sample_size": len(vals),
+                "reason": f"fewer than {STAGE_A_ECS} read Reels ({len(vals)})"}
+    total_v = int(sum(vals))
+    max_v = int(max(vals))
+    if not (total_v < STAGE_A_DEAD_REACH_TOTAL_VIEWS and max_v < STAGE_A_DEAD_REACH_MAX_REEL_VIEWS):
+        return {"dead_reach": False, "replace_account": False, "total_views": total_v, "max_views": max_v}
+    proven_elsewhere = bool(cross_account_us_passed(cid, pid, tests, any_model=True))
+    if not proven_elsewhere and cid and tests:
+        for t in tests:
+            if not isinstance(t, dict) or t.get("archived"):
+                continue
+            if t.get("profile_id") == pid:
+                continue
+            if str(_cluster_id(t) or "").strip().upper() != cid:
+                continue
+            dec = str((((t.get("qualification_read") or {}).get("decision") or {}).get("value")) or "").upper()
+            if (t.get("ofm_stage") == "production" and not t.get("failed")) or dec in ("PASS", "A_PASS", "A_PASS_PENDING_PVR"):
+                proven_elsewhere = True
+                break
+    if proven_elsewhere:
+        return {"dead_reach": True, "replace_account": True, "trigger": "dead_reach_proven_vertical",
+                "total_views": total_v, "max_views": max_v,
+                "reason": (f"Dead/shadowbanned reach ({total_v:,} combined views, max {max_v:,} across {len(vals)} Reels) "
+                           f"on vertical {cid} proven on another account -> flag account replacement (R-REPLACE-PROPOSAL)")}
+    # Check most recent prior completed Stage A test on this account
+    prior = []
+    cur_id = test.get("id")
+    for t in tests or []:
+        if not isinstance(t, dict) or t.get("archived"):
+            continue
+        if t.get("profile_id") != pid or (cur_id and t.get("id") == cur_id):
+            continue
+        if t.get("ofm_stage") not in ("stage_a", "usr_repair"):
+            continue
+        pv = _test_row_views(t)
+        if len(pv) < STAGE_A_ECS:
+            continue
+        ts = str(t.get("created_at") or t.get("started_at") or t.get("updated_at") or t.get("id") or "")
+        prior.append((ts, str(t.get("id") or ""), int(sum(pv)), int(max(pv))))
+    prior.sort(key=lambda x: x[0], reverse=True)
+    if prior and prior[0][2] < STAGE_A_DEAD_REACH_TOTAL_VIEWS and prior[0][3] < STAGE_A_DEAD_REACH_MAX_REEL_VIEWS:
+        return {"dead_reach": True, "replace_account": True, "trigger": "dead_reach_two_consecutive",
+                "total_views": total_v, "max_views": max_v, "prior_test": prior[0][1],
+                "reason": (f"2 consecutive dead-reach Stage A tests on this account ({total_v:,} combined views, max {max_v:,}; "
+                           f"prior {prior[0][1]}: {prior[0][2]:,} views) -> flag account replacement (R-REPLACE-PROPOSAL)")}
+    return {"dead_reach": True, "replace_account": False, "strike": 1, "total_views": total_v, "max_views": max_v,
+            "reason": (f"Dead-reach warning strike 1/2 ({total_v:,} combined views, max {max_v:,} across {len(vals)} Reels "
+                       f"on untested vertical {cid}): swap vertical once; a 2nd dead-reach test replaces the account")}
+
+
+def stage_a_us_verdict(us_pct: float | None, *, ecs_count: int = STAGE_A_ECS, cluster: str | None = None,
+                       profile_id: str | None = None, model_id: str | None = None,
+                       tests: list | None = None, acct_model: dict | None = None,
+                       test_id: str | None = None) -> dict:
+    """Stage A US verdict bands (updated Dec 9 2026 CEO Drop-Account triggers):
+      >= 30%   : PASS
+      < 10%    : 1-strike catastrophic geo-lock (on >=6 ECs) -> REPLACE_ACCOUNT
+      < 18%    : instant FAIL -> REPLACE_ACCOUNT if same vertical passed US >=30% on ANY other account (cross-model),
+                 OR 2 consecutive Stage A tests <18% US on this account; else swap vertical (Strike 1/2)
+      18-29.9% : borderline -> extend Stage A cap to 12 distinct ECs before closing.
+    """
+    if us_pct is None:
+        return {"band": "unknown", "verdict": "WAIT", "replace_account": False,
+                "extend_to_ecs": None, "cross_account_passed": [], "reason": "US share not measured yet (R-US-GATE)"}
+    val = float(us_pct)
+    if val >= STAGE_A_US_PASS:
+        return {"band": "pass", "verdict": "PASS", "replace_account": False,
+                "extend_to_ecs": None, "cross_account_passed": [], "reason": f"Organic US {val:.1f}% >= 30% PASS"}
+    if val < STAGE_A_US_INSTANT_FAIL:
+        if val < STAGE_A_US_CATASTROPHIC_FAIL and int(ecs_count or 0) >= STAGE_A_ECS:
+            return {"band": "instant_fail", "verdict": "REPLACE_ACCOUNT", "replace_account": True,
+                    "trigger": "catastrophic_us_lt_10", "extend_to_ecs": None, "cross_account_passed": [],
+                    "reason": (f"Organic US {val:.1f}% < 10% catastrophic geo-lock across {int(ecs_count)} US-cued copies -> "
+                               f"1-strike account replacement (R-REPLACE-PROPOSAL)")}
+        others = cross_account_us_passed(cluster, profile_id, tests, model_id=model_id, acct_model=acct_model, any_model=True)
+        if others:
+            return {"band": "instant_fail", "verdict": "REPLACE_ACCOUNT", "replace_account": True,
+                    "trigger": "cross_account_us_passed", "extend_to_ecs": None, "cross_account_passed": others,
+                    "reason": (f"Organic US {val:.1f}% < 18% instant FAIL; same vertical {cluster} passed US >=30% on "
+                               f"another account ({', '.join(others)}) -> flag account replacement (R-REPLACE-PROPOSAL)")}
+        prior_fails = consecutive_us_fails_on_account(profile_id, tests, current_test_id=test_id, threshold=STAGE_A_US_INSTANT_FAIL)
+        if len(prior_fails) >= (STAGE_A_US_CONSECUTIVE_REPLACE - 1):
+            return {"band": "instant_fail", "verdict": "REPLACE_ACCOUNT", "replace_account": True,
+                    "trigger": "two_consecutive_us_fails", "extend_to_ecs": None, "cross_account_passed": [],
+                    "prior_us_fails": prior_fails,
+                    "reason": (f"Organic US {val:.1f}% < 18% (2 consecutive Stage A US fails on this account; prior: {', '.join(prior_fails[:3])}) -> "
+                               f"flag account replacement (R-REPLACE-PROPOSAL)")}
+        return {"band": "instant_fail", "verdict": "FAIL", "replace_account": False,
+                "trigger": "us_fail_strike_1", "extend_to_ecs": None, "cross_account_passed": [],
+                "reason": (f"Organic US {val:.1f}% < 18% instant FAIL (strike 1/2; no cross-account US >=30% pass on {cluster}) -> "
+                           f"swap vertical (a 2nd consecutive <18% US test replaces the account)")}
+    if int(ecs_count or 0) < STAGE_A_MAX_ECS:
+        return {"band": "borderline", "verdict": "EXTEND_STAGE_A", "replace_account": False,
+                "extend_to_ecs": STAGE_A_MAX_ECS, "cross_account_passed": [],
+                "reason": f"Organic US {val:.1f}% borderline (18-29.9%): extend Stage A cap from {ecs_count} to {STAGE_A_MAX_ECS} distinct ECs (zero RV2)"}
+    return {"band": "borderline_exhausted", "verdict": "FAIL", "replace_account": False,
+            "extend_to_ecs": STAGE_A_MAX_ECS, "cross_account_passed": [],
+            "reason": f"Organic US {val:.1f}% still under 30% at {STAGE_A_MAX_ECS}-EC Stage A cap -> close as FAIL"}
+
+NO_V2_RULE = "R-QUAL-NO-V2"
+NO_V2_HOOK = None   # tests: fn() -> bool
+
+
+def qual_no_v2() -> bool:
+    """True while R-QUAL-NO-V2 is in the rule table (core/autoloop reads the same rule). A readable table without it = the old V2
+    path; an unreadable table = True (a reader never offers what the current rule forbids)."""
+    if NO_V2_HOOK is not None:
+        return bool(NO_V2_HOOK())
+    try:
+        import rules_of_record as _RR
+        t = _RR.load()
+    except Exception:  # noqa: BLE001
+        return True
+    if not isinstance(t, dict) or not t.get("rules"):
+        return True
+    return any(isinstance(r, dict) and r.get("id") == NO_V2_RULE for r in t["rules"])
+
+
+def _no_v2_replace_step(reason: str) -> dict:
+    """WR-8: the step a qualification US miss gets while R-QUAL-NO-V2 is in force: no question for anyone. A reason that still
+    talks about a V2 (an evaluator from before its release) is left out."""
+    reason = str(reason or "").strip()
+    if "V2" in reason.replace(NO_V2_RULE, ""):
+        reason = ""
+    return _step("REPLACE_ACCOUNT", "Qualification under 30% US: replace the account",
+                 (reason + " " if reason else "") + "No second qualification version (R-QUAL-NO-V2): the account is the "
+                 "one lever. The machine records REPLACE once the US share is read, and Elle gets one card to remove it and make a "
+                 "new account.", priority=2)
 DONE_STATES = {"failed", "archived"}
+
+
+def _per_account_month() -> float:
+    """Reels per account a month: the throttle record first (steer-1116, Vincent sets it), then config, then 30."""
+    try:
+        try:
+            import steer as _ST
+        except ImportError:
+            from core import steer as _ST
+        v = _ST.throttle().get("reels_per_account_month")
+        if v:
+            return float(v)
+    except Exception:  # noqa: BLE001
+        pass
+    return _num(_cfg("reels_per_account_month", 30)) or 30
 
 
 def _cfg(key, default):
@@ -129,7 +419,71 @@ def sample_coverage(test: dict) -> dict:
     sch -= pub
     return {"want": want, "published": len(pub), "scheduled": len(sch), "assigned_only": 0,
             "covered": len(pub) + len(sch) >= want, "last_at": last or last_pub,
-            "first_published_at": first, "last_published_at": last_pub}
+            "first_published_at": first, "last_published_at": last_pub,
+            "published_rvs": sorted(pub), "scheduled_rvs": sorted(sch)}   # simfix-1202: which RVs, so a count elsewhere never doubles
+
+
+def test_credit_room(now=None) -> dict:
+    """simfix-1202 SIM-4b: may a test (Stage A, its repairs) start Reel jobs now? The one home of that question for every starter of
+    test Reels (today: the hourly MAKE_REELS hand-out to the Producer). It asks job_starter.credit_room(kind="test"), which keeps
+    production_credit_share of the daily credit cap for Production while a proven vertical has open posting slots (making2-1202).
+    -> {ok, n, why}. n None (no caps file) = ok: the caller keeps its own caps. A room that cannot be asked = not ok (fail closed,
+    as credit_room itself: nothing is released)."""
+    try:
+        import job_starter as JS
+        r = JS.credit_room(now, kind="test") or {}
+    except Exception as exc:  # noqa: BLE001  fail closed, with the reason
+        return {"ok": False, "n": 0, "why": f"test credit room could not be read ({type(exc).__name__}): no test Reel jobs this hour"}
+    n = r.get("n")
+    if n is None:
+        return {"ok": True, "n": None, "why": None}
+    if n <= 0:
+        return {"ok": False, "n": n, "why": r.get("why") or "no test credit room today"}
+    return {"ok": True, "n": n, "why": None}
+
+
+TEST_ROOM_FRESH_H = 2   # stagea-room-1202 SIM-9: the bridge reads an older block as stale (the hourly autopilot writes it; TARGET)
+_ROOM_STAGES = ("stage_a", "usr_repair", "pvr_repair")   # = autoloop.STAGE_A: the Tests whose Reel jobs the room bounds
+
+
+def test_room_block(now=None, *, room=None, tests=None, cards=None, tests_reader=None, cards_reader=None) -> dict:
+    """stagea-room-1202 SIM-9: the test credit room as the dot-bridge reads it. autoloop.write_effective mirrors it into
+    /var/lib/dot-bridge/autopilot_effective.json ("test_room"); the bridge's draft() and approve() refuse a job for one of these
+    Tests (or carrying one of their EC cards) once the test Reel jobs created since read_at reach n. A block of another UTC day,
+    older than fresh_h, or missing = the bridge refuses test drafts. n None = no credit cap file (the bridge keeps its own caps).
+    Read only. Anything that cannot be read = n 0 (fail closed, as test_credit_room)."""
+    from datetime import datetime as _dt, timezone as _tz
+    now = now or _dt.now(_tz.utc)
+    u = now.astimezone(_tz.utc)
+    out = {"day": u.strftime("%Y-%m-%d"), "read_at": u.strftime("%Y-%m-%dT%H:%M:%SZ"), "fresh_h": TEST_ROOM_FRESH_H, "n": 0,
+           "why": None, "daily_limit": None, "tests": [], "ec_ids": [],
+           "owner": "core/job_starter.credit_room(kind=test), mirrored by next_test.test_room_block (SIM-9)"}
+    try:
+        if room is None:
+            import job_starter as JS
+            room = JS.credit_room(now, kind="test") or {}
+        if tests is None:
+            if tests_reader is None:
+                import state as S
+                tests_reader = S.get_campaigns
+            tests = tests_reader() or []
+        if cards is None:
+            if cards_reader is None:
+                import reel_workspace as RW
+                cards_reader = lambda: RW._read().get("cards") or []   # noqa: E731
+            cards = cards_reader() or []
+    except Exception as exc:  # noqa: BLE001
+        out["why"] = f"test room unreadable ({type(exc).__name__}: {str(exc)[:120]}): no test Reel jobs"
+        return out
+    ids = sorted({str(t.get("id")) for t in tests if isinstance(t, dict) and t.get("id") and t.get("ofm_stage") in _ROOM_STAGES
+                  and not t.get("archived") and not t.get("failed")})
+    ecs = sorted({str(c.get("id")) for c in cards if isinstance(c, dict) and c.get("id")
+                  and not (c.get("workspace") or {}).get("deleted_at") and not (c.get("workspace") or {}).get("archived_at")
+                  and any(isinstance(a, dict) and a.get("test_id") in ids for a in (c.get("workspace") or {}).get("test_assignments") or [])})
+    n = room.get("n")
+    out.update(tests=ids, ec_ids=ecs, daily_limit=room.get("daily_limit"), why=room.get("why"),
+               n=(n if (n is None or (isinstance(n, int) and not isinstance(n, bool))) else 0))
+    return out
 
 
 def _step(code, title, why, *, owner=None, dot=None, proposal=None, priority=5):
@@ -176,8 +530,723 @@ def _connect_step(acct, feed):
 
 
 # ------------------------------------------------------------------ helpers the guide uses
-def rank_clusters(account_id: str | None, tests: list[dict], data: dict | None = None, exclude: set | None = None) -> list[dict]:
-    """Next clusters to try on an account (testing-flow section 1)."""
+# hold-1113 (Vincent, Nov 13: "We only keep our current production cluster then proceed to get new sources in then let it produce new
+# desires and cluster" + "Cancel them, wait for new"): every cluster that existed on Nov 13 except the Production ones (C2, C5) is held from
+# Stage A ranking; new clusters made from new sources are not on the list, so they rank. Lift = set lifted_at in the file (owner's words).
+HOLD_FILE = Path(__file__).resolve().parent.parent / "state" / "stage_a_hold.json"
+
+
+def _hold_old(model: str | None = None) -> set:
+    """upbank-1125 Task 0.8: the hold is per model (R-CLUSTER-PER-MODEL). model = that model's held clusters; None = held for every
+    live model (one live model = the Nov 13 list, unchanged)."""
+    try:
+        d = json.loads(HOLD_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    if not isinstance(d, dict) or d.get("lifted_at"):
+        return set()
+    import cluster_bank as CB
+    return CB.held(model, d) if model else CB.held_all(d)
+
+
+RANK_HOLD = None   # AUDIT_ENG fixes3 #1 (Nov 30): why the last rank_clusters() call offered nothing on purpose (a gate could not be read); None = no hold
+_LIVE_DATA: list = []   # stagea2-1202: the cluster dataset the live guide read (rank_clusters treats exactly that object as live)
+
+
+def _is_live_data(data) -> bool:
+    """stagea2-1202 (Part 5): no data, or the live guide's own dataset = a live ranking (holds, bank gate, usable-first order). The
+    guide passed its dataset on, so its park proposals ranked the old way ("next: C2", which already passed for her)."""
+    return data is None or (bool(_LIVE_DATA) and data is _LIVE_DATA[-1])
+
+
+def _slots_free(mine: list) -> int:
+    """stagea2-1202 (Part 5). Pure. Free Stage A slots on one account: 0 while a Stage A challenger runs, else 3 minus the verticals
+    that are running (a test with a verdict on record no longer holds a slot: camp_0029, closed NO RESULT Dec 1, still did)."""
+    dec = lambda t: (((t.get("qualification_read") or {}).get("decision") or {}).get("value"))   # noqa: E731
+    if any(t.get("ofm_stage") in ("stage_a", "usr_repair", "pvr_repair", "c2") and not t.get("failed") and not dec(t) for t in mine):
+        return 0
+    running = {_cluster_id(t) for t in mine if t.get("ofm_stage") not in (None, "account_qualification") and not t.get("failed")
+               and not dec(t)}
+    return max(0, 3 - len(running))
+
+
+def _final_key(x: dict) -> tuple:
+    """The last sort of the ranking. rank_close (sheet_picks, setting stage_a_rank_closeness: how close the vertical's creators are to
+    her on the market map) leads when it is set; without it this is the order as before (score, then score without heat, then id)."""
+    return (-(x.get("rank_close") or 0), -x["score"], -(x["score"] - x.get("heat_points", 0)), x["cluster_id"])
+
+
+# launch1202 C-VD01 (Vincent Dec 1 "Ok True"; AUDIT-vincent part 5): the Stage A order = most usable source Reels first (R-BANK-GATE's
+# 18 usable is the floor), verticals that failed for her model skipped, ties to the fastest growth in the last four complete weeks;
+# looks (closeness) and desire are notes only, never the order. Setting stage_a_rank_usable (state/upstream.json settings, verticals
+# mode only): absent / not exactly true = the order as before (_final_key).
+USABLE_SETTING = "stage_a_rank_usable"
+USABLE_HOOK = None   # tests: fn() -> bool
+RANK_SKIPPED: list = []   # the last usable_order() call: [{"vertical", "why"}] (the dry run reads it)
+
+
+def _usable_order_on() -> bool:
+    if USABLE_HOOK is not None:
+        return bool(USABLE_HOOK())
+    try:
+        import test_close as _TC
+        import verticals as _VTU
+        return _TC.on(USABLE_SETTING) and _VTU.mode() == "verticals"
+    except Exception:  # noqa: BLE001 - unreadable = as before
+        return False
+
+
+def _resolve_desire_key_safe(key: str) -> str:
+    k = str(key or "").strip()
+    if not k:
+        return ""
+    try:
+        import desire_map as _DM
+        return str(_DM.resolve_desire_key(k) or k).strip()
+    except Exception:  # noqa: BLE001
+        return k
+
+
+def _test_us_pct_any(t: dict) -> float | None:
+    v = _test_us_pct(t)
+    if v is not None:
+        return v
+    qr = t.get("qualification_read") or {}
+    sm = qr.get("summary") if isinstance(qr.get("summary"), dict) else {}
+    for cand in (sm.get("usr"), sm.get("us_pct"), t.get("us_pct"), t.get("usr_pct")):
+        n = _num(cand)
+        if n is not None:
+            return float(n)
+    return None
+
+
+def _test_pvr_pct(t: dict) -> float | None:
+    qr = t.get("qualification_read") or {}
+    for k in ("pvr", "pvr_pct", "profile_visit_rate", "weighted_pvr"):
+        v = _num(qr.get(k))
+        if v is not None:
+            return float(v)
+    sm = qr.get("summary") if isinstance(qr.get("summary"), dict) else {}
+    for k in ("pvr", "pvr_pct"):
+        v = _num(sm.get(k))
+        if v is not None:
+            return float(v)
+    for k in ("pvr", "pvr_pct"):
+        v = _num(t.get(k))
+        if v is not None:
+            return float(v)
+    rows = [r for r in (qr.get("rows") or []) if isinstance(r, dict)]
+    vals = [_num(r.get("pvr") if r.get("pvr") is not None else r.get("pvr_pct")) for r in rows]
+    vals = [float(v) for v in vals if v is not None]
+    return round(sum(vals) / len(vals), 2) if vals else None
+
+
+def _desire_info_map(desire_map: dict | None) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    if not isinstance(desire_map, dict):
+        return out
+    for bucket in ("desires", "emerging"):
+        raw = desire_map.get(bucket)
+        if isinstance(raw, dict):
+            items = [dict(v, key=k) if isinstance(v, dict) else {"key": k} for k, v in raw.items()]
+        elif isinstance(raw, list):
+            items = [x for x in raw if isinstance(x, dict)]
+        else:
+            items = []
+        for d in items:
+            rk = _resolve_desire_key_safe(d.get("key") or "")
+            if rk and rk not in out:
+                out[rk] = d
+    return out
+
+
+def desire_round_state(model: str | None, tests: list | None = None, st: dict | None = None,
+                       accounts: list | None = None, desire_map: dict | None = None,
+                       vmeta: dict | None = None, failed: set | None = None, now=None,
+                       account: str | None = None) -> dict:
+    """2-Round Stage A Desire -> Format state for a model (Wire #2)."""
+    empty = {
+        "has_starting_desires": False,
+        "current_round": 1,
+        "starting_desires": [],
+        "winning_desires": [],
+        "passing_verticals_count": 0,
+        "compatible_next_desires": [],
+        "per_desire": {},
+    }
+    if not model:
+        return empty
+    try:
+        import models as M
+        starting = M.starting_desires(model)
+    except Exception:  # noqa: BLE001
+        M = None
+        starting = []
+    if not starting:
+        return empty
+
+    from datetime import datetime as _dt, timezone as _tz
+    import cluster_bank as CB
+    import verticals as VT
+
+    st = st if st is not None else CB.load()
+    now = now or _dt.now(_tz.utc)
+    floor = int(CB.gate_cfg()["usable"])
+    card_pass: set = set()
+    if failed is None:
+        try:
+            import sheet_picks as SP
+            failed = set(SP._failed(model) or ())
+        except Exception:  # noqa: BLE001
+            failed = set()
+        try:
+            import judge as _J
+            failed = set(failed) | set(_J.dropped_lanes(model) or ())
+            card_pass = set(_J.passed_lanes(model) or ())
+        except Exception:  # noqa: BLE001
+            pass
+    else:
+        failed = set(failed)
+    if tests is None:
+        try:
+            tests = M._campaigns() if M is not None else []
+        except Exception:  # noqa: BLE001
+            tests = []
+    if accounts is None:
+        try:
+            accounts = M.accounts(M.load()) if M is not None else []
+        except Exception:  # noqa: BLE001
+            accounts = []
+    if vmeta is None:
+        try:
+            vmeta = VT.verticals() or {}
+        except Exception:  # noqa: BLE001
+            vmeta = {}
+    if desire_map is None:
+        try:
+            desire_map = json.loads((Path(__file__).resolve().parent.parent / "state" / "desire_map.json").read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            desire_map = {}
+
+    res = CB._resolver(st)
+    weeks = CB._weeks_back(now, 4)
+    desire_info = _desire_info_map(desire_map)
+    failed_res = {res(str(c).upper()) for c in failed if c}
+    card_pass_res = {res(str(c).upper()) for c in card_pass if c}
+
+    def _dkey_of_cid(cid_key: str) -> str:
+        raw = ((vmeta.get(cid_key) or {}).get("desire") if isinstance(vmeta, dict) else None) or ""
+        return _resolve_desire_key_safe(raw)
+
+    def _fmt_of_cid(cid_key: str) -> str:
+        raw = ((vmeta.get(cid_key) or {}).get("format") if isinstance(vmeta, dict) else None) or ""
+        return str(raw).strip().lower()
+
+    # Map approved usable verticals to their resolved desire key and rank within each desire
+    by_desire_formats: dict[str, list[dict]] = {}
+    cand_cids: set[str] = set()
+    if isinstance(vmeta, dict):
+        for k in vmeta.keys():
+            cand_cids.add(res(str(k).upper()))
+    for cid in sorted(cand_cids):
+        if not VT.is_vertical(cid, st):
+            continue
+        b = CB.bank_of(st, cid)
+        usable = int((b.get("have") or {}).get("usable") or 0)
+        if usable < floor:
+            continue
+        creators = int((b.get("have") or {}).get("creators") or 0)
+        growth = sum(int((b.get("weeks") or {}).get(w) or 0) for w in weeks)
+        dk = _dkey_of_cid(cid)
+        if not dk:
+            continue
+        by_desire_formats.setdefault(dk, []).append({
+            "cluster_id": cid,
+            "usable": usable,
+            "creators": creators,
+            "format": _fmt_of_cid(cid),
+            "growth_4w": growth,
+        })
+
+    peer_v: dict = {}
+    if model:
+        try:   # peerpos-1210: prioritize verticals/formats where similar-positioning creators do best
+            import peer_positioning as _PP
+            # acctpersona-1210: honor per-account Persona split-test override when account is known
+            peer_v = _PP.vertical_peer_scores(model, st=st, vmeta=vmeta, account=account) or {}
+        except Exception:  # noqa: BLE001
+            peer_v = {}
+
+    format_ranks: dict[str, int] = {}
+    for dk, flist in by_desire_formats.items():
+        for frow in flist:
+            pv = peer_v.get(frow["cluster_id"]) or {}
+            frow["peer_score"] = float(pv.get("peer_score") or 0.0)
+        flist.sort(key=lambda r: (-round(float(r.get("peer_score") or 0.0), 2), -r["usable"], -r["growth_4w"], r["cluster_id"]))
+        for idx, frow in enumerate(flist, 1):
+            frow["format_rank_in_desire"] = idx
+            format_ranks[frow["cluster_id"]] = idx
+
+    hers = [t for t in (tests or []) if model and CB.model_of_test(t, accounts) == model and not t.get("archived")]
+
+    per_desire: dict[str, dict] = {}
+    for dkey in starting:
+        d_formats = by_desire_formats.get(dkey) or []
+        d_tests = [t for t in hers if _cluster_id(t) and _dkey_of_cid(res(_cluster_id(t))) == dkey]
+
+        tested_cids: set[str] = set()
+        passed_cids: set[str] = set()
+        failed_cids_in_d: set[str] = set()
+        active_non_failed = False
+        read_passed = False
+
+        for c in card_pass_res:
+            if _dkey_of_cid(c) == dkey:
+                tested_cids.add(c)
+                passed_cids.add(c)
+        for c in failed_res:
+            if _dkey_of_cid(c) == dkey:
+                tested_cids.add(c)
+                failed_cids_in_d.add(c)
+
+        for t in d_tests:
+            tc = res(_cluster_id(t))
+            tested_cids.add(tc)
+            tres = CB.test_result(t)
+            t_failed = bool(t.get("failed") or tres == "fail")
+            t_passed = bool(tres == "pass" or (t.get("ofm_stage") == "production" and not t.get("failed")))
+            us = _test_us_pct_any(t)
+            pvr = _test_pvr_pct(t)
+            if not t_failed and us is not None and pvr is not None and us >= 30.0 and pvr >= 2.5:
+                read_passed = True
+                t_passed = True
+            if t_passed:
+                passed_cids.add(tc)
+            elif t_failed:
+                failed_cids_in_d.add(tc)
+            elif tc not in failed_res:
+                active_non_failed = True
+
+        di = desire_info.get(dkey) or {}
+        own_v = (di.get("verification") or {}).get("own") if isinstance(di.get("verification"), dict) else {}
+        own_v = own_v if isinstance(own_v, dict) else {}
+        has_buyers = bool(di.get("has_verified_buyers") or own_v.get("has_verified_buyers"))
+
+        round1_passed = bool(passed_cids) or read_passed or (model == "M1" and has_buyers)
+        round1_running = (not round1_passed) and active_non_failed
+        all_tried_failed = bool(tested_cids) and tested_cids.issubset(failed_cids_in_d | failed_res)
+        round1_failed = (not round1_passed) and (not round1_running) and (
+            all_tried_failed or di.get("truth_tier") == "empty_reach_or_weak"
+        )
+        if round1_passed:
+            status = "round1_passed"
+        elif round1_running:
+            status = "round1_running"
+        elif round1_failed:
+            status = "round1_failed"
+        else:
+            status = "round1_pending"
+
+        passed_formats = {_fmt_of_cid(c) for c in passed_cids if _fmt_of_cid(c)}
+        # Round 2 strict guardrail: ONLY approved market verticals with usable>=floor, creators>=5,
+        # and a strictly DIFFERENT format from format(s) already passed in Round 1 for this desire.
+        round2_eligible: list[str] = []
+        if round1_passed:
+            seen_r2_fmts: set[str] = set(passed_formats)
+            for frow in d_formats:
+                fcid = frow["cluster_id"]
+                ffmt = str(frow.get("format") or "").strip().lower()
+                fcreators = int(frow.get("creators") or 0)
+                if fcid in passed_cids:
+                    continue
+                if fcreators < 5:
+                    continue
+                if not ffmt or ffmt in seen_r2_fmts:
+                    continue
+                round2_eligible.append(fcid)
+                seen_r2_fmts.add(ffmt)
+
+        per_desire[dkey] = {
+            "status": status,
+            "round1_passed": round1_passed,
+            "round1_running": round1_running,
+            "round1_failed": round1_failed,
+            "formats_total": len(d_formats),
+            "formats_tested": len(tested_cids),
+            "formats_passed": len(passed_cids),
+            "passed_formats": sorted(passed_formats),
+            "round2_eligible": round2_eligible[:2],
+            "top_formats": [f["cluster_id"] for f in d_formats[:3]],
+            "truth_tier": di.get("truth_tier"),
+        }
+
+    winning_desires = [dk for dk in starting if (per_desire.get(dk) or {}).get("round1_passed")]
+
+    all_passed_cids: set[str] = set(card_pass_res)
+    all_tested_cids: set[str] = set(card_pass_res) | set(failed_res)
+    for t in hers:
+        raw_tc = _cluster_id(t)
+        if not raw_tc:
+            continue
+        tc = res(raw_tc)
+        all_tested_cids.add(tc)
+        tres = CB.test_result(t)
+        t_failed = bool(t.get("failed") or tres == "fail")
+        t_passed = bool(tres == "pass" or (t.get("ofm_stage") == "production" and not t.get("failed")))
+        us = _test_us_pct_any(t)
+        pvr = _test_pvr_pct(t)
+        if not t_failed and us is not None and pvr is not None and us >= 30.0 and pvr >= 2.5:
+            t_passed = True
+        if t_passed:
+            all_passed_cids.add(tc)
+
+    passing_verticals_count = len(all_passed_cids)
+    has_any_round2 = any(bool(v.get("round2_eligible")) for v in per_desire.values())
+
+    compatible_next_desires: list[dict] = []
+    if passing_verticals_count < 2 and not has_any_round2:
+        compat = (desire_map.get("compatibility") if isinstance(desire_map, dict) else None) or {}
+        anchors = list(winning_desires) if winning_desires else [
+            dk for dk in starting if not (per_desire.get(dk) or {}).get("round1_failed")
+        ]
+        tested_desires = set(starting)
+        for tc in all_tested_cids:
+            dk_t = _dkey_of_cid(tc)
+            if dk_t:
+                tested_desires.add(dk_t)
+        if isinstance(compat, dict) and anchors:
+            for cand in compat.keys():
+                if cand in tested_desires:
+                    continue
+                di_c = desire_info.get(cand) or {}
+                if di_c.get("truth_tier") == "empty_reach_or_weak":
+                    continue
+                matched_anchors: list[str] = []
+                overlaps: list[float] = []
+                shared_counts: list[int] = []
+                has_clash = False
+                for anc in anchors:
+                    edge = (compat.get(anc) or {}).get(cand) or (compat.get(cand) or {}).get(anc)
+                    if not isinstance(edge, dict):
+                        has_clash = True
+                        break
+                    etier = str(edge.get("tier") or "")
+                    if etier == "proven_stack":
+                        matched_anchors.append(anc)
+                        overlaps.append(float(edge.get("overlap_pct") or 0.0))
+                        shared_counts.append(int(edge.get("shared_creators") or 0))
+                    elif etier == "clash_or_unproven":
+                        has_clash = True
+                if has_clash:
+                    continue
+                if winning_desires and len(matched_anchors) < len(winning_desires):
+                    continue
+                if not matched_anchors:
+                    continue
+                compatible_next_desires.append({
+                    "key": cand,
+                    "name": di_c.get("name") or cand.replace("_", " "),
+                    "truth_tier": di_c.get("truth_tier"),
+                    "with_desires": matched_anchors,
+                    "min_overlap_pct": min(overlaps) if overlaps else 0.0,
+                    "min_shared_creators": min(shared_counts) if shared_counts else 0,
+                    "tier": "proven_stack",
+                    "has_usable_verticals": bool(by_desire_formats.get(cand)),
+                })
+            compatible_next_desires.sort(
+                key=lambda r: (
+                    -int(r["has_usable_verticals"]),
+                    -float(r["min_overlap_pct"]),
+                    -int(r["min_shared_creators"]),
+                    r["key"],
+                )
+            )
+            compatible_next_desires = compatible_next_desires[:5]
+
+    current_round = (
+        2
+        if (
+            any(v["round1_passed"] for v in per_desire.values())
+            and all(v["status"] != "round1_pending" for v in per_desire.values())
+        )
+        else 1
+    )
+    return {
+        "has_starting_desires": True,
+        "current_round": current_round,
+        "starting_desires": list(starting),
+        "winning_desires": winning_desires,
+        "passing_verticals_count": passing_verticals_count,
+        "compatible_next_desires": compatible_next_desires,
+        "per_desire": per_desire,
+        "format_ranks": format_ranks,
+        "peer_verticals": peer_v,
+    }
+
+
+def usable_order(rows: list, model: str | None, tests: list, st: dict | None = None, now=None, failed: set | None = None,
+                 accounts: list | None = None, desire_map: dict | None = None, vmeta: dict | None = None,
+                 account: str | None = None) -> list:
+    """Pure over its inputs once read. Keeps verticals only (R-VERTICAL closed list; open ground and old cluster ids are never a Stage A
+    pick), skips a vertical failed for her model (one R-STAGEA-POP-RETRY row kept), passed for her or in Production for her (R-EXPLORE:
+    a vertical that passed is never tested again), and one under R-BANK-GATE's usable floor; sorts by usable stock, then new usable sources
+    in the last 4 complete weeks, then id. Each kept row says why it stands where it does."""
+    from datetime import datetime as _dt, timezone as _tz
+    import cluster_bank as CB
+    import verticals as VT
+    st = st if st is not None else CB.load()
+    now = now or _dt.now(_tz.utc)
+    floor = int(CB.gate_cfg()["usable"])
+    card_pass = set()
+    if failed is None:
+        import sheet_picks as SP
+        failed = SP._failed(model) if model else set()
+        if model:
+            try:   # judge-1203 part 2: the verdict cards (a fail drops the lane for her look; a pass is never tested again)
+                import judge as _J
+                failed = set(failed) | _J.dropped_lanes(model)
+                card_pass = _J.passed_lanes(model)
+            except Exception:  # noqa: BLE001  unreadable cards = the tests' own record, as before
+                pass
+    if accounts is None:
+        try:
+            import models as M
+            accounts = M.accounts(M.load())
+        except Exception:  # noqa: BLE001
+            accounts = []
+    _raw_res = CB._resolver(st)
+    def _canon_vert_v7v8(x):
+        c = _raw_res(x)
+        return VT.canonical_id(c) if hasattr(VT, "canonical_id") else c
+    res = _canon_vert_v7v8
+    hers = [t for t in tests or [] if model and CB.model_of_test(t, accounts) == model and not t.get("archived")]
+    done = {res(_cluster_id(t)) for t in hers if _cluster_id(t) and (CB.test_result(t) == "pass" or (
+        t.get("ofm_stage") == "production" and not t.get("failed")))}
+    done |= {res(c) for c in card_pass}
+    weeks = CB._weeks_back(now, 4)
+    if vmeta is None:
+        try:
+            vmeta = VT.verticals() or {}
+        except Exception:
+            vmeta = {}
+    if desire_map is None:
+        try:
+            desire_map = json.loads((Path(__file__).resolve().parent.parent / "state" / "desire_map.json").read_text(encoding="utf-8"))
+        except Exception:
+            desire_map = {}
+    desire_info = _desire_info_map(desire_map)
+
+    def _desire_of(cid_key: str, row: dict | None = None) -> str:
+        dk = ((vmeta.get(cid_key) or {}).get("desire") if isinstance(vmeta, dict) else None) or ""
+        if not dk and isinstance(row, dict) and isinstance(row.get("desire_tag"), dict):
+            dk = row["desire_tag"].get("key") or ""
+        return _resolve_desire_key_safe(str(dk or "").strip())
+
+    model_desires = set()
+    for t in hers:
+        if t.get("failed"):
+            continue
+        tc = res(_cluster_id(t)) if _cluster_id(t) else ""
+        dk = _desire_of(tc)
+        if dk:
+            model_desires.add(dk)
+    for dc in done:
+        dk = _desire_of(dc)
+        if dk:
+            model_desires.add(dk)
+
+    rstate = desire_round_state(
+        model, tests=tests, st=st, accounts=accounts, desire_map=desire_map, vmeta=vmeta, failed=failed, now=now, account=account
+    ) if model else {"has_starting_desires": False, "current_round": 1, "starting_desires": [], "per_desire": {}}
+    has_starting = bool(rstate.get("has_starting_desires"))
+    starting = list(rstate.get("starting_desires") or [])
+    winning_desires = set(rstate.get("winning_desires") or [])
+    compat_next_keys = [
+        str(c.get("key") or "")
+        for c in (rstate.get("compatible_next_desires") or [])
+        if isinstance(c, dict) and c.get("key")
+    ]
+    compat_next_set = set(compat_next_keys)
+    per_desire = rstate.get("per_desire") or {}
+    format_ranks = dict(rstate.get("format_ranks") or {})
+    peer_verticals = dict(rstate.get("peer_verticals") or {})
+    if model and not peer_verticals:
+        try:
+            import peer_positioning as _PP
+            peer_verticals = _PP.vertical_peer_scores(model, st=st, vmeta=vmeta, account=account) or {}
+        except Exception:  # noqa: BLE001
+            peer_verticals = {}
+
+    keep, skipped = [], []
+    for x in rows:
+        cid = res(str(x.get("cluster_id") or "").upper())
+        if not VT.is_vertical(cid, st):
+            skipped.append({"vertical": cid, "why": "not a vertical (open ground or an old cluster id)"})
+            continue
+        if cid in failed and not x.get("pop_retry"):
+            skipped.append({"vertical": cid, "why": "failed for her"})
+            continue
+        if cid in done:
+            skipped.append({"vertical": cid, "why": "passed or in Production for her"})
+            continue
+        b = CB.bank_of(st, cid)
+        usable = int((b.get("have") or {}).get("usable") or 0)
+        growth = sum(int((b.get("weeks") or {}).get(w) or 0) for w in weeks)
+        if usable < floor:
+            skipped.append({"vertical": cid, "why": f"{usable} usable source Reels, under the {floor} floor (R-BANK-GATE)"})
+            continue
+        dkey = _desire_of(cid, x)
+        untested = bool(dkey) and (dkey not in model_desires)
+        di = desire_info.get(dkey) or {}
+        cpick = bool(di.get("contrarian_pick"))
+        cscore = round(float(di.get("contrarian_score") or 0.0), 2)
+        notes = [n for n in (x.get("closeness_why"), dkey or None) if n]
+        why_parts = []
+        if untested and cpick:
+            why_parts.append(f"untested contrarian desire {dkey} (cscore {cscore:g})")
+        elif untested:
+            why_parts.append(f"untested desire {dkey} (cscore {cscore:g})")
+        elif cpick:
+            why_parts.append(f"contrarian desire {dkey} (cscore {cscore:g})")
+        elif dkey:
+            why_parts.append(f"active/tested desire {dkey} (cscore {cscore:g})")
+        why_parts.append(f"{usable} usable source Reels; {growth} new in the last 4 weeks")
+        keep.append({**x, "usable": usable, "growth_4w": growth,
+                     "desire_key": dkey or None, "untested_desire": untested,
+                     "contrarian_pick": cpick, "contrarian_score": cscore,
+                     "order_why": "; ".join(why_parts) + (f" (notes: {'; '.join(map(str, notes))})" if notes else "")})
+
+    if has_starting:
+        # Fill any missing format_rank_in_desire for kept rows not present in vmeta
+        by_dk_fallback: dict[str, list[dict]] = {}
+        for row in keep:
+            dk = row.get("desire_key") or ""
+            if dk:
+                by_dk_fallback.setdefault(dk, []).append(row)
+        for dk, rlist in by_dk_fallback.items():
+            rlist.sort(key=lambda r: (-r["usable"], -r["growth_4w"], str(r["cluster_id"])))
+            for idx, r in enumerate(rlist, 1):
+                cid_k = res(str(r.get("cluster_id") or "").upper())
+                if cid_k not in format_ranks:
+                    format_ranks[cid_k] = idx
+
+        # Dec 9 CEO fix: also detect non-starting desires where this model ALREADY has a passed/Production vertical
+        # (so distinct-format Round 2 expansions like C5 -> V-3 promote to Tier 2) AND desires with an active unpassed Stage A.
+        passed_fmts_by_desire: dict[str, set[str]] = {}
+        running_unpassed_desires: set[str] = set()
+        for dc in done:
+            dk_d = _desire_of(dc)
+            fmt_d = str(((vmeta.get(dc) or {}).get("format")) or "").strip().lower()
+            if dk_d:
+                passed_fmts_by_desire.setdefault(dk_d, set())
+                if fmt_d:
+                    passed_fmts_by_desire[dk_d].add(fmt_d)
+        for t in hers:
+            if t.get("failed") or t.get("end"):
+                continue
+            tc = res(_cluster_id(t)) if _cluster_id(t) else ""
+            if not tc:
+                continue
+            dk_t = _desire_of(tc)
+            if not dk_t:
+                continue
+            if t.get("ofm_stage") == "stage_a" and CB.test_result(t) != "pass":
+                if dk_t not in passed_fmts_by_desire:
+                    running_unpassed_desires.add(dk_t)
+
+        filtered_keep = []
+        for row in keep:
+            cid_k = res(str(row.get("cluster_id") or "").upper())
+            dkey = row.get("desire_key") or ""
+            is_starting = dkey in starting
+            pinfo = per_desire.get(dkey) or {}
+            status = str(pinfo.get("status") or "")
+            truth_tier = (desire_info.get(dkey) or {}).get("truth_tier")
+            frank = int(format_ranks.get(cid_k) or 99)
+            row_fmt = str(((vmeta.get(cid_k) or {}).get("format")) or "").strip().lower()
+            row_creators = int((CB.bank_of(st, cid_k).get("have") or {}).get("creators") or 0)
+
+            # HARD 2-ROUND GUARDRAIL: Never open Format #2+ of an unpassed desire (round1_pending / round1_running)
+            if frank > 1 and (
+                (is_starting and status in ("round1_pending", "round1_running"))
+                or (dkey in running_unpassed_desires)
+                or (dkey in compat_next_set and dkey not in passed_fmts_by_desire)
+            ):
+                skipped.append({
+                    "vertical": cid_k,
+                    "why": f"waiting on Round 1 verdict for {dkey} (format #{frank} only opens in Round 2 after Format #1 passes)",
+                })
+                continue
+
+            is_compat_next = bool(dkey in compat_next_set and frank == 1)
+            is_proven_distinct_r2 = bool(
+                dkey in passed_fmts_by_desire
+                and row_fmt
+                and row_fmt not in passed_fmts_by_desire[dkey]
+                and row_creators >= 5
+            )
+            if pinfo.get("round1_failed") or truth_tier == "empty_reach_or_weak":
+                round_tier = 4
+                round_label = "Deprioritized (Weak / Failed Round 1)"
+            elif is_starting and status in ("round1_pending", "round1_running") and frank == 1:
+                round_tier = 1
+                round_label = "Round 1 · Format #1"
+            elif (is_starting and pinfo.get("round1_passed") and cid_k in (pinfo.get("round2_eligible") or [])) or is_proven_distinct_r2:
+                round_tier = 2
+                round_label = "Round 2 · Distinct Market Format"
+            elif is_compat_next:
+                round_tier = 2
+                round_label = "Round 2 · Compatible Next Desire"
+            else:
+                round_tier = 3
+                round_label = "Open Exploration"
+
+            row["round_tier"] = round_tier
+            row["round_label"] = round_label
+            row["format_rank_in_desire"] = frank
+            row["is_starting_desire"] = is_starting
+            row["is_winning_desire"] = bool(dkey in winning_desires or dkey in passed_fmts_by_desire)
+            row["is_compatible_next_desire"] = is_compat_next
+            pv = peer_verticals.get(cid_k) or {}
+            row["peer_score"] = round(float(pv.get("peer_score") or 0.0), 2)
+            row["peer_creators"] = int(pv.get("peer_creators") or 0)
+            row["peer_top"] = list(pv.get("top_peers") or [])[:3]
+            row["truth_tier"] = truth_tier
+            _pwhy = f"; {pv['why']}" if pv.get("why") else ""
+            row["order_why"] = f"{round_label} (format #{frank}){_pwhy}; {row['order_why']}"
+            filtered_keep.append(row)
+        keep[:] = filtered_keep
+
+        keep.sort(key=lambda x: (
+            x["round_tier"],
+            -round(float(x.get("peer_score") or 0.0), 2),
+            starting.index(x["desire_key"]) if x.get("desire_key") in starting else 999,
+            x["format_rank_in_desire"],
+            -int(x["untested_desire"]),
+            -int(x["contrarian_pick"]),
+            -float(x["contrarian_score"]),
+            -x["usable"],
+            -x["growth_4w"],
+            str(x["cluster_id"]),
+        ))
+    else:
+        for row in keep:
+            pv = peer_verticals.get(row["cluster_id"]) or {}
+            row["peer_score"] = round(float(pv.get("peer_score") or 0.0), 2)
+            row["peer_creators"] = int(pv.get("peer_creators") or 0)
+            row["peer_top"] = list(pv.get("top_peers") or [])[:3]
+            if pv.get("why"):
+                row["order_why"] = f"{pv['why']}; {row['order_why']}"
+        keep.sort(key=lambda x: (-round(float(x.get("peer_score") or 0.0), 2), -int(x["untested_desire"]), -int(x["contrarian_pick"]), -float(x["contrarian_score"]), -x["usable"], -x["growth_4w"], str(x["cluster_id"])))
+    RANK_SKIPPED[:] = skipped
+    return keep
+
+
+def rank_clusters(account_id: str | None, tests: list[dict], data: dict | None = None, exclude: set | None = None,
+                  limit: int = 3, live: bool | None = None) -> list[dict]:
+    """Next clusters to try on an account (testing-flow section 1). live=True: `data` is the live dataset a caller read once for many
+    accounts (speed2-1203, slot_plan): ranked exactly as with data=None; live=None: the rule below."""
+    _live_rank = True if live else _is_live_data(data)   # hold-1113: live ranking = no fixture data passed in (stagea2-1202: or the live guide's own)
     if data is None:
         import cluster_intelligence as CI
         data = CI.dataset()
@@ -187,17 +1256,78 @@ def rank_clusters(account_id: str | None, tests: list[dict], data: dict | None =
         exclude |= set(JX.clusters())
     except Exception:
         pass
+    if _live_rank:   # hold-1113: live ranking only (callers pass no fixture data); Stage A only on clusters made from new sources
+        try:   # upbank-1125: the account's own model's hold only
+            import cluster_bank as _CB
+            _model = _CB.model_of_account(account_id)
+        except Exception:  # noqa: BLE001
+            _model = None
+        exclude |= _hold_old(_model)
+    global RANK_HOLD
+    _bank_ok = RANK_HOLD = None
+    try:   # upbank-1125 Task 2.3 (R-BANK-GATE): first tests only on bank clusters, so autopilot + the Strategist's card obey it (audit 15)
+        import cluster_bank as _CBG
+        if _CBG.bank_on():
+            _stg, _maing = _CBG.load(), _CBG.main_posting()
+            _bank_ok = lambda c: str(c or "").upper() in _maing or _CBG.in_bank(c, _stg)   # noqa: E731
+        else:   # bank_on() also says False when its switch cannot be read: the same switch, read strictly, raises then (held below)
+            import upstream_switches as _USG
+            _USG.on_strict("bank_gate")
+    except Exception as exc:  # noqa: BLE001  AUDIT_ENG fixes3 #1 (Nov 30): an error HOLDS the pick (no cluster passes), never removes the gate
+        RANK_HOLD = f"the bank gate could not be read ({type(exc).__name__}: {str(exc)[:120]}): no cluster is offered until it reads"
+        _bank_ok = lambda c: False   # noqa: E731
+    if _live_rank:   # verdicts5 change 3b (Vincent 2026-12-01): a vertical whose first 9 Production Reels did not hold for her model
+        try:         # (core/pos_confirm not_held) stays not proven and is never her Stage A pick again: her next Stage A goes to the next
+            import pos_confirm as _PCF   # approved vertical (R-PULL-IN-PRODUCTION "one vertical low -> swap the vertical"); other models keep it
+            exclude |= set(_PCF.not_held_for(_model))
+        except Exception as exc:  # noqa: BLE001  unreadable = no pick (hold), never a re-test of a vertical that did not hold
+            RANK_HOLD = f"the Production check (pos_confirm) could not be read ({type(exc).__name__}: {str(exc)[:120]}): no vertical is offered until it reads"
+            _bank_ok = lambda c: False   # noqa: E731
     mine = [t for t in tests if t.get("profile_id") == account_id and not t.get("archived")]
     active = {_cluster_id(t) for t in mine if t.get("ofm_stage") not in (None, "account_qualification") and not t.get("failed")}
     parked = {_cluster_id(t) for t in mine if t.get("failed") or t.get("next_test_status") == "parked"
               or ((t.get("qualification_read") or {}).get("decision") or {}).get("value") in ("FAIL", "PARK")
               or t.get("parked")}
+    _retry = {}
+    if parked:   # ap1129 TR change 4 (R-STAGEA-POP-RETRY, only while in force): a cluster failed with a pop may come back ONCE for her
+        try:     # model, ranked by the normal score below (no bonus, no penalty of its own); rule off = {} = today
+            import stagea_retry as _SR
+            _retry = _SR.retry_for_account(account_id, {c for c in parked if c})
+        except Exception:  # noqa: BLE001 - never blocks a pick
+            _retry = {}
+        parked = parked - set(_retry)
+    _alias = None
+    try:   # vert_finish fold (Nov 30, setting vert_rank_alias, verticals mode only): a variation merged into a vertical (NC8 -> C5)
+        import verticals as _VTA   # passes the bank gate through the alias; it is never offered as its own pick (its vertical is)
+        if _live_rank and _VTA.finish_on("vert_rank_alias"):   # live ranking only: fixture data (tests) is not read through live merges
+            try:
+                import cluster_bank as _CBA
+                _alias = _CBA._resolver(_CBA.load())
+            except Exception:  # noqa: BLE001 - cluster file unreadable: the bank gate above already holds every pick
+                _alias = None
+    except Exception:  # noqa: BLE001
+        _alias = None
     out = []
-    for c in data.get("clusters") or []:
+    _usable_on = _live_rank and _usable_order_on()
+    _rows = list(data.get("clusters") or [])
+    if _usable_on:   # launch1202 (H01): an approved vertical (V-1 and up) has no cluster_intelligence row: it is offered too
+        _have = {str(c.get("id") or "").upper() for c in _rows}
+        try:
+            import verticals as _VTN
+            for _vid in _VTN.verticals():
+                if _vid not in _have:
+                    _rows.append({"id": _vid, "label": _VTN.display_name(_vid, desire=False), "evidence_level": "", "primary_role": ""})
+        except Exception:  # noqa: BLE001 - the list unreadable: the old rows only
+            pass
+    for c in _rows:
         cid = c.get("id")
+        if _alias is not None and _alias(cid) != str(cid or "").upper():
+            continue
         level = str(c.get("evidence_level") or "").upper()
         base = next((v for k, v in LEVEL_RANK.items() if level.startswith(k)), 0)
         if cid in exclude or cid in parked or cid in active or base < 0:
+            continue
+        if _bank_ok is not None and not _bank_ok(cid):
             continue
         crit = ((c.get("assessment") or {}).get("criteria")) or {}
         score = base * 10 + GRADE.get((crit.get("brand_fit") or {}).get("grade"), 0) * 3 \
@@ -206,6 +1336,8 @@ def rank_clusters(account_id: str | None, tests: list[dict], data: dict | None =
         out.append({"cluster_id": cid, "label": c.get("label"), "evidence_level": c.get("evidence_level"),
                     "primary_role": c.get("primary_role"), "score": score,
                     "owner_selected": bool((c.get("operator_selection") or {}).get("status"))})
+        if cid in _retry:   # ap1129 TR change 4: the one retry, with why and the failed batch it follows
+            out[-1]["pop_retry"] = {k: _retry[cid].get(k) for k in ("failed_test", "why", "winners", "fresh")}
     # Portfolio balance (testing-flow section 1): 2-3 Character/Conversation + 1-2 Reach clusters per account.
     roles = {}
     for c in data.get("clusters") or []:
@@ -228,10 +1360,39 @@ def rank_clusters(account_id: str | None, tests: list[dict], data: dict | None =
         MD.annotate(out)
     except Exception:
         pass
-    challenger = any(t.get("ofm_stage") in ("stage_a", "usr_repair", "pvr_repair", "c2") and not t.get("failed")
-                     and not (((t.get("qualification_read") or {}).get("decision") or {}).get("value")) for t in mine)
-    slots = 0 if challenger else max(0, 3 - len(active))
-    return [{**x, "account_slots_free": slots} for x in out[:3]]
+    # 2026-11-06 PC-Claude, build b16 (Vincent approved: "desire and positioning verdicts choose the next cluster; untested desires
+    # first"): an untested desire +6, a validated one +4, one still testing 0, a failed one -10; then re-rank.
+    DESIRE_BONUS = {"untested": 6, "validated": 4, "testing": 0, "failed": -10}
+    for x in out:
+        st = str(((x.get("desire_tag") or {}).get("status")) or "").lower()
+        if st in DESIRE_BONUS:
+            x["score"] += DESIRE_BONUS[st]
+            x["desire_steer"] = f"{st} desire {DESIRE_BONUS[st]:+d}"
+    # [PC Claude 2026-11-07 trends] Vincent 2026-11-07 ~19:45 ICT "yes" (to: "With Autopilot on, should heat change which cluster the bots start next?"):
+    # market heat from the Sourcing trends = min(10, round((lift-1)*5)) x trend_rank_weight (state/trend_settings.json), only with
+    # 20+ Reels in 14 days and lift > 1; stale (> 3 days) or failing data = 0, never blocks a pick. A tie made by heat goes to the
+    # cluster with the higher score without heat (evidence first).
+    try:
+        import market_trends as MT
+        MT.annotate_heat(out)
+    except Exception:  # noqa: BLE001
+        pass
+    if _live_rank:   # ap1128 G1 Task 6.2: the sourcing machine's hook (switch picks_stage_a + her sourcing scope auto; else nothing):
+        try:         # a cluster failed for her model is never offered again; a machine-born cluster says where it came from
+            import sheet_picks as _SP
+            _SP.annotate_rank(out, _model, tests)
+        except Exception:  # noqa: BLE001 - never blocks a pick
+            pass
+    if _usable_on:   # launch1202 C-VD01: most usable Reels first (gate 18), her failed / Production verticals skipped, ties on growth
+        try:
+            out[:] = usable_order(out, _model, tests, account=account_id)
+        except Exception as exc:  # noqa: BLE001 - unreadable bank = no pick (hold), never the old look-first order by accident
+            RANK_HOLD = f"the usable-Reels order could not be read ({type(exc).__name__}: {str(exc)[:120]}): no vertical is offered until it reads"
+            out[:] = []
+    else:
+        out.sort(key=_final_key)
+    slots = _slots_free(mine)   # stagea2-1202: a decided test frees its slot
+    return [{**x, "account_slots_free": slots} for x in out[:limit]]   # limit: 2026-11-06 fork C (exploration slot scans all)
 
 
 def us_package_suggestion(cluster: str | None) -> dict:
@@ -242,10 +1403,15 @@ def us_package_suggestion(cluster: str | None) -> dict:
         combos = lib.get("combinations") or []
     except Exception:
         combos = []
+    change = usr_repair_fields()   # wrapup-1202 C-VD11: R-FIX-SIZE never swaps the background
     if combos:
         best = combos[0]
         return {"source": "positive USR library", "combination": {k: best.get(k) for k in ("key", "usr", "reach", "elements") if k in best},
-                "change": US_PACKAGE_FIELDS}
+                "change": change}
+    if change != US_PACKAGE_FIELDS:
+        return {"source": "no positive combination yet for this cluster: a rated outfit from her look store + obvious US cues in the "
+                          "existing background (the background itself is never swapped, R-FIX-SIZE); language, music and CTA stay as "
+                          "in the source Reel", "change": change}
     return {"source": "no positive combination yet for this cluster: choose a US package (US outfit, US setting/background, "
                       "presentation); language, music and CTA stay as in the source Reel", "change": US_PACKAGE_FIELDS}
 
@@ -255,9 +1421,10 @@ def repair_draft(test: dict, kind: str, *, ecs=None, cluster=None, package=None)
     package changed, a variables declaration and a Reels Factory job draft. Nothing is created or sent here: dot shows
     it, the owner approves the package, then dot creates the repair Test, declares and drafts the job."""
     usr = kind in ("usr_repair", "production_usr_repair")
-    change = US_PACKAGE_FIELDS if usr else CURIOSITY_FIELDS
-    keep = [f for f in SOURCE_LOCKED if f not in change] if usr else \
+    change = usr_repair_fields() if usr else CURIOSITY_FIELDS   # wrapup-1202 C-VD11 (R-FIX-SIZE: background never swapped)
+    keep = [f for f in SOURCE_LOCKED if f not in change] + [f for f in US_PACKAGE_FIELDS if f not in change] if usr else \
         [f for f in ("situation", "trigger", "setting_background", "music") if f not in change]
+    v2 = usr and change == USR_REPAIR_FIELDS
     ecs = sorted(ecs or [])
     design = test.get("test_design") or {}
     stage = test.get("ofm_stage") or "stage_a"
@@ -274,11 +1441,14 @@ def repair_draft(test: dict, kind: str, *, ecs=None, cluster=None, package=None)
     rule = {"combined_reach": 3000}
     axis = "us_package" if usr else "curiosity_package"
     rvs = [{"ec_id": ec, "rv": "new RV {} of {}".format(i + 1, ec), "keep": keep,
-            "change": {f: (package or {}).get(f, "owner to choose") for f in change}} for ec in ecs for i in range(rvs_per_ec)]
+            "change": {f: (package or {}).get(f, USR_REPAIR_TEXT[f] if v2 else "owner to choose") for f in change}}
+           for ec in ecs for i in range(rvs_per_ec)]
     brief = ("{} for {} ({}): keep source ECs {} exactly; make {} new RVs per EC changing only {}. {} stay as in the source "
              "Reel. {} Reels for the repair sample.").format(
                  "USR repair" if usr else "PVR repair", test.get("id"), cluster or test.get("strategy_cluster") or "cluster",
                  ", ".join(ecs) or "(map the ECs first)", rvs_per_ec, ", ".join(change), ", ".join(keep), len(rvs) or design.get("reels"))
+    if v2:
+        brief += " The background itself is never swapped: the US cues go into the existing background, obvious at a glance (R-FIX-SIZE)."
     return {"kind": kind, "status": "draft - owner approval required, nothing sent",
             "blocked": None if ecs else "map the source EC ids on the original Test's Reels first (lineage is never guessed)",
             "repair_test": {"supersedes_test_id": test.get("id"), "ofm_stage": "usr_repair" if usr else "pvr_repair",
@@ -310,14 +1480,21 @@ def ec_strength(test: dict, verdict: dict | None = None) -> dict:
                 for r in rows if isinstance(r, dict) and r.get("id")}
     base = ((test.get("ofm_metrics") or {}).get("attention_baseline") or {})
     bv = _num(base.get("views_median"))
+    active_rows = [r for r in ((test.get("qualification_read") or {}).get("rows") or [])
+                   if r.get("status") != "removed" and r.get("ec_id")]
+    batch_views = sum((_num(r.get("views")) or 0.0) for r in active_rows)
+    if bv:
+        ec_bar = max(float(STAGE_A_STRONG_EC_MIN_VIEWS), 1.5 * float(bv))
+        batch_ok = True
+    else:
+        ec_bar = float(STAGE_A_STRONG_EC_MIN_VIEWS)
+        batch_ok = batch_views >= float(STAGE_A_NO_BASELINE_BATCH_VIEWS)
     per = {}
-    for r in ((test.get("qualification_read") or {}).get("rows") or []):
-        if r.get("status") == "removed" or not r.get("ec_id"):
-            continue
+    for r in active_rows:
         e = per.setdefault(r["ec_id"], {"reels": 0, "attention_pass": 0, "us_num": 0.0, "us_den": 0.0})
         e["reels"] += 1
         views, skip = _num(r.get("views")), _num(r.get("skip_pct"))
-        if bv and views is not None and skip is not None and views >= 1.5 * bv and skip <= 40:
+        if views is not None and views >= ec_bar and (skip is None or skip <= 40):
             e["attention_pass"] += 1
         reach, us = _num(r.get("reach")), _num(r.get("us_pct"))
         if reach is not None and us is not None:
@@ -327,8 +1504,11 @@ def ec_strength(test: dict, verdict: dict | None = None) -> dict:
     out = {}
     for ec, e in per.items():
         usr = round(e["us_num"] / e["us_den"] * 100, 2) if e["us_den"] else None
-        out[ec] = {"reels": e["reels"], "attention_pass": e["attention_pass"], "strong": e["attention_pass"] >= need,
-                   "qualified": None, "usr": usr, "usr_ok": usr is not None and usr >= 30}
+        out[ec] = {"reels": e["reels"], "attention_pass": e["attention_pass"],
+                   "strong": (e["attention_pass"] >= need) and batch_ok,
+                   "qualified": None, "usr": usr, "usr_ok": usr is not None and usr >= 30,
+                   "batch_views": int(round(batch_views)), "ec_bar": int(round(ec_bar)),
+                   "no_baseline_rule": bv is None}
     return out
 
 
@@ -363,7 +1543,7 @@ def one_change_test(test: dict) -> dict:
     if low and (not watch or watch[len(watch) // 2] >= 60):
         return {"change": "payoff_value_drop", "test": "Payoff / one hidden value drop on the next declared test",
                 "why": "good watch but low " + ", ".join(low) + " (<= 5 per 1,000 reached)"}
-    return {"change": None, "test": "Keep producing fresh ECs (70/20/10); no weak signal yet", "why": "all signals within target"}
+    return {"change": None, "test": "Keep producing fresh ECs (R-MIX: 70% direct copy + USR package, 30% remix of winners); no weak signal yet", "why": "all signals within target"}
 
 
 def reconcile_steps(period: dict | None) -> list[dict]:
@@ -386,60 +1566,64 @@ def reconcile_steps(period: dict | None) -> list[dict]:
     return out
 
 
+PROD_US_RUN = 2   # verdicts5 change 3c (Vincent 2026-12-01): US share under 30% in 2 Production blocks of 9 in a row
+
+
+def _kpi_run(g: dict, kpi: str) -> int:
+    """How many of the group's last pm-001 windows in a row are below target on this KPI."""
+    n = 0
+    for w in reversed((g or {}).get("windows") or []):
+        if kpi not in (w.get("below_on") or []):
+            break
+        n += 1
+    return n
+
+
+def _prod_label(g: dict) -> str:
+    return "{} - {} x {}".format(g.get("handle"), g.get("cluster"), g.get("format") or g.get("fmt") or "")
+
+
 def production_steps(ph: dict | None) -> list[dict]:
-    """Production Health reviews (2 consecutive weak windows) -> the repair to propose (testing-flow section 7)."""
-    out, by_acct = [], {}
+    """verdicts5 change 3 (Vincent 2026-12-01 "Ok i approve"): Production is volume, not a test. Production Health (pm-001) keeps ONE
+    automatic repair: US share under 30% in 2 windows of 9 in a row -> the Production USR repair, which R6 opens by itself. Every other
+    pm-001 outcome (hook test, PVR lesson, positioning review, move off the desire, account or cluster diagnosis, formal repair) is no
+    longer a step: production_notes() keeps what it saw as notes, never an action or a question."""
+    out = []
     for g in (ph or {}).get("groups") or []:
-        if not g.get("review"):
+        run = _kpi_run(g, "usr")
+        if not g.get("review") or run < PROD_US_RUN:
             continue
-        run = g["review"].get("run") or 1
-        below = sorted({k for w in (g.get("windows") or [])[-run:] for k in (w.get("below_on") or [])})
         acct = g.get("profile_id") or g.get("key")
-        by_acct.setdefault(acct, []).append(set(below))
-        label = "{} - {} x {}".format(g.get("handle"), g.get("cluster"), g.get("format") or g.get("fmt") or "")
-        if "usr" in below:
-            weak = _weak_usr_ecs(g, run)
-            pseudo = {"id": (g.get("production_test_ids") or [None])[-1], "profile_id": acct, "ofm_stage": "production",
-                      "strategy_cluster": g.get("cluster")}
-            step = _step("PROD_USR_REPAIR", "Production USR repair: " + label,
-                         "USR below 30% in consecutive windows; USR is fixed before PVR. Repair only the ECs under 30%: {}.".format(
-                             ", ".join(weak) or "EC ids not mapped on these Reels"),
-                         owner="approve the US package",
-                         proposal={"keep": "the producing source ECs", "repair_ecs": weak, "change": US_PACKAGE_FIELDS,
-                                   "us_package": us_package_suggestion(g.get("cluster")),
-                                   "draft": repair_draft(pseudo, "production_usr_repair", ecs=weak, cluster=g.get("cluster"))},
-                         priority=2)
-        elif "attention" in below:
-            step = _step("PROD_C1_HOOK", "Production attention floor missed: " + label,
-                         "Window median under the frozen baseline twice: C1 on the weakest stories (hook/first frame/pacing) or replace those ECs.",
-                         owner="approve the C1 axis or the replacement", priority=2)
-        elif "pvr" in below:
-            step = _step("PROD_PVR_MISS", "Production PVR under 2.5%: write the lesson, then fresh sources - " + label,
-                         "PVR below 2.5% in consecutive windows. No PVR repair (Vincent 2026-10-28): log the lesson and feed this"
-                         " pair the next fresh sources.", owner="approve the lesson text",
-                         dot=["marketing_test_learning_note", "marketing_cluster_evidence"], priority=2)
-        else:
-            continue
+        weak = _weak_usr_ecs(g, run)
+        pseudo = {"id": (g.get("production_test_ids") or [None])[-1], "profile_id": acct, "ofm_stage": "production",
+                  "strategy_cluster": g.get("cluster")}
+        step = _step("PROD_USR_REPAIR", "Production USR repair: " + _prod_label(g),
+                     "US share under 30% in {} Production windows of 9 in a row (runs by itself, R6). Repair only the ECs under 30%: {}.".format(
+                         run, ", ".join(weak) or "EC ids not mapped on these Reels"),
+                     proposal={"keep": "the producing source ECs", "repair_ecs": weak, "change": usr_repair_fields(),
+                               "us_package": us_package_suggestion(g.get("cluster")),
+                               "draft": repair_draft(pseudo, "production_usr_repair", ecs=weak, cluster=g.get("cluster"))},
+                     priority=2)
         out.append({**step, "group": g.get("key")})
+    return out
+
+
+def production_notes(ph: dict | None) -> list[dict]:
+    """verdicts5 change 3c/3d: what pm-001 still sees, as notes only (no code, owner or bot, so no reader acts on them or asks).
+    views_falling = the window's views under the frozen baseline (pm-001 attention) in 2 windows in a row: the recorded signal for the
+    later fresh-source trigger (scrape trigger D, not built yet). pvr_low = profile visits under 2.5% in 2 windows in a row."""
+    out = []
     for g in (ph or {}).get("groups") or []:
-        mature = ((g.get("counts") or {}).get("mature")) or 0
-        if mature >= 40:
-            out.append({**_step("NEW_PRODUCTION_VERSION", "40 Production Reels: open a new Production version - {} {}".format(g.get("handle"), g.get("cluster")),
-                                "Production Health pm-001: at 40 Reels the pair gets a new version (fresh baseline, fresh windows).",
-                                owner="confirm the new version", priority=4), "group": g.get("key")})
-        if g.get("review") and len(_weak_usr_ecs(g, (g["review"].get("run") or 1))) >= 3:
-            out.append({**_step("DIAGNOSE_ACCOUNT_OR_CLUSTER", "3+ ECs keep missing USR: account-wide or cluster-only? - {}".format(g.get("handle")),
-                                "Compare this account's other clusters and this cluster on other accounts before repairing.",
-                                owner="choose: account health check or cluster repair", priority=2), "group": g.get("key")})
-    for acct, sets in by_acct.items():
-        if len(sets) >= 2 and sum("pvr" in s for s in sets) >= 2:
-            out.append(_step("POSITIONING_REVIEW", "PVR misses on 2+ Production clusters of this account: positioning check",
-                             "Two clusters both keep missing PVR: check every Positioning Review condition (POS-02) (no PVR repair, v221).",
-                             owner="decide whether to test POS-02", priority=1))
-        if len(sets) >= 2 and all("usr" in s for s in sets):
-            out.append(_step("FORMAL_REPAIR", "Every Production cluster on this account misses USR: account health",
-                             "Account-wide decline -> check Account Status/tracking -> Formal Repair (7-day mode).",
-                             owner="start Formal Repair", priority=1))
+        ws = g.get("windows") or []
+        for kpi, kind, what in (("attention", "views_falling", "views under the frozen baseline"),
+                                ("pvr", "pvr_low", "profile visits under 2.5% of reach")):
+            run = _kpi_run(g, kpi)
+            if run >= 2:
+                out.append({"kind": kind, "group": g.get("key"), "account": g.get("profile_id"), "handle": g.get("handle"),
+                            "cluster": g.get("cluster"), "windows": [w.get("id") for w in ws[-run:]], "run": run,
+                            "note": f"{_prod_label(g)}: {what} in {run} Production windows in a row (note only; nothing acts on it"
+                                    + ("; the fresh-source trigger is built later)" if kind == "views_falling" else ")"),
+                            "acts": "nothing"})
     return out
 
 
@@ -462,18 +1646,81 @@ def _weak_usr_ecs(group: dict, run: int) -> list[str]:
 
 
 def archive_steps(tests: list[dict], verdicts: dict) -> list[dict]:
-    """A cluster parked on 2 or more accounts -> propose ARCHIVE (testing-flow section 6)."""
+    """A cluster parked on 2 or more accounts OF ONE MODEL -> ask to close it for that model (testing-flow section 6).
+    upbank-1125 Task 0.8 (R-CLUSTER-PER-MODEL): a fail belongs to its model; the cluster stays open for every other model, so the
+    step never proposes archiving it. The code stays PROPOSE_ARCHIVE for the readers that key on it."""
+    import cluster_bank as CB
+    if not CB.per_model_on():   # the rule in force until R-CLUSTER-PER-MODEL is live
+        parked = {}
+        for t in tests:
+            if (verdicts.get(t.get("id")) or {}).get("next_action") == "PARK_CANDIDATE":
+                parked.setdefault(_cluster_id(t), set()).add(t.get("profile_id"))
+        return [_step("PROPOSE_ARCHIVE", "Archive cluster {}?".format(c), "Parked on {} accounts after its repairs.".format(len(a)),
+                      owner="archive or keep", dot=["marketing_cluster_evidence_review"], priority=3)
+                for c, a in parked.items() if c and len(a) >= 2]
+    try:
+        import models as M
+        accs = M.accounts(M.load())
+    except Exception:  # noqa: BLE001
+        accs = []
     parked = {}
     for t in tests:
         if (verdicts.get(t.get("id")) or {}).get("next_action") == "PARK_CANDIDATE":
-            parked.setdefault(_cluster_id(t), set()).add(t.get("profile_id"))
-    return [_step("PROPOSE_ARCHIVE", "Archive cluster {}?".format(c), "Parked on {} accounts after its repairs.".format(len(a)),
-                  owner="archive or keep", dot=["marketing_cluster_evidence_review"], priority=3)
-            for c, a in parked.items() if c and len(a) >= 2]
+            parked.setdefault((_cluster_id(t), CB.model_of_test(t, accs)), set()).add(t.get("profile_id"))
+    out = []
+    for (c, m), a in parked.items():
+        if not c or len(a) < 2:
+            continue
+        name = CB.model_name(m)
+        out.append(_step("PROPOSE_ARCHIVE", f"{c} failed with {name} on {len(a)} accounts: close it for her?",
+                         f"Parked on {len(a)} of {name}'s accounts after its repairs. It stays open for other models.",
+                         owner="close for her or keep", dot=["marketing_cluster_evidence_review"], priority=3))
+    return out
+
+
+def _stagea_swap() -> bool:
+    """ap1128 G1, D5: True only while R-STAGEA-SWAP is live (or its explicit switch says so); anything unreadable = the repair path."""
+    try:
+        import upstream_switches as US
+        return bool(US.on("stagea_swap"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+FIX_SIZE_SETTING = "stagea_fix_size"   # launch1202 (Vincent Dec 2 ~04:20 ICT "didnt we under 30% us share we need to run usr repair ??")
+FIX_SIZE_HOOK = None   # tests: fn() -> bool
+
+
+def stagea_fix_size() -> bool:
+    """True = a Stage A US-share miss WITH attention passed (the evaluator's RUN_USR_REPAIR) follows R-FIX-SIZE (cue repair 24-29.9%,
+    full USR repair 12-24%, close under 12% or after a USR repair): R-STAGEA-SWAP's swap is for an attention fail only. Setting
+    stagea_fix_size in state/upstream.json settings; absent / not exactly true = as before (the swap)."""
+    if FIX_SIZE_HOOK is not None:
+        return bool(FIX_SIZE_HOOK())
+    try:
+        import test_close as _TC
+        return _TC.on(FIX_SIZE_SETTING)
+    except Exception:  # noqa: BLE001
+        return False
 
 
 REPAIR_CAP_REELS = 12  # v195 (Vincent 2026-10-27 01:00 ICT "yes 12 now"): Stage A 6 + USR repair 6; no PVR repair in Stage A since 2026-10-26
 CANDIDATE_STAGES = ("stage_a", "usr_repair", "pvr_repair")
+
+
+def _stagea_bar(test: dict, tests: list[dict]) -> dict:
+    """ap1129 STG: R-STAGEA-LIFT's verdict for an evaluator A_PASS; {"state": "off"} (= today) while the rule is not in force or on any
+    error (a broken bar never blocks today's path)."""
+    try:
+        import stagea_lift as _SL
+        return _SL.verdict(test, tests) or {"state": "off"}
+    except Exception:  # noqa: BLE001
+        return {"state": "off"}
+
+
+def _bar_brief(b: dict) -> dict:
+    return {k: b.get(k) for k in ("state", "lift", "bar", "factor", "model") if k in b} | (
+        {"best": (b.get("best") or {}).get("cluster")} if b.get("best") else {})
 
 
 def candidate_reels(tests: list[dict], acct, cluster) -> int:
@@ -593,6 +1840,31 @@ def _geo_not_measurable(test: dict) -> bool:
     return bool(missing) and all((_num(r.get("reach")) or 0) < thr for r in missing)
 
 
+WAIT_PHONE_READ = "WAIT_PHONE_READ"
+
+
+def us_unreadable(test: dict) -> bool:
+    """verdicts5 change 1: True when the test has posted Reels, every one of them is read (views or reach) and the US share still cannot
+    be read (reel_schedule.read_summary usr is None). Unreadable records = False (nothing changes)."""
+    try:
+        rows = [r for r in ((test or {}).get("qualification_read") or {}).get("rows") or []
+                if isinstance(r, dict) and r.get("status") != "removed" and r.get("published_at")]
+        if not rows or any(_num(r.get("views")) is None and _num(r.get("reach")) is None for r in rows):
+            return False
+        import reel_schedule as RS
+        return RS.read_summary(test).get("usr") is None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _wait_phone_read(why: str) -> dict:
+    """verdicts5 change 1 (Vincent 2026-12-01 "Ok i approve"): unknown US share = no verdict and no question. A waiting step with no owner;
+    the guide is rebuilt every run, so it is re-checked every run."""
+    return _step(WAIT_PHONE_READ, "Waiting for the phone read: the US share cannot be read yet (no verdict, no question)",
+                 f"{why} Unknown US share: wait for the phone read; never a replace, a fail or a question (Vincent 2026-12-01). "
+                 "Re-checked every run.", priority=5)
+
+
 # ------------------------------------------------------------------ the guide
 def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, gate1: dict | None = None,
                lessons: set | None = None, observed_ecs: set | None = None, clusters: dict | None = None,
@@ -607,7 +1879,7 @@ def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, ga
     # 0. finished Tests: only follow-ups (an account the owner discarded is out of the program)
     if acct in (discarded or set()) and not test.get("failed"):
         test = {**test, "failed": {"reason": "account discarded"}}
-    if test.get("failed") or test.get("archived") or decision in ("QUALIFY", "PASS", "A_PASS_PENDING_PVR", "FAIL", "REPLACE"):
+    if test.get("failed") or test.get("archived") or decision in ("QUALIFY", "PASS", "A_PASS_PENDING_PVR", "FAIL", "REPLACE", "NO_RESULT"):
         if tid not in (lessons or set()) and (test.get("failed") or decision):
             steps.append(_step("WRITE_LESSON", "Write the takeaway for this decided Test",
                                "Every decided Test gets a lesson (skill test-lesson-analysis), then the cluster evidence is checked.",
@@ -720,11 +1992,18 @@ def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, ga
     # 2. not measurable US geography
     if action not in ("AWAIT_REACH", "POST_MORE_OR_REVIEW_ACCOUNT") and (action in ("RESTORE_US_GEOGRAPHY_METRIC",) or (v.get("first_failed_kpi") == "USR" and _geo_not_measurable(test))
             or (gate in ("WAIT", "PENDING", "UNSCORED") and _geo_owner_call_ready(test))):
-        if _geo_not_measurable(test):
-            steps.append(_step("OWNER_CALL_NOT_MEASURABLE", "USR not measurable: owner call",
-                               "Instagram hides audience geography under the reach threshold; this is not 0%.",
-                               owner="QUALIFY / FAIL as an owner call (recorded as not measured)", priority=2))
+        if _geo_not_measurable(test):   # verdicts5 change 1 (Vincent 2026-12-01): unknown US share = wait, never an owner call
+            steps.append(_wait_phone_read("Instagram hides audience geography under the reach threshold; this is not 0%."))
             return {**head, "status": "unscored", "verdict": "UNSCORED", "steps": steps}
+
+    # verdicts5 change 1 (Vincent 2026-12-01): a Qualification read whose only missing number is the US share waits for the phone read:
+    # no owner call, no verdict; the readings step stays so the read gets entered (DECISION_DUE below stays for other missing numbers)
+    if stage == "account_qualification" and gate in ("WAIT", "PENDING", "UNSCORED") and action not in ("AWAIT_REACH", "POST_MORE_OR_REVIEW_ACCOUNT") \
+            and _day5_due(test) and us_unreadable(test):
+        steps.append(_wait_phone_read(v.get("reason") or "Every Reel is read except the US share."))
+        steps.append(_step("ENTER_READINGS", "Enter the missing readings (US% from Insights; profile visits are recorded as evidence)",
+                           v.get("reason") or "Posted Reels at 48 h+ are missing the US share.", dot=["marketing_qualification_read_save"], priority=3))
+        return {**head, "status": "unscored", "verdict": "UNSCORED", "steps": steps}
 
     # 2b. Qualification still without a verdict on Day 5: the owner decides (never an automatic retire)
     if stage == "account_qualification" and gate in ("WAIT", "PENDING", "UNSCORED") and action not in ("AWAIT_REACH", "POST_MORE_OR_REVIEW_ACCOUNT") and _day5_due(test):
@@ -740,7 +2019,11 @@ def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, ga
     weak = sorted(e for e, x in ecs.items() if not x["strong"])
     qualified = sorted(e for e, x in ecs.items() if x.get("qualified"))
     evr = v.get("evidence_result")
-    if action in ("START_DECLARED_SAMPLE", "FINISH_DECLARED_SAMPLE", "RUN_STAGE_A") or gate in ("WAIT", "PENDING"):
+    # ctrlfix-1107 (Vincent 2026-11-07 "Yes, fix all"): a Stage A / repair Test with no Reels of its own is short of Reels
+    # (R-NORESULT: the Producer's job, MAKE_REELS), not 'enter readings' for tracking it does not have yet (camp_0017).
+    _no_own_reels = (stage in ("stage_a", "usr_repair", "pvr_repair", "stage_b") and str(action or "").startswith("RESTORE_")
+                     and (lambda _c: _c["published"] + _c["scheduled"] == 0)(sample_coverage(test)))
+    if action in ("START_DECLARED_SAMPLE", "FINISH_DECLARED_SAMPLE", "RUN_STAGE_A") or gate in ("WAIT", "PENDING") or _no_own_reels:
         if action == "ENTER_MISSING_READINGS":
             steps.append(_step("ENTER_READINGS", "Enter the missing readings (US% from Insights; profile visits are recorded as evidence)",
                                v.get("reason") or "Posted Reels at 48 h+ are missing readings.", dot=["marketing_qualification_read_save"], priority=3))
@@ -850,6 +2133,34 @@ def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, ga
                            " lesson says what to try with the next fresh sources.", owner="approve the lesson text",
                            dot=["marketing_test_learning", "marketing_test_learning_note", "marketing_cluster_evidence"],
                            proposal={"keep_as_evidence": sorted(ecs) or None, "next": "fresh sources (FRESH_ECS)"}, priority=2))
+    elif action == "RUN_USR_REPAIR" and stage == "stage_a":
+        # drop-qual-1207 (Vincent Dec 7 2026): Stage A US verdict bands (>=30% pass, <18% instant fail + cross-account diagnosis, 18-29.9% extend to 12 ECs)
+        _us_val = _test_us_pct(test)
+        _ec_cnt = max(len(ecs or ()), int(((test.get("test_design") or {}).get("ecs")) or STAGE_A_ECS))
+        _uv = stage_a_us_verdict(_us_val, ecs_count=_ec_cnt, cluster=cluster, profile_id=acct, tests=tests, test_id=tid)
+        if _uv["verdict"] == "REPLACE_ACCOUNT":
+            _trig = _uv.get("trigger") or "us_replace"
+            _title = {
+                "catastrophic_us_lt_10": f"Stage A US <10% ({_us_val:.1f}%): geo-locked account — replace account",
+                "cross_account_us_passed": f"Stage A US <18% ({_us_val:.1f}%): replace account (vertical passed US >=30% elsewhere)",
+                "two_consecutive_us_fails": f"Stage A US <18% ({_us_val:.1f}%): 2 consecutive US fails — replace account",
+            }.get(_trig, f"Stage A US <18% ({_us_val:.1f}%): replace account")
+            steps.append(_step("REPLACE_ACCOUNT", _title,
+                               _uv["reason"], owner="replace the account",
+                               dot=["marketing_account_retire"],
+                               proposal={"rule": "R-REPLACE-PROPOSAL", "trigger": _trig, "us_pct": _us_val,
+                                         "cross_account_passed": _uv.get("cross_account_passed") or [],
+                                         "prior_us_fails": _uv.get("prior_us_fails") or []}, priority=1))
+        elif _uv["verdict"] == "EXTEND_STAGE_A":
+            steps.append(_step("EXTEND_STAGE_A", f"Stage A borderline US ({_us_val:.1f}%): extend cap to 12 distinct ECs (zero RV2)",
+                               _uv["reason"], owner="extend Stage A to 12 ECs",
+                               dot=["marketing_cluster_evidence"],
+                               proposal={"target_ecs": STAGE_A_MAX_ECS, "rv_per_ec": STAGE_A_RV_PER_EC, "us_pct": _us_val}, priority=2))
+        else:
+            steps.append(_step("PARK_AND_NEXT_CLUSTER", f"Stage A US fail: swap {cluster} for the next vertical",
+                               _uv["reason"], owner="choose the next vertical",
+                               dot=["marketing_cluster_evidence"],
+                               proposal={"next_clusters": rank_clusters(acct, tests, clusters, {cluster}), "us_pct": _us_val}, priority=2))
     elif action == "RUN_USR_REPAIR" and candidate_reels(tests, acct, cluster) + 6 > REPAIR_CAP_REELS:
         steps.append(_step("PARK_AND_NEXT_CLUSTER", f"Repair budget used: park {cluster} on this account and try the next cluster",
                            "{} Reels already spent on this candidate; the cap is {} (Stage A 6 + USR repair 6; keep-strong retries do not count).".format(
@@ -867,7 +2178,7 @@ def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, ga
                            "Attention passed, USR < 30% and the USR repair is unused. Same stories, new US cues = new RVs of the same ECs.",
                            owner="approve the US package", dot=["marketing_test_variables_declare", "bridge_draft_job"],
                            proposal={"keep_ecs": sorted(ecs) or None, "us_package": us_package_suggestion(cluster),
-                                     "new_test_stage": "usr_repair", "size": "same design as Stage A (3 ECs x 2 RVs = 6 Reels), 3,000 combined reach",
+                                     "new_test_stage": "usr_repair", "size": "6 distinct ECs x 1 (zero RV2), 3,000 combined reach",
                                      "draft": repair_draft(test, "usr_repair", ecs=ecs, cluster=cluster)}, priority=2))
     elif action == "PARK_CANDIDATE":
         steps.append(_step("PARK_AND_NEXT_CLUSTER", f"Park {cluster} on this account and try the next cluster",
@@ -878,14 +2189,18 @@ def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, ga
         if evr == "QUALIFY_READY":
             steps.append(_step("QUALIFY_READY", "The read passes: your decision",
                                reason or "Every Reel is 48 h old and the KPIs pass. Only you qualify.",
-                               owner="QUALIFY, V2, hold or REPLACE" if stage == "account_qualification" else "PASS or FAIL",
+                               owner=(("QUALIFY, hold or REPLACE" if qual_no_v2() else "QUALIFY, V2, hold or REPLACE")   # WR-8
+                                      if stage == "account_qualification" else "PASS or FAIL"),
                                dot=["marketing_qualification_decision"], priority=1))
         elif evr == "INCONCLUSIVE":
             steps.append(_step("QUALIFICATION_INCONCLUSIVE", "Inconclusive Qualification: owner call",
-                               reason + " Never an automatic retire.", owner="QUALIFY, V2, REPLACE or extend", priority=2))
+                               reason + " Never an automatic retire.",
+                               owner="QUALIFY, REPLACE or extend" if qual_no_v2() else "QUALIFY, V2, REPLACE or extend", priority=2))   # WR-8
         elif "parent revision" in reason:
             steps.append(_step("PARENT_REVISION_REVIEW", "Parent change requested: owner review", reason,
                                owner="approve or refuse the parent revision", priority=2))
+        elif stage == "account_qualification" and v.get("first_failed_kpi") == "USR" and qual_no_v2():   # WR-8
+            steps.append(_no_v2_replace_step(reason))
         elif stage == "account_qualification" and v.get("first_failed_kpi") == "USR":
             v2_used = any(t.get("supersedes_test_id") == tid or (t.get("id") == test.get("supersedes_test_id"))
                           for t in tests if t.get("profile_id") == acct)
@@ -904,6 +2219,9 @@ def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, ga
                                proposal={"keep_ecs": qualified or strong, "next_clusters": rank_clusters(acct, tests, clusters, {cluster})}, priority=2))
         else:
             steps.append(_step("OWNER_DECISION", "Owner decision needed", reason, owner="decide", priority=2))
+    elif action in ("RUN_US_SIGNAL_V2", "RUN_US_SIGNAL_V2_OR_REPLACE", "RUN_ACCOUNT_QUALIFICATION_V2") \
+            and stage == "account_qualification" and qual_no_v2():   # WR-8: R-QUAL-NO-V2, the account is the one lever
+        steps.append(_no_v2_replace_step(v.get("reason") or "Valid V1 under 30%."))
     elif action in ("RUN_US_SIGNAL_V2", "RUN_US_SIGNAL_V2_OR_REPLACE"):
         steps.append(_step("QUALIFICATION_V2", "One matched V2: same design, one US package (Outfit / Background / Presentation), its own 48 h clock",
                            (v.get("reason") or "Valid V1 under 30%.") + (" Or replace the account." if action.endswith("REPLACE") else ""),
@@ -927,9 +2245,20 @@ def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, ga
                                proposal={"keep_ecs": strong, "replace_ecs": weak, "same_cluster": cluster, "new_test_stage": "stage_a",
                                          "retry": used + 1, "max_retries": KEEP_STRONG_MAX_RETRIES}, priority=2))
         elif stage in ("stage_a", "usr_repair", "pvr_repair"):
-            steps.append(_step("NEXT_CLUSTER", "No strong source: try the next cluster",
-                               "Most Reels missed attention; repairs need attention first.", owner="choose the next cluster",
-                               proposal={"next_clusters": rank_clusters(acct, tests, clusters, {cluster})}, priority=2))
+            _dr = stage_a_dead_reach_verdict(test, tests, cluster=cluster, profile_id=acct)
+            if _dr.get("replace_account"):
+                steps.append(_step("REPLACE_ACCOUNT", f"Stage A dead reach ({_dr['total_views']:,} views / 6 Reels): replace account",
+                                   _dr["reason"], owner="replace the account",
+                                   dot=["marketing_account_retire"],
+                                   proposal={"rule": "R-REPLACE-PROPOSAL", **_dr}, priority=1))
+            else:
+                _why = "Most Reels missed attention; repairs need attention first."
+                if _dr.get("dead_reach"):
+                    _why = _dr["reason"]
+                steps.append(_step("NEXT_CLUSTER", "No strong source: try the next cluster",
+                                   _why, owner="choose the next cluster",
+                                   proposal={"next_clusters": rank_clusters(acct, tests, clusters, {cluster}),
+                                             **({"dead_reach_warning": _dr} if _dr.get("dead_reach") else {})}, priority=2))
         else:
             steps.append(_step("FRESH_ECS", "New episodes under the working pair",
                                "The batch did not produce 2 qualified ECs; keep the individually qualified ones.",
@@ -947,6 +2276,17 @@ def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, ga
             t.get("profile_id") == acct and _cluster_id(t) == cluster and t.get("ofm_stage") in ("production", "stage_b")
             and not t.get("archived") for t in tests):
         pass  # Production + Stage B already exist for this pair
+    elif (action == "PRODUCE_FRESH_ECS" or evr == "A_PASS") and stage in ("stage_a", "usr_repair", "pvr_repair") and             (_bar := _stagea_bar(test, tests)).get("state") in ("fail", "hold"):
+        # ap1129 STG (R-STAGEA-LIFT, only while in force): a later cluster must also reach her bar (half of her best running
+        # cluster's current lift). Under it = the R-STAGEA-SWAP path (a fail for this model only); unreadable = hold, never a pass.
+        if _bar["state"] == "fail":
+            steps.append(_step("PARK_AND_NEXT_CLUSTER", f"Stage A under her bar: swap {cluster} for the next cluster",
+                               _bar.get("why") or "", owner="choose the next cluster", dot=["marketing_cluster_evidence"],
+                               proposal={"next_clusters": rank_clusters(acct, tests, clusters, {cluster}), "stagea_bar": _bar_brief(_bar)},
+                               priority=2))
+        else:
+            steps.append(_step("STAGEA_BAR_HOLD", "Stage A passed today's judge; her bar cannot be read yet: hold",
+                               _bar.get("why") or "", proposal={"stagea_bar": _bar_brief(_bar)}, priority=3))
     elif action == "PRODUCE_FRESH_ECS" or evr == "A_PASS":
         steps.append(_step("PRODUCTION_STAGE_B", "A PASS: start Production + Stage B with the winning sources",
                            "The pair works on this account; only ECs with their own US 30%+ go into Production (owner 2026-10-20).",
@@ -957,12 +2297,15 @@ def guide_test(test: dict, tests: list[dict], *, verdict: dict | None = None, ga
         steps.append(_step("QUALIFICATION_V2", "One matched V2: same design, one US package (Outfit / Background / Presentation), its own 48 h clock",
                            "Valid V1 under 30% and V2 unused.", owner="approve the V2 US package",
                            proposal={"change": US_PACKAGE_FIELDS, "size": "same as V1", "read": "48 h"}, priority=2))
+    elif action in ("REPLACE_ACCOUNT",) and stage == "account_qualification" and qual_no_v2():   # WR-8: no V2 words, no question
+        steps.append(_no_v2_replace_step(v.get("reason")))
     elif action in ("REPLACE_ACCOUNT",):
         steps.append(_step("REPLACE_ACCOUNT", "Stop posting and replace this account",
                            "V1 missed and the completed V2 stayed under 30%.", owner="confirm the replacement", priority=2))
     elif gate == "UNPROVEN" or action == "UNPROVEN":
         steps.append(_step("UNPROVEN_RETIRE", "No valid pass by the budget cutoff: owner call (inconclusive, not proof)",
-                           v.get("reason") or "", owner="qualify, run V2, replace or wait - never automatic", priority=2))
+                           v.get("reason") or "", priority=2,
+                           owner="qualify, replace or wait - never automatic" if qual_no_v2() else "qualify, run V2, replace or wait - never automatic"))
     elif action in ("AWARD_C1_PASS", "DECLARE_WINNER"):
         steps.append(_step("KEEP_NEW_TREATMENT", "C1 won: keep the new Hook/treatment as the control",
                            "Matched pairs beat the control by the declared uplift with USR/PVR held.",
@@ -1157,6 +2500,50 @@ def funnel_steps(period: dict | None, tests: list[dict] | None = None, verdicts:
 POS02 = {"clusters": 2, "usr": 30.0, "reach": 3000, "pvr": 2.5}
 
 
+# pull-1112 (R-PULL-IN-PRODUCTION, Vincent Nov 12): positioning iterates only from Production evidence and climbs a ladder:
+# 2 low clusters of ONE desire = the desire does not pull -> move off that desire (no positioning review); low clusters across
+# 2+ desires -> the positioning review (POS-02). Before the Monday window the old trigger (any 2 clusters) stands.
+PULL_FROM_ISO = "2026-11-15T23:00:00Z"
+
+
+def _now_utc():
+    from datetime import datetime as _d, timezone as _tz
+    return _d.now(_tz.utc)
+
+
+def _desire_of() -> dict:
+    try:
+        import market_desire as MD
+        out = {}
+        for k, r in MD.desire_rows().items():
+            for c in r.get("clusters_confirmed") or []:
+                out.setdefault(c, k)
+        return out
+    except Exception:  # noqa: BLE001  unknown desires = treated as different desires (never hides a review)
+        return {}
+
+
+def pull_ladder(clusters, desire_of: dict, now=None) -> dict:
+    """Pure. {review: bool, move_off: [desires with 2+ low clusters]} for an account's low-pull clusters (2+ assumed)."""
+    from datetime import datetime as _d, timezone as _tz
+    now = now or _now_utc()
+    if now < _d(2026, 11, 15, 23, 0, tzinfo=_tz.utc):
+        return {"review": True, "move_off": []}
+    by = {}
+    for i, c in enumerate(list(clusters or [])):
+        by.setdefault((desire_of or {}).get(c) or f"?{c or i}", []).append(c)
+    return {"review": len(by) >= 2, "move_off": sorted(d for d, cs in by.items() if len(cs) >= 2 and not d.startswith("?"))}
+
+
+def _move_off_step(acct, desire, clusters) -> dict:
+    return _step("MOVE_OFF_DESIRE", "Views, no pull: clusters {} of desire {} on {} stay under PVR 2.5% - move off this desire".format(
+                     ", ".join(str(c) for c in clusters), desire, acct),
+                 "R-PULL-IN-PRODUCTION (Vincent Nov 12): two clusters of one desire held views but not profile visits, so the desire does "
+                 "not pull, not the position. No PVR repair (R-REPAIR). Stop deepening this desire (R-EXPLORE: it is closed for picks) "
+                 "and keep the fortresses that still pay. The positioning review waits until clusters of 2+ desires are low.",
+                 owner="confirm moving off the desire", priority=2)
+
+
 def pos02_clusters(tests: list[dict], verdicts: dict | None) -> dict:
     """POS-02 trigger data per account: {profile_id: {cluster: test_id}}. Per account x cluster only the LATEST scored
     PVR-gated read counts (Stage B and later; Stage A never judges PVR). It counts when the engine passed the declared
@@ -1196,7 +2583,13 @@ def portfolio_steps(tests: list[dict], target: int | None = None, feeds: dict | 
     # Positioning review (POS-02), v221b (Vincent 2026-10-28 20:32 ICT "yes tell claude to fix that"): no PVR repair step any more (v221). Trigger = pos02_clusters():
     # 2 distinct clusters pass attention + organic US 30%+, reach 3,000+ at equal age, both stay PVR under 2.5%.
     for acct, cl in pos02_clusters(tests, verdicts).items():
-        if len(cl) >= POS02["clusters"]:
+        _lad = {"review": False, "move_off": []}
+        if len(cl) >= POS02["clusters"]:   # pull-1112: desire step first
+            _lad = pull_ladder(sorted(cl), _desire_of(), _now_utc())
+            _dof = _desire_of()
+            for _d in _lad["move_off"]:
+                steps.append(_move_off_step(acct, _d, sorted(c for c in cl if _dof.get(c) == _d)))
+        if _lad["review"]:
             steps.append(_step("POSITIONING_REVIEW", "Two clusters stay under PVR 2.5% on {}: positioning review (POS-02)".format(acct),
                                "Clusters {} (Tests {}) passed attention + organic US 30%+ with 3,000+ reach at equal age and stay "
                                "under PVR 2.5% (no PVR repair, Vincent 2026-10-28). Escalation flag only: also check tracking / "
@@ -1270,6 +2663,9 @@ LANE_STEPS = {
     "RUN_CAROUSEL_USR_REPAIR": ("CAROUSEL_USR_REPAIR", "Carousels: V3 US package (Situation / Language / Outfit / Music)", "approve the US package", 3),
     # v221 (Vincent 2026-10-28: no PVR repairs): the engine's V4 PVR package is a PVR miss = lesson + fresh ECs
     "RUN_CAROUSEL_PVR_REPAIR": ("CAROUSEL_PVR_MISS", "Carousels: PVR under 2.5% - write the lesson, then fresh ECs (no PVR repair)", "approve the lesson text", 3),
+    # cleanup-1202 R4-3: the scorer's own lesson code once the core/carousel_ofm release lands (R-REPAIR: "No PVR repair: a PVR miss =
+    # a lesson + the next source"); the old code above stays for verdicts stored before it
+    "WRITE_CAROUSEL_PVR_LESSON": ("CAROUSEL_PVR_MISS", "Carousels: PVR under 2.5% - write the lesson, then fresh ECs (no PVR repair)", "approve the lesson text", 3),
     "REJECT_CAROUSEL_PACKAGE": ("CAROUSEL_REJECT_PACKAGE", "Carousels: the package broke an earlier KPI - reject or revise it", "reject or revise", 2),
     "RESTORE_POST_US_REACH": ("CAROUSEL_READ_US", "Carousels: add each post's reached-audience US % (7-day read)", None, 3),
     "RESTORE_FROZEN_CAROUSEL_BASELINE": ("CAROUSEL_BASELINE", "Carousels: enter the preceding 9 comparable carousels' reach (frozen baseline)", None, 3),
@@ -1293,7 +2689,7 @@ def carousel_portfolio_steps(tests_all: list[dict], verdicts: dict) -> list[dict
             out.append(_step("CAROUSEL_QUEUE_LANE", f"Carousels on {acct}: queue a second candidate lane",
                              f"{len(lanes)} carousel lane running; the guide keeps 2-3 Position/ICP-aligned lanes "
                              "(Strategy Cluster x Carousel Format) so a weak one can be replaced.",
-                             owner="choose the next lane", dot=["marketing_carousel_test_create", "marketing_carousel_cluster_save"],
+                             owner="choose the next lane", dot=["marketing_carousel_test_create"],   # [cclist-1108] clusters: Elle's registry only
                              priority=6))
         weak = [t for t in ts if not t.get("failed") and (verdicts.get(t.get("id")) or {}).get("next_action") == "REJECT_CAROUSEL_PACKAGE"]
         for t in weak:
@@ -1333,6 +2729,8 @@ def lane_steps(tests_all: list[dict], verdicts: dict, lessons: set | None = None
             ("LANE_FIX_EVIDENCE", "Enter or fix the missing evidence", None, 3) if act.startswith(("RESTORE_", "FIX_"))
             else ("LANE_" + (act or "WAIT"), (act or "wait").replace("_", " ").capitalize(), None, 5))
         why = v.get("reason") or act
+        if v.get("flow_next"):
+            title = v["flow_next"]
         if t.get("evidence_domain") == "carousel":
             if v.get("next_package"):
                 pk = v["next_package"]
@@ -1429,7 +2827,7 @@ def scale_plan(period: dict | None, ph: dict | None) -> dict:
     """Macro 10-12: owned 30-day NET per 1M views -> required monthly views -> Reels -> Production accounts.
     Needs a mature cohort NET; until then it says what is missing (never a guess)."""
     target = _num(_cfg("monthly_net_target", 20000)) or 20000
-    per_acct = _num(_cfg("reels_per_account_month", 30)) or 30
+    per_acct = _per_account_month()
     net1m = None
     for a in (period or {}).get("accounts") or []:
         c = next((c for c in a.get("checks") or [] if c.get("key") == "net_per_1m"), {})
@@ -1492,7 +2890,8 @@ def _top_creators():
 
 DOT_CODES = {"AUTO_VARIABLES_RUN", "FINISH_SAMPLE", "RECORD_USR_EVIDENCE", "REJECT_PACKAGE", "FRESH_ECS", "KEEP_FORMAT", "KEEP_CONTROL", "LOOK_DESCRIBE",
              "FIX_TRACKING", "RECONCILE_TRACKING", "FUNNEL_FIX_TRACKING", "FUNNEL_FINISH_SETUP", "CONFIRM_REEL_MAPPING"}
-WAIT_CODES = {"AWAIT_POSTS", "AWAIT_REACH", "FUNNEL_COLLECT_SAMPLE", "FUNNEL_WAIT", "ACCOUNT_QUALIFYING", "WAIT_STABLE"}
+WAIT_CODES = {"AWAIT_POSTS", "AWAIT_REACH", "FUNNEL_COLLECT_SAMPLE", "FUNNEL_WAIT", "ACCOUNT_QUALIFYING", "WAIT_STABLE",
+              "WAIT_PHONE_READ"}   # verdicts5 change 1
 
 
 def step_lane(step: dict) -> str:
@@ -1572,6 +2971,7 @@ def _guide_build(test_id: str | None = None) -> dict:
         clusters = CI.dataset()
     except Exception:
         clusters = None
+    _LIVE_DATA[:] = [clusters] if clusters is not None else []   # stagea2-1202: park proposals rank live
     gate1 = TC.check(tests=tests)
     discarded = {p.get("id") for p in F.profiles(include_archived=True) if p.get("discarded") or p.get("archived")}
     feeds = {}
@@ -1588,6 +2988,11 @@ def _guide_build(test_id: str | None = None) -> dict:
             verdicts[t["id"]] = F.evaluate_campaign(t)
         except Exception as exc:
             verdicts[t["id"]] = {"gate_status": "ERROR", "next_action": None, "reason": str(exc)[:200]}
+    try:   # carousels, Vincent Nov 8 "1 post decides": the flow judges a one-post Test (core/carousel_flow), the pinned scorer wants 9
+        import carousel_flow as _CF
+        verdicts = _CF.overlay_verdicts(verdicts, tests_all)
+    except Exception:  # noqa: BLE001  the steps fall back to the scorer's words
+        pass
     # A Test replaced by a newer version (repair, V2, new A) only keeps its lesson (audit 6)
     superseded = {t.get("supersedes_test_id") for t in tests if t.get("supersedes_test_id") and not t.get("archived")}
     usr_misses = {}
@@ -1629,7 +3034,9 @@ def _guide_build(test_id: str | None = None) -> dict:
     out.sort(key=lambda g: min([s["priority"] for s in g["steps"]] or [9]))
     try:
         import production_health as PH
-        prod = production_steps(PH.build())
+        _ph = PH.build()
+        prod = production_steps(_ph)
+        prod_notes = production_notes(_ph)   # verdicts5 3c/3d: notes only
         import funnel_period as FP
         for st in prod:
             if st.get("code") in NEW_BATCH_CODES:
@@ -1642,6 +3049,7 @@ def _guide_build(test_id: str | None = None) -> dict:
         economics = scale_plan(_period, PH.build())
     except Exception as exc:
         prod = [_step("PRODUCTION_HEALTH_UNREADABLE", "Production Health could not be read", str(exc)[:160], priority=9)]
+        prod_notes = []
         economics = {"status": "unreadable", "error": str(exc)[:160]}
     try:  # owner 2026-10-20: the portfolio engine (OKR target, ramp-up / steady, 1 stable week, 3 clusters per account)
         import portfolio_engine as PE
@@ -1675,12 +3083,12 @@ def _guide_build(test_id: str | None = None) -> dict:
                 for pc in AT.planned():
                     pc = _v234_checklist(pc)
                     st = _step("FINISH_ACCOUNT_CHECKLIST", "finish the account checklist",
-                               "Missing: " + "; ".join(pc.get("missing") or []) + ". The Qualification card becomes real by itself once it is done.",
+                               "Missing: " + "; ".join(pc.get("missing") or []) + ". The Stage A batch (6 distinct ECs, zero RV2) becomes real by itself once setup is done.",
                                owner="finish the launch checklist", priority=2)
                     st.update(action={"kind": "open_accounts", "label": "Open checklist", "profile_id": pc["profile_id"]}, lane="you",
                               missing=list(pc.get("missing") or []))
                     out.append({"test_id": "plan:" + str(pc["profile_id"]), "account": pc["profile_id"], "handle": pc["account"],
-                                "stage": "account_qualification", "cluster": pc.get("cluster_id"), "status": "planned",
+                                "stage": "stage_a", "cluster": pc.get("cluster_id"), "status": "planned",
                                 "verdict": None, "planned": True, "checklist": {"missing": pc.get("missing") or [], **(pc.get("auto_info") or {})},
                                 "choice": {"cluster_id": pc.get("cluster_id"), "label": pc.get("cluster_label"), "auto": True,
                                            "by": "auto (prefilled; review at Produce)", "usr": pc.get("usr")},
@@ -1713,7 +3121,7 @@ def _guide_build(test_id: str | None = None) -> dict:
     for _st in portfolio:   # v169 audit
         if not _st.get("owner_bot") and _st.get("lane") == "dot" and code_bot(_st.get("code")):
             _st["owner_bot"] = _st["assigned_bot"] = code_bot(_st.get("code"))
-    return {"tests": out, "portfolio": portfolio + archive_steps(tests, verdicts), "engine": engine_summary, "production": prod,
+    return {"tests": out, "portfolio": portfolio + archive_steps(tests, verdicts), "engine": engine_summary, "production": prod, "production_notes": prod_notes,
             "lanes": lane_steps(tests_all, verdicts, lessons), "loops": loop_steps(), "economics": economics, "settings": {"pvr_repair": "none (v221, Vincent 2026-10-28: no PVR repairs; PVR = read metric + Stage B gate 2.5%)",
                                        "geo_reach_threshold": _cfg("geo_reach_threshold", None)},
             "rules": "docs/testing-flow.md (skill testing-flow)"}
@@ -1727,7 +3135,7 @@ CODE_BOT = {
                      "FINISH_CAROUSEL_SAMPLE", "RERUN_VALID_CAROUSEL_BATCH", "REJECT_CAROUSEL_PACKAGE"), "producer"),
     **dict.fromkeys(("FRESH_ECS", "PVR_MISS", "PROD_PVR_MISS", "CAROUSEL_PVR_MISS", "KEEP_STRONG_REPLACE_WEAK", "NEXT_CLUSTER", "PARK_AND_NEXT_CLUSTER", "START_STAGE_A", "CHOOSE_CLUSTER",
                      "START_NEXT_CLUSTER", "PROPOSE_ARCHIVE", "DIAGNOSE_ACCOUNT_OR_CLUSTER", "REPLACE_ACCOUNT_USR", "REPLACE_ACCOUNT",
-                     "FORMAL_REPAIR", "RUN_FOCUSED_RETEST", "DO_NOT_RUN_FORMAL_REPAIR", "POSITIONING_REVIEW", "POSITION_SUSPECT", "PARENT_REVISION_REVIEW",
+                     "FORMAL_REPAIR", "RUN_FOCUSED_RETEST", "DO_NOT_RUN_FORMAL_REPAIR", "POSITIONING_REVIEW", "MOVE_OFF_DESIRE", "POSITION_SUSPECT", "PARENT_REVISION_REVIEW",
                      "LOOK_BRAND_CORE", "CAROUSEL_QUEUE_LANE", "CAROUSEL_ARCHIVE_WEAK_LANE",
                      "CAROUSEL_POSITIONING_REVIEW", "CAROUSEL_LOW_USR_REVIEW"), "strategist"),
     **dict.fromkeys(("POSTING_TIME", "POSTING_TIME_SPREAD", "AWAIT_POSTS", "STORY_DROP"), "publisher"),
@@ -1848,15 +3256,6 @@ def mode_goals(engine: dict, okr: dict, economics: dict | None) -> dict:
     return out
 
 
-if __name__ == "__main__":
-    res = guide(sys.argv[1] if len(sys.argv) > 1 else None)
-    for s in res["portfolio"] + res["production"]:
-        print(f"PORTFOLIO P{s['priority']} {s['code']}: {s['title']}")
-    for g in res["tests"]:
-        print(f"{g['test_id']} [{g['stage']}] {g['status']} verdict={g.get('verdict')} cluster={g.get('cluster')}")
-        for s in g["steps"]:
-            print(f"   P{s['priority']} {s['code']}: {s['title']}" + (f"  (owner: {s['needs_owner']})" if s["needs_owner"] else ""))
-
 def _v234_checklist(pc: dict) -> dict:
     """v234 (task_v234): a planned Qualification card's launch checklist with the items verified from data ticked
     (core/checklist_auto.py, read-only, live: a tick disappears with its data). The pinned gate is unchanged."""
@@ -1870,3 +3269,13 @@ def _v234_checklist(pc: dict) -> dict:
     out["auto_info"] = {"auto": e.get("auto") or [], "human": e.get("human") or [], "done": e.get("done"), "total": e.get("total"),
                         "next_owner": e.get("next_owner"), "complete": not e["missing"]}
     return out
+
+
+if __name__ == "__main__":
+    res = guide(sys.argv[1] if len(sys.argv) > 1 else None)
+    for s in res["portfolio"] + res["production"]:
+        print(f"PORTFOLIO P{s['priority']} {s['code']}: {s['title']}")
+    for g in res["tests"]:
+        print(f"{g['test_id']} [{g['stage']}] {g['status']} verdict={g.get('verdict')} cluster={g.get('cluster')}")
+        for s in g["steps"]:
+            print(f"   P{s['priority']} {s['code']}: {s['title']}" + (f"  (owner: {s['needs_owner']})" if s["needs_owner"] else ""))

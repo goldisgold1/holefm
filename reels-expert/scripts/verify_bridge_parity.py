@@ -63,7 +63,7 @@ node=r"""import {readConfig} from './src/lib/config.ts';
 import {lookupNetwork,networkStatus} from './src/lib/network.ts';
 import {createPermit,humanCookieName} from './src/lib/auth.ts';
 const cfg=readConfig(),page=cfg.pages.find(p=>p.enabled),host='scarlettroses.com';
-const lookup=await lookupNetwork('194.233.80.34');
+const lookup=await lookupNetwork('<YOUR_VPS_IP>');
 if(lookup.status!=='ok')throw Error('Live network lookup failed');
 if(!lookup.flags.hosting&&!lookup.flags.vpn&&!lookup.flags.anonymous)throw Error('Server network is no longer detected; no negative test available');
 const age=createPermit('age',page.id,host),human=createPermit('human',page.id,host),link=page.links.find(l=>l.visible&&l.destination_url);

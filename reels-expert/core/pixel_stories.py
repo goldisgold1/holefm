@@ -30,7 +30,8 @@ import repost_pipeline as RPL  # noqa: E402
 
 STORE = ROOT / "state" / "pixel_story_posts.json"
 KEEP = ("key", "account", "platform", "slot", "day", "device_user", "dry_run", "status", "posted_at", "link_sticker", "url",
-        "music", "clip_s", "proxy", "reason", "alert", "final_screen", "screen")
+        "music", "clip_s", "proxy", "reason", "alert", "final_screen", "screen",
+        "music_id", "music_found", "music_by")   # COO HUD Task 19: the named track and whether the phone found it
 
 
 def _now() -> str:
@@ -53,6 +54,44 @@ def _write(d: dict) -> None:
     os.replace(tmp, STORE)
 
 
+def _music(account: str, day: str, model: str | None) -> dict | None:
+    """R-MUSIC-LIST (COO HUD Task 19): the named track this account uses today; None = the phone picks a trending track."""
+    try:
+        import music_list as ML
+        return ML.pick("story", account, day, model)
+    except Exception:  # noqa: BLE001  (no list readable -> trending, as before)
+        return None
+
+
+def sticker_at(box) -> dict | None:
+    """storycar-1203: where the phone drops the link sticker = the middle of the source CTA's box label (x, y, w, h as 0-1 of the
+    frame, top-left origin; copied from the Story idea's cta label onto the master). No box = None: the phone leaves the sticker
+    where Instagram puts it and the record says so."""
+    try:
+        x, y, w, h = (float(box[k]) for k in "xywh")
+    except (TypeError, KeyError, ValueError):
+        return None
+    if not (0 <= x <= 1 and 0 <= y <= 1 and 0 < w <= 1 and 0 < h <= 1 and x + w <= 1.0001 and y + h <= 1.0001):
+        return None
+    return {"cx": round(x + w / 2, 4), "cy": round(y + h / 2, 4), "from": "source CTA box"}
+
+
+def _phone_only() -> bool:
+    try:
+        import publish_route as PR
+        return PR.live()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _ps():   # postswitch-1123: the one posting switch (pause / Stop all), core/post_switch.py
+    try:
+        from . import post_switch as PS
+    except ImportError:
+        import post_switch as PS
+    return PS
+
+
 def plan(slot: int, day: str | None = None) -> dict:
     s = RPL.settings()
     d0 = date.fromisoformat(day) if day else datetime.now(RPL.NY).date()
@@ -61,33 +100,51 @@ def plan(slot: int, day: str | None = None) -> dict:
     targets = [{**a, "platform": "instagram"} for a in acc["instagram_stories"]] + \
               [{**a, "platform": "facebook"} for a in acc["facebook"]]
     st = RPL._read()
-    masters = sorted(st["story_masters"].items(), key=lambda kv: kv[1]["added_at"])
+    # R-COO-CONTENT-OK + R-MEDIA-BOTH (PC Claude 2026-11-08): only masters whose media tool BOTH version the COO (or Vincent)
+    # approved in HoleBot Review -> Stories; each account's copy is made FROM that BOTH file (hold still wins)
+    _ready = RPL.story_ready(st)
+    masters = _ready["masters"]
+    _mmap = dict(masters)
     hhmm = s["story_times_ny"][(slot - 1) % len(s["story_times_ny"])]
-    cta = slot == s["cta_slot"]
+    _cta_every = max(1, int(s.get("cta_every_n_days") or 2))
+    cta = (slot == s["cta_slot"]) and ((d0.toordinal() % _cta_every) == 0)
+    # storycar-1203 (Vincent Dec 3 2026: "Posting is by phone only. Zernio never posts Stories"): every slot is a phone slot.
     rows = []
     for a in targets:
         key = f"{a['id']}|{d0.isoformat()}|{slot}"
         row = {"key": key, "account": a["id"], "label": a["label"], "platform": a["platform"], "slot": slot,
-               "at": RPL._slot_time(d0, hhmm), "cta": cta, "link": a.get("link") if cta else None, "file": None}
+               "at": RPL._slot_time(d0, hhmm), "cta": cta, "link": a.get("link") if cta else None, "file": None,
+               "route": "phone", "music": _music(a["id"], d0.isoformat(), a.get("model"))}
         have = (st.get("stories") or {}).get(key) or {}
-        if have.get("file") and Path(have["file"]).is_file():
-            row["file"] = have["file"]
+        if have.get("status") in RPL.POSTED:
+            row["blocker"] = f"this slot is already {have.get('status')} (nothing new is made)"
+        elif have.get("file") and Path(have["file"]).is_file() and have.get("from_both") \
+                and have.get("master") in _mmap and _mmap[have["master"]]["both_sha"] == have["from_both"]:
+            row["file"] = have["file"]   # a copy made from the approved BOTH file only (never an older non-BOTH copy)
+            if cta:   # storycar-1203: the sticker spot on every CTA row, not only on a fresh copy
+                row["cta_box"] = ((st.get("story_masters") or {}).get(have["master"]) or {}).get("cta_box")
         elif not held:
             used = {r.get("master") for r in (st.get("stories") or {}).values() if r.get("account") == a["id"]}
             master = RPL.pick_master(masters, used, cta)   # v194: CTA masters go to the CTA slot
             if master:
-                m = RPL.RP.make(Path(st["story_masters"][master]["file"]), a["id"],
+                mb = _mmap[master]
+                m = RPL.RP.make(Path(mb["both_file"]), a["id"],
                                 RPL.MEDIA / "stories" / RPL.RP._slug(a["id"]), strength=s["strength"],
                                 log=RPL.LOG.parent / "repurpose.log.jsonl")
                 if m["ok"]:
+                    import media_gate as MG   # R-MEDIA-BOTH: record the lineage (copy made FROM the BOTH file)
+                    MG.record_copy(m["file"], mb["both_sha"], kind="story", master=master, account=a["id"], ref=key, channel="pixel")
                     RPL._set("stories", key, account=a["id"], master=master, file=m["file"], status="ready_pixel",
-                             at=row["at"], channel="pixel")
+                             at=row["at"], channel="pixel", from_both=mb["both_sha"])
                     row["file"] = m["file"]
                     row["cta_box"] = st["story_masters"][master].get("cta_box") if cta else None   # v194
             else:
-                row["blocker"] = "no prepared Story left for this account (Story creator)"
+                row["blocker"] = RPL.no_story_msg(_ready)
+        if cta:
+            row["sticker"] = sticker_at(row.get("cta_box"))
         rows.append(row)
-    return {"day": d0.isoformat(), "slot": slot, "at_ny": hhmm, "cta_slot": s["cta_slot"], "hold": held, "slots": rows}
+    return {"day": d0.isoformat(), "slot": slot, "at_ny": hhmm, "cta_slot": s["cta_slot"], "hold": held,
+            "slots": _ps().gate_rows(rows)}   # postswitch-1123
 
 
 def record(rec: dict) -> dict:
@@ -102,11 +159,23 @@ def record(rec: dict) -> dict:
     d["posts"].append(row)
     _write(d)
     live = row.get("status") == "posted" and not row.get("dry_run")
+    if not row.get("dry_run") and (row.get("status") in ("ALERT", "not_logged_in") or (rec.get("alert") and row.get("status") != "posted")):
+        try:   # launch1202 TRIP (C-PO03): a phone alert screen feeds the Stop-all trip (2 accounts within 60 min)
+            _ps().note_checkpoint(row["account"], "phone story poster: " + str(rec.get("alert") or row.get("status"))[:80])
+        except Exception:  # noqa: BLE001  the switch file never breaks a record
+            pass
     if live:
         import stories as S
         S.posted_step(row["account"], 1, by="pixel-story-poster", day=row.get("day"))
         RPL._set("stories", row["key"], account=row["account"], status="published", channel="pixel",
                  story_id=row["story_id"], posted_at=row.get("posted_at"), link_sticker=row["link_sticker"])
+    out = {}
+    if rec.get("music_id") and rec.get("music_found") is not None:   # R-MUSIC-LIST: the phone's search answer
+        try:
+            import music_list as ML
+            ML.result(rec["music_id"], row["account"], row.get("day") or RPL._ny_day(), bool(rec["music_found"]), used=live)
+        except Exception as exc:  # noqa: BLE001  (the post record is kept either way)
+            out["music_error"] = str(exc)[:200]
     try:
         RPL.event(f"pipe-stories-{row.get('day') or RPL._ny_day()}", "activity",
                   f"{row['account']}: Story slot {row.get('slot')} {'POSTED' if live else row.get('status')}"
@@ -114,7 +183,7 @@ def record(rec: dict) -> dict:
                   stage="pixel-story")
     except Exception:  # noqa: BLE001  (event stream is best effort)
         pass
-    return {"saved": row["story_id"], "counted": live}
+    return {"saved": row["story_id"], "counted": live, **out}
 
 
 def list_posts(day: str | None = None) -> dict:

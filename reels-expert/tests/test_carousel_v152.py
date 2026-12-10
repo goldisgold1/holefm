@@ -77,8 +77,9 @@ class CarouselV152(unittest.TestCase):
         self.assertEqual("USR", r["first_failed_kpi"]); self.assertEqual("V3", r["next_package"]["version"])
         self.assertEqual(["S", "L", "O", "M"], r["next_package"]["change"])
         r = CO.evaluate(pilot(posts=[post(n, visits=6) for n in range(1, 10)]))
-        self.assertEqual("PVR", r["first_failed_kpi"]); self.assertEqual("V4", r["next_package"]["version"])
-        self.assertIn("CTA", r["next_package"]["change"])
+        # F19 (release4-1202), R-REPAIR "No PVR repair" (Vincent 2026-10-28): a PVR miss gets the lesson path, never a V4 package
+        self.assertEqual("PVR", r["first_failed_kpi"]); self.assertIsNone(r["next_package"]["version"])
+        self.assertIn("lesson", r["next_package"]["kind"])
 
     def test_package_that_breaks_an_earlier_kpi_is_rejected(self):
         r = CO.evaluate(pilot(posts=[post(n, us=20) for n in range(1, 10)], package_kpi="PVR"))

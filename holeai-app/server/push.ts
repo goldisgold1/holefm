@@ -8,6 +8,11 @@ import {z} from 'zod';
 import type {FastifyInstance} from 'fastify';
 import type {Store} from './store.ts';
 import {mountRoutes} from './route-extensions.ts';
+// chat-loop-1122: the weekly chat review + approve page (owner only), mounted here because app.ts is pinned.
+import {chatLoopRoutes} from './chat-loop/routes.ts';
+import {setupRoutes} from './setup-routes.ts';// PKG5 1130
+// model-1129: the one-time move of a saved DeepSeek V3.2 record to V4.1 Flash, run at boot here because app.ts is pinned.
+import {ensureProviderHeadroom,migrateModelStack} from './model-stack.ts';
 
 export interface PushSub {id:string;userId:string;endpoint:string;keys:{p256dh:string;auth:string};device?:string;createdAt:number;lastOkAt?:number}
 export interface PushMessage {title:string;body:string;url?:string;tag?:string}
@@ -72,7 +77,11 @@ export function createPush(store:Store,sender?:Sender){
       store.put('push_prefs',me(req).id,next);return next;
     });
     app.post('/api/push/test',async(req:any)=>({sent:await push([me(req).id],{title:'hole.fm',body:'Notifications are on for this phone ✓',url:'/',tag:'test'})}));
+    try{migrateModelStack(store);}catch{store.audit('model_stack_move_failed');}
+    try{ensureProviderHeadroom(store,100);}catch{store.audit('provider_headroom_failed');}
     mountRoutes(store,app,me);// other modules' routes (server/route-extensions.ts)
+    chatLoopRoutes(store,app,me);
+    setupRoutes(store,app,me);
   }
   return {register,push,send,prefsOf,publicKey:vapid.publicKey};
 }

@@ -192,5 +192,15 @@ def build(summary: dict | None = None, ops_state: dict | None = None, now: datet
     return out
 
 
+# [plans-1108] files a change of which changes view(): the dashboard route's ETag reads this (a COS plan row lives in test_timeline.json)
+ETAG_FILES = (SUMMARY, OPS, STATE / "test_timeline.json")
+
+
 def view() -> dict:
-    return build()
+    out = build()
+    try:   # [plans-1108] one feed with the Test timeline + Calendar: the COS's production rows, batch owner + 72 h read, "no plan" flags
+        import plan_feed as PF
+        out = PF.production_view(out)
+    except Exception as exc:  # noqa: BLE001 - the runs still draw without it
+        out["feed_error"] = f"plan feed: {type(exc).__name__}: {str(exc)[:160]}"
+    return out

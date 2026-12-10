@@ -39,24 +39,55 @@ def _write(d: dict):
     os.replace(tmp, PATH)
 
 
+def _norm_id(raw: str) -> str | None:
+    m = re.match(r"^\s*(v-?\d+|n?c\d+)\b", str(raw or ""), re.I)
+    if not m:
+        return None
+    tok = m.group(1).upper()
+    if tok.startswith("V") and not tok.startswith("V-"):
+        tok = "V-" + tok[1:]
+    return tok
+
+
 def cluster_id(value) -> str | None:
-    """'C2', {'id': 'C2'}, {'id': 'c2_·_familiar…', 'label': 'C2 · …'} -> 'C2'."""
+    """'C2', 'V-1', {'id': 'v-1'}, {'id': 'c2_·_familiar…', 'label': 'C2 · …'} -> 'C2' / 'V-1'."""
     if isinstance(value, dict):
         for v in (value.get("id"), value.get("label")):
-            m = re.match(r"^\s*(c\d+)\b", str(v or ""), re.I)
-            if m:
-                return m.group(1).upper()
+            hit = _norm_id(v)
+            if hit:
+                return hit
         return None
-    m = re.match(r"^\s*(c\d+)\b", str(value or ""), re.I)
-    return m.group(1).upper() if m else None
+    return _norm_id(value)
 
 
 def _clusters() -> dict:
+    out = {}
     try:
         import cluster_intelligence as CI
-        return {c.get("id"): c for c in CI.dataset().get("clusters") or []}
+        out = {c.get("id"): c for c in CI.dataset().get("clusters") or []}
     except Exception:
-        return {}
+        out = {}
+    try:
+        vdoc = json.loads((ROOT / "state" / "verticals.json").read_text(encoding="utf-8"))
+        for vid, v in (vdoc.get("approved") or {}).items():
+            if not isinstance(v, dict):
+                continue
+            nid = _norm_id(vid) or str(vid).upper()
+            out[nid] = {
+                "id": nid,
+                "label": v.get("name") or nid,
+                "evidence_level": "MARKET",
+                "primary_role": "vertical",
+                "assessment": {"criteria": {
+                    "brand_fit": {"grade": "High"},
+                    "icp_fit": {"grade": "High"},
+                    "market_proof": {"grade": "High"},
+                }},
+                "operator_selection": {"status": "approved"},
+            }
+    except Exception:
+        pass
+    return out
 
 
 def _fit(c: dict | None) -> dict:
@@ -91,7 +122,8 @@ def check(test: dict, tests: list[dict] | None = None) -> dict:
         alts = []
     alts = [{**_fit(clusters.get(a["cluster_id"])), "score": a.get("score"), "balance": a.get("balance"),
              "core_desire": a.get("core_desire"), "bank_strength": a.get("bank_strength"),
-             "desire_tag": a.get("desire_tag"), "pos_tag": a.get("pos_tag")} for a in alts]   # v225 tags
+             "desire_tag": a.get("desire_tag"), "pos_tag": a.get("pos_tag"),
+             "heat": a.get("heat"), "heat_points": a.get("heat_points"), "heat_hint": a.get("heat_hint")} for a in alts]   # v225 tags; [PC Claude 2026-11-07 trends] heat
     declared = _fit(clusters.get(cid)) if cid else None
     try:   # v224: the declared cluster's market desire + bank strength
         import market_desire as MD
@@ -311,6 +343,8 @@ def _suggest(rows: list[dict]) -> str:
     bits = [x for x in (a.get("evidence_level"), a.get("brand_fit") and f"brand fit {a['brand_fit']}",
                         a.get("core_desire") and f"desire: {a['core_desire']} ({a.get('bank_strength') or 0} competitors)",
                         (a.get("pos_tag") or {}).get("id") and f"{a['pos_tag']['id']} ({a['pos_tag'].get('state')})") if x]   # v225
+    if a.get("heat_points"):   # [PC Claude 2026-11-07 trends] market heat on the pick
+        bits.append(a["heat_hint"])
     return f"{a.get('cluster_id')} · {a.get('label') or ''}" + (f" ({', '.join(bits)})" if bits else "")
 
 

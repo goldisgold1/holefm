@@ -93,12 +93,12 @@ def _catalog():
     if (not isinstance(rows, list) or any(not isinstance(r, dict) or not _id(r.get("id")) for r in rows) or
             len({r["id"] for r in rows}) != len(rows) or
             any(not isinstance(overlay.get(k), dict) for k in ("cluster_overrides", "custom_clusters"))):
-        raise StageAError("The native Cluster catalog is malformed", "SOURCE_UNAVAILABLE", 503)
+        raise StageAError("The native vertical catalog is malformed", "SOURCE_UNAVAILABLE", 503)
     # Same merge order as cluster_intelligence.dataset; no media scan or writes.
     merged = {r["id"]: CI._deep_merge(r, overlay["cluster_overrides"].get(r["id"], {})) for r in rows}
     for key, row in overlay["custom_clusters"].items():
         if not isinstance(row, dict) or row.get("id") != key:
-            raise StageAError("A saved custom Cluster identity is malformed", "SOURCE_UNAVAILABLE", 503)
+            raise StageAError("A saved custom vertical identity is malformed", "SOURCE_UNAVAILABLE", 503)
         merged[key] = CI._deep_merge(row, overlay["cluster_overrides"].get(key, {}))
     return merged, digest({"report": report, "overlay": overlay})
 
@@ -196,7 +196,7 @@ def _baseline(parent, account, issues):
 
 def _snapshot(selection):
     if set(selection) != set(SELECT) or any(not _id(v) for v in selection.values()):
-        raise StageAError("Select exact native account, qualification Test, saved Cluster and Format IDs")
+        raise StageAError("Select exact native account, qualification Test, saved vertical and Format IDs")
     campaigns, accounts, business = N._test_context_data()
     catalog, catalog_digest = _catalog()
     issues = []
@@ -210,7 +210,7 @@ def _snapshot(selection):
             parent.get("archived") or parent.get("failed") or parent.get("active") is False):
         _issue(issues, "QUALIFICATION_PARENT_INELIGIBLE", "Choose an existing, unarchived, nonfailed Reel qualification Test on this exact account.")
     if not cluster or cluster.get("id") != selection["strategy_cluster_id"] or not isinstance(cluster.get("label"), str) or not cluster["label"].strip() or cluster.get("archived") or cluster.get("deleted_at") or cluster.get("enabled") is False:
-        _issue(issues, "SAVED_CLUSTER_REQUIRED", "The chosen Strategy Cluster must already exist in the native catalog.")
+        _issue(issues, "SAVED_CLUSTER_REQUIRED", "The chosen vertical must already exist in the native catalog.")
     if parent:
         if not TR.stage_a_qualification_passes(parent):
             _issue(issues, "QUALIFICATION_NOT_PASSED", "The native qualification evaluator or an already-recorded owner Qualify call must establish eligibility; this tool never makes that call.")

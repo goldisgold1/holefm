@@ -6,13 +6,13 @@
     "port.py": "8866c9d6f516d12392b94f964dd89c37e6655720ffe039bb6d196857b79b07e0",
     "proof.py": "b04b4059970345982497036ea35dd466a90824a3e32c1f373fac4096d02e24ff",
     "README.md": "dccf3ce464191965d037903f74875a1424cc1422ae250d437d8b9430dfd67ff1",
-    "source-manifest.json": "1ede3b35cfb198f9bb49c3e7b2347642e058d6890a7ffd45f0d2486ff39ac1f8",
+    "source-manifest.json": "42a9850601a31a9d709a93e700c093be61b3f198aafa8ca1cd95d0af2568b97a",
     "test-output.txt": "4ddd59ffd42dc2b7ed8f3b1e85975c8a7b9af235db5c81b583050918654cf6be",
     "tests/bootstrap.mjs": "70c9c7a8a69e0d614f4be47e502fd3a56c13e48c4a5ad0f39afeafdb5dfe8807",
     "tests/death_parent.py": "18b706a7520049d1b7341580838a84a0af435b9a04fe7bfce7831fde5a1a43bc",
     "tests/test_linux_guard.py": "f5eba103d4947003547645cd1f45255102149a9cc7e1c76b1a6ac5ce272992c2",
     "tests/test_port.py": "8efed0181700d2e000734d84d00ceeb1397ca105fb73f9e7b5e05ec2eb5db668",
     "tool-schemas.json": "546869644927f7c39c4d3e616910446f4c578642f7015b26b7845643909df517",
-    "verification-results.json": "be84ddd5982c6eb401a597a1799a491f5ca0e2bf060cfcd3c29e4a25d5d95167"
+    "verification-results.json": "f85f70d0a7499fe693583c13db327900b970acc69027cb375c8946d8dbd4e841"
   }
 }

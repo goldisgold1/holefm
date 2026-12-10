@@ -706,12 +706,97 @@ def upsert_episode_card(card: dict) -> dict:
     return card
 
 
+# speed-1203 (Dec 3 stress test: reel_workspace._summary called get_campaign once per lineage row, and each call re-parsed the
+# whole 2.1 MB campaigns.json, ~49 ms; 406 s for slot_plan at 4 accounts). One parse per process while the file is unchanged:
+# - the memo is keyed on (path, device, inode, size, mtime_ns, ctime_ns). Any write changes ctime (and os.replace the inode), and
+#   ctime cannot be set back, so a changed file is always re-read;
+# - it is only stored when the file has been still for _CAMPAIGNS_SETTLE_S, so two writes inside one clock tick cannot hide;
+# - every caller gets its own copy (marshal of plain JSON values), so a caller that edits what it got cannot touch the memo;
+# - it lives in sys.modules like the campaigns lock, so `state` and `core.state` in one process share one parse.
+# Writers are unchanged: campaigns_transaction and read_campaigns_strict always read the file itself.
+_CAMPAIGNS_MEMO = sys.modules.setdefault(
+    "_reels_campaigns_memo", types.SimpleNamespace(key=None, blob=None, index=None, lock=threading.Lock()))
+_CAMPAIGNS_SETTLE_S = 1.0
+
+
+def _campaigns_key(path: Path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None, None
+    return (str(path), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns), st
+
+
+def _campaigns_current():
+    """(blob, index) from the memo when it holds the file as it is on disk now; else (None, freshly parsed list)."""
+    import marshal
+    import time as _time
+    path, memo = CAMPAIGNS, _CAMPAIGNS_MEMO
+    key, st = _campaigns_key(path)
+    if key is not None:
+        with memo.lock:
+            if memo.key == key:
+                return (memo.blob, memo.index), None
+    camps = _load(path, {"version": 1, "campaigns": []}).get("campaigns", [])
+    after, _ = _campaigns_key(path)
+    if key is None or after != key or _time.time() - st.st_ctime_ns / 1e9 < _CAMPAIGNS_SETTLE_S:
+        return None, camps            # missing, changed while reading, or still being written: no memo
+    if not isinstance(camps, list) or not all(isinstance(c, dict) for c in camps):
+        return None, camps            # odd shape: keep the old behaviour exactly, no memo
+    try:
+        blob = marshal.dumps(camps)
+        index = {}
+        for c in camps:
+            index.setdefault(c.get("id"), marshal.dumps(c))
+    except ValueError:                # not plain JSON values
+        return None, camps
+    with memo.lock:
+        memo.key, memo.blob, memo.index = key, blob, index
+    return None, camps
+
+
 def get_campaigns() -> list[dict]:
-    return _load(CAMPAIGNS, {"version": 1, "campaigns": []}).get("campaigns", [])
+    import marshal
+    hit, camps = _campaigns_current()
+    return marshal.loads(hit[0]) if hit else camps
+
+
+def campaigns_readonly() -> list[dict]:
+    """v280 (funnels accessor): the campaigns as ONE parsed list shared by every reader in this process while campaigns.json is
+    unchanged (same memo key as get_campaigns). READ ONLY: never change what it returns; get_campaigns() gives a private copy.
+    A file that is missing, changing or odd is parsed fresh, exactly as get_campaigns() does; a test that replaced
+    get_campaigns() is honoured."""
+    if get_campaigns is not _get_campaigns_real:
+        return get_campaigns()
+    import marshal
+    hit, camps = _campaigns_current()
+    if not hit:
+        return camps
+    memo = _CAMPAIGNS_MEMO
+    with memo.lock:
+        if getattr(memo, "shared_blob", None) is not hit[0]:
+            memo.shared, memo.shared_blob = marshal.loads(hit[0]), hit[0]
+        return memo.shared
+
+
+_get_campaigns_real = get_campaigns
 
 
 def get_campaign(cid: str) -> dict | None:
-    for c in get_campaigns():
+    import marshal
+    if get_campaigns is not _get_campaigns_real:   # v280: a test that replaced get_campaigns() is honoured, as before the memo
+        for c in get_campaigns():
+            if c.get("id") == cid:
+                return c
+        return None
+    hit, camps = _campaigns_current()
+    if hit:
+        try:
+            row = hit[1].get(cid)
+        except TypeError:             # an unhashable id matches nothing, as before
+            return None
+        return marshal.loads(row) if row is not None else None
+    for c in camps:
         if c.get("id") == cid:
             return c
     return None

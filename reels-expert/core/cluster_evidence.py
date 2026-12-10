@@ -48,9 +48,10 @@ def _cluster_of(test: dict, clusters: list[dict]) -> str | None:
     ids = {c["id"] for c in clusters}
     if raw in ids:
         return raw
-    m = re.match(r"^(c\d+)(?!\d)", raw.lower())  # "C2", "c2_·_familiar…" (an underscore is not a \b boundary)
-    if m and m.group(1).upper() in ids:
-        return m.group(1).upper()
+    import vertical_id as _VID
+    nid = _VID.norm_id(raw)
+    if nid and nid in ids:
+        return nid
     label = str(sc.get("label") or "").strip().lower() if isinstance(sc, dict) else ""
     return next((c["id"] for c in clusters if label and str(c.get("label") or "").strip().lower() == label), None)
 
@@ -63,7 +64,14 @@ def _strong(reel: dict) -> bool:
 def proposals(data: dict | None = None, tests: list[dict] | None = None) -> list[dict]:
     if data is None:
         import cluster_intelligence as CI
-        data = CI.dataset()
+        import vertical_id as _VID
+        data = dict(CI.dataset())
+        cl_list = list(data.get("clusters") or [])
+        have = {c.get("id") for c in cl_list if isinstance(c, dict)}
+        for vid, v in _VID.approved_verticals().items():
+            if vid not in have:
+                cl_list.append({"id": vid, "label": v.get("name") or vid, "evidence_level": "Approved"})
+        data["clusters"] = cl_list
     if tests is None:
         raw = json.loads((ROOT / "state" / "campaigns.json").read_text(encoding="utf-8"))
         tests = raw if isinstance(raw, list) else raw.get("campaigns", [])
@@ -121,7 +129,13 @@ def review(cluster_id: str, *, owner: str, evidence_level: str | None = None, pr
     if not owner:
         raise ValueError("owner required")
     import cluster_intelligence as CI
-    cluster = next((c for c in CI.dataset()["clusters"] if c.get("id") == cluster_id), None)
+    import vertical_id as _VID
+    cid_norm = _VID.norm_id(cluster_id) or cluster_id
+    cluster = next((c for c in CI.dataset()["clusters"] if c.get("id") in (cluster_id, cid_norm)), None)
+    if not cluster:
+        av = _VID.approved_verticals().get(cid_norm)
+        if av:
+            cluster = {"id": cid_norm, "label": av.get("name") or cid_norm}
     if not cluster:
         raise ValueError("cluster not found")
     patch, change = {}, {"at": _now(), "by": owner, "reason": str(reason)[:500]}

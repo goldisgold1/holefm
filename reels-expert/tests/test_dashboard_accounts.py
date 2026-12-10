@@ -20,13 +20,20 @@ class AccountRegistryTests(unittest.TestCase):
             json.dumps({"funnels": {"profiles": [], "sources": {}}}), encoding="utf-8")
         funnels.ROOT = root
         funnels.C.ROOT = root
+        self.old_fa_root = funnels.FA.ROOT
+        funnels.FA.ROOT = root   # the account registry (state/accounts.json) lives under fresh_accounts.ROOT
         funnels.C.cfg.cache_clear()
 
     def tearDown(self):
         funnels.ROOT = self.old_root
+        funnels.FA.ROOT = self.old_fa_root
         funnels.C.ROOT = self.old_config_root
         funnels.C.cfg.cache_clear()
         self.tmp.cleanup()
+
+    def test_registry_writes_stay_in_the_temp_dir(self):
+        # Nov 15: past runs wrote ig_1 / ig_4 into the LIVE state/accounts.json (fresh_accounts kept its own ROOT)
+        self.assertTrue(str(funnels.FA._path()).startswith(self.tmp.name), funnels.FA._path())
 
     def test_account_can_be_added_edited_and_archived_without_deleting_it(self):
         created = funnels.create_profile({
@@ -194,7 +201,7 @@ class ControlCenterSemanticsTests(unittest.TestCase):
         self.assertEqual(10, payload["accounts"][0]["funnel"]["steps"][0]["value"])
         self.assertTrue(payload["accounts"][0]["mapping"]["integrity"]["ok"])
         self.assertEqual("setup", payload["accounts"][0]["scoreboard"]["kind"])
-        self.assertEqual(40, payload["accounts"][0]["scoreboard"]["metrics"][0]["target"])
+        self.assertEqual(30.0, payload["accounts"][0]["scoreboard"]["metrics"][0]["target"])   # 1115t: reel_schedule.QUALIFICATION_POLICY usr_target 30 (owner override 2026-10-13); 40 was the old playbook value
         self.assertEqual([], payload["upcoming_reads"])
 
     def test_account_arrow_surfaces_all_login_required_sources(self):

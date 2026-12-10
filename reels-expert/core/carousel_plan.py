@@ -33,7 +33,9 @@ reads them; never the Reel cluster files (cluster_intelligence / market_desire /
 
   python3 core/carousel_plan.py tick [--dry]       timer: seed, create / catch up / fill, link jobs, auto-confirm, re-run
   python3 core/carousel_plan.py show               plan + registry (no secrets, no Test ids)
-  python3 core/carousel_plan.py cmd <bot> "<line>" --by "..."   COS route for the same commands (Rosie lines need Elle's words)"""
+  python3 core/carousel_plan.py cmd <bot> "<line>" --by "..."   COS route for the same commands (Rosie lines need Elle's words)
+  python3 core/carousel_plan.py sync-old-list [--dry]   [cclist-1108] rewrite the OLD list (state/carousel_intelligence.json
+                                                      clusters) from this registry now: confirmed clusters only (every tick does it)"""
 from __future__ import annotations
 
 import fcntl
@@ -63,7 +65,7 @@ TARGET = 3                          # Vincent 21:04 "u need to make 3 of them": 
 PICK_HOUR = 8                       # Monday 08:00 ICT, after the Monday 07:45 ICT NET read
 CONFIRMED = ("confirmed", "auto_confirmed", "elle_edited")
 CAMP = re.compile(r"\bcamp_\d+\b")
-REEL_ID = re.compile(r"^N?C\d+$", re.I)        # Reel cluster ids (C1 ... C11, NC1 ...): never a carousel cluster
+REEL_ID = re.compile(r"^(?:V-?\d+|N?C\d+)$", re.I)        # Reel cluster ids (C1 ... C11, NC1 ...): never a carousel cluster
 CC_ID = re.compile(r"^CC\d{1,3}$")
 FORMAT = re.compile(r"^[a-z0-9_]{3,40}$")
 RESEARCH_DAYS = 30                  # Strategist research due when < 2 confirmed clusters or none refreshed in 30 days
@@ -83,13 +85,15 @@ HOW = ("Commands go in the ops_update wake_ack note of a wake sent to you, one p
        "ADD cluster=CCn count=, TRAIN | material (or link=), CLUSTER_CONFIRM id=CCn brand=pass, CLUSTER_EDIT id=CCn name= format= "
        "desire=, CLUSTER_RETIRE id=CCn. Strategist: PROPOSE add|remove|swap, CLUSTER_PROPOSE name= format= score=0-100 [desire=] "
        "source=<url>;@account;views:N,likes:N;YYYY-MM-DD (repeat source=; id=CCn adds to a proposal) | how the score was computed. "
-       "Analyst: AUDIT job= identity= brand= realism= cluster= slides= overlay=none|found verdict=. Carousel Maker: SUBMIT item= job=. "
+       "Analyst: AUDIT job= identity= brand= realism= cluster= us=0-100 slides= overlay=none|found verdict=. Carousel Maker: SUBMIT item= job=. "
        "Rosie (Elle's link) / Strategist: SOURCE link=https://www.instagram.com/p/<code>/ | words (v246: a carousel / photo post for "
-       "carousels.sources). "
+       "carousels.sources). Analyst, carousel queue (carsrc-20261108, R-CAROUSEL-SOURCING): SCORE code=<shortcode> verdict=pass|fail "
+       "score=0-100 us=0-100 brand=pass|fail copy=yes|no text=none|drop|needed slides=<n> cluster=CCn|none [format=<snake_case>] | why. "
        "No text on slides, ever. Applied within 1 minute; others are refused and logged.")
 BC_SECTIONS = ["voice", "wardrobe", "world", "expressions", "always_never"]               # BC card fields a carousel must follow
 POS_SECTIONS = ["persona", "viewer_value", "she_is_not", "control_format", "proof_signals"]  # POS card fields a carousel must follow
 AUDIT_CHECKS = ("identity", "brand", "realism", "cluster")
+US_FIT_MIN = 70     # R-CAROUSEL-POST-GATE; core/carousel_post.check refuses a post without it
 
 
 class Refused(ValueError):
@@ -230,6 +234,122 @@ def research_due(reg: dict, now: datetime) -> str | None:
     if now - last > timedelta(days=RESEARCH_DAYS):
         return f"no carousel cluster refreshed in {RESEARCH_DAYS} days (last {ict(last, '%d %b')})"
     return None
+
+
+# ------------------------------------------------------------------ poscards-1122 T13: carousel clusters work like Reel clusters
+# Vincent Nov 22: "carousel also get their own Carousels cluster, same system like reels but for carousels". New CC clusters come from
+# the automatic carousel labels (core/carousel_labels.run_clusters) after a duplicate check, a Gemini check and a second blind reader,
+# only once R-NEW-CLUSTERS-ONLY is promoted; they are confirmed + provisional for 30 days, then live; Undo / rollback = retired.
+# The pinned core/carousel_intelligence.create_cluster (marketing_carousel_cluster_save) still has no duplicate check: Needs Vincent.
+CC_DUP_WORDS = 0.5          # word overlap (Jaccard) of name + format + description with a cluster that is not retired
+CC_STOP = {"and", "the", "a", "an", "of", "to", "her", "his", "with", "in", "on", "or", "at", "for", "she", "is", "one"}
+AUTO_BY = "carousel_labels (auto, poscards-1122 T13)"
+
+
+def _cc_words(*texts) -> set:
+    out = set()
+    for w in re.split(r"[^a-z0-9]+", " ".join(str(t or "") for t in texts).lower()):
+        if not w or w in CC_STOP:
+            continue
+        if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+            w = w[:-1]
+        out.add(w)
+    return out
+
+
+def cc_dup_check_pure(cand: dict, registry: dict, scored: list[dict]) -> dict:
+    """cand = {name, format, description, codes}; registry = carousel_clusters.json "clusters"; scored = [{code, cluster}] (carousels
+    already in a CC cluster: the Analyst's score or a label fit). -> {"dup_of": "CCn" | None, "why"}. (a) word overlap 0.5+ of name +
+    format + description with any CC cluster that is not retired; (b) more than half of its carousels already in one CC cluster.
+    "A Format is never a cluster" is NOT applied: carousel clusters are format families by design."""
+    cw = _cc_words(cand.get("name"), str(cand.get("format") or "").replace("_", " "), cand.get("description"))
+    best = None
+    for key, c in (registry or {}).items():
+        if not isinstance(c, dict) or c.get("status") == "retired":
+            continue
+        cid = str(c.get("cluster_id") or key).upper()
+        bw = _cc_words(c.get("name"), str(c.get("format") or "").replace("_", " "), c.get("description"))
+        if not cw or not bw:
+            continue
+        j = len(cw & bw) / len(cw | bw)
+        if j >= CC_DUP_WORDS and (best is None or j > best[1]):
+            best = (cid, j)
+    if best:
+        return {"dup_of": best[0], "why": f"same as {best[0]} (name + format + description word overlap {best[1]:.2f})"}
+    codes = [str(x) for x in cand.get("codes") or []]
+    live = {str(c.get("cluster_id") or k).upper() for k, c in (registry or {}).items() if isinstance(c, dict) and c.get("status") != "retired"}
+    of = {str(s.get("code")): str(s.get("cluster") or "").upper() for s in scored or [] if s.get("code")}
+    count: dict = {}
+    for code in codes:
+        cid = of.get(code)
+        if cid and CC_ID.match(cid) and (not live or cid in live):
+            count[cid] = count.get(cid, 0) + 1
+    hits = sorted(((n, cid) for cid, n in count.items() if n * 2 > len(codes)), reverse=True)
+    if hits:
+        return {"dup_of": hits[0][1], "why": f"{hits[0][0]} of {len(codes)} carousels are already in {hits[0][1]}"}
+    return {"dup_of": None, "why": "no carousel cluster shares its words, and none holds most of its carousels"}
+
+
+def auto_create_cluster(cand: dict, *, second: dict | None, now: datetime, provisional_days: int = 30,
+                        self_approved: bool = False) -> str:
+    """A new CC cluster from the automatic carousel labels: confirmed (no Elle confirm, R-NEW-CLUSTERS-ONLY) and provisional for
+    provisional_days. cand = {name, format, description, codes, handles, sources: [{link, account, code}]}. Root only."""
+    try:   # BIRTHGATE (Vincent Nov 30 "this applies to carousels as well"): the write point refuses with the verticals switch on
+        import label_clusters as _LC
+        if _LC._vt_mode() == "verticals" and not self_approved:   # C-SL17: only a pile past the birth gate (carousel_labels)
+            raise Refused("carousel verticals are a closed list (R-CLUSTER-BIRTH): no new carousel cluster")
+    except ImportError:
+        pass
+    fmt = re.sub(r"[^a-z0-9_]+", "_", str(cand.get("format") or cand.get("key") or "").lower()).strip("_")[:40]
+    if not FORMAT.match(fmt):
+        raise Refused(f"format {cand.get('format')!r}: a short snake_case name")
+    with _locked() as (_d, reg):
+        dup = cc_dup_check_pure(cand, reg["clusters"], [])
+        if dup["dup_of"]:
+            raise Refused(f"not created: {dup['why']}")
+        cid = f"CC{reg['next']}"
+        reg["next"] += 1
+        until = now + timedelta(days=int(provisional_days))
+        reg["clusters"][cid] = {
+            "cluster_id": cid, "name": str(cand.get("name") or fmt)[:80], "format": fmt, "description": str(cand.get("description") or "")[:400],
+            "desire": None, "status": "confirmed", "example": False, "note": None,
+            "source_carousels": [dict(s, added_by=AUTO_BY, added_at=_iso(now)) for s in (cand.get("sources") or [])[:12]],
+            "market_score": None, "market_score_how": None, "proposed_by": AUTO_BY, "proposed_at": _iso(now),
+            "confirmed_by": ("server (R-CLUSTER-BIRTH: passed the birth gate, approved itself; Vincent can Undo)" if self_approved else
+                             "auto (R-NEW-CLUSTERS-ONLY: duplicate check + second blind reader)"), "confirmed_at": _iso(now),
+            "brand_note": None, "owner_words": None, "updated_at": _iso(now), "rev": 1,
+            "state": "provisional", "provisional_until": _iso(until), "second_read": dict(second or {}),
+            "evidence": f"{len(cand.get('codes') or [])} carousels from {len(cand.get('handles') or [])} creators",
+            "history": [{"at": _iso(now), "by": AUTO_BY, "what": f"created provisional until {until.date().isoformat()} (Undo in Vincent's weekly digest)"}]}
+        reg["history"].append({"at": _iso(now), "by": AUTO_BY, "what": f"{cid} created (provisional)"})
+    return cid
+
+
+def cc_set_state(cid: str, *, promote: bool, now: datetime, who: str) -> None:
+    """positioning_values: promote a provisional CC cluster to live, or roll it back / Undo it (status retired)."""
+    cid = str(cid or "").upper()
+    with _locked() as (_d, reg):
+        c = reg["clusters"].get(cid)
+        if not isinstance(c, dict):
+            raise Refused(f"{cid} is not in the carousel cluster registry")
+        if promote:
+            c.update(state="live", promoted_at=_iso(now))
+        else:
+            c.update(status="retired", state="rolled_back", retired_at=_iso(now), rolled_back_at=_iso(now))
+        c["updated_at"] = _iso(now)
+        _hist(c, now, who, "promoted to live (30 days, no rollback)" if promote else "rolled back / undone: retired")
+        reg["history"].append({"at": _iso(now), "by": who, "what": f"{cid} {'promoted' if promote else 'retired (rollback)'}"})
+
+
+def cc_due_promotions(reg: dict, now: datetime) -> list[str]:
+    """Provisional CC clusters whose 30 days ran out without a rollback."""
+    out = []
+    for key, c in (reg.get("clusters") or {}).items():
+        if isinstance(c, dict) and c.get("state") == "provisional" and c.get("status") == "confirmed":
+            until = _ts(c.get("provisional_until"))
+            if until and now >= until:
+                out.append(str(c.get("cluster_id") or key))
+    return sorted(out)
 
 
 def _sources(c: dict) -> list[dict]:
@@ -419,6 +539,79 @@ def _due_days(week: str, created: datetime, k: int) -> list[str]:
     return [(ws + timedelta(days=i)).isoformat() for i in idx]
 
 
+
+
+
+def resolve_active_model_desire(model_id: str | None = None, state_dir: Path | None = None) -> dict:
+    """Resolve active/winning desire for a model via story_image_feed.resolve_active_model_desire (zero raw USD)."""
+    sdir = Path(state_dir) if state_dir is not None else STATE
+    try:
+        import story_image_feed as _SIF
+        return _SIF.resolve_active_model_desire(model_id=model_id, state_dir=sdir)
+    except Exception:  # noqa: BLE001
+        return {"desire_key": "", "desire_name": "", "sells": "", "truth_tier": "unverified"}
+
+
+def _model_id_for_profile(profile_id: str | None, state_dir: Path | None = None) -> str:
+    sdir = Path(state_dir) if state_dir is not None else STATE
+    mdoc = _load(sdir / "models.json", {}) or {}
+    if profile_id and isinstance(mdoc.get("accounts"), dict):
+        rec = mdoc["accounts"].get(str(profile_id))
+        if isinstance(rec, dict) and rec.get("model"):
+            return str(rec["model"]).strip().upper()
+    return str(mdoc.get("default") or "M1").strip().upper()
+
+
+def _stamp_carousel_desire_and_dna(
+    it: dict,
+    bk: dict | None = None,
+    *,
+    model_id: str | None = None,
+    state_dir: Path | None = None,
+    heuristics: list[str] | None = None,
+) -> dict:
+    """Default desire from active model desire when None/empty, and attach deterministic stimulus_dna."""
+    if not isinstance(it, dict):
+        return it
+    sdir = Path(state_dir) if state_dir is not None else STATE
+    desire_obj = it.get("desire")
+    dk = ""
+    if isinstance(desire_obj, dict):
+        dk = str(desire_obj.get("key") or "").strip()
+    elif isinstance(desire_obj, str):
+        dk = desire_obj.strip()
+        if dk:
+            it["desire"] = {"key": dk, "label": ((bk or {}).get("desires") or {}).get(dk, dk)}
+
+    if not dk:
+        mid = model_id or _model_id_for_profile(it.get("profile_id"), state_dir=sdir)
+        active = resolve_active_model_desire(mid, state_dir=sdir)
+        dk = str(active.get("desire_key") or "").strip()
+        if dk:
+            label = ((bk or {}).get("desires") or {}).get(dk) or active.get("desire_name") or dk
+            it["desire"] = {"key": dk, "label": label}
+
+    try:
+        import stimulus_dna as _SDNA
+        _ = heuristics  # legacy compatibility
+        geno = _SDNA.encode_genotype(
+            str(it.get("format") or "carousel"),
+            dk,
+        )
+        genes = geno.get("genes") or {}
+        it["stimulus_dna"] = {
+            "dna_id": geno.get("dna_id"),
+            "format": genes.get("format") or "carousel",
+            "desire": genes.get("desire") or "",
+            "us_scene": genes.get("us_scene") or "",
+            "outfit": genes.get("outfit") or "",
+            "valid_genotype": bool(geno.get("valid_genotype")),
+        }
+    except Exception:  # noqa: BLE001
+        pass
+    return it
+
+
 def pick(now: datetime, week: str, reg: dict, inp: dict) -> dict:
     """The rule (pure): 3 items per active account over the confirmed carousel clusters (2+ when 2+ exist). None confirmed: no items."""
     ranked = rank_clusters(reg, inp["met"])
@@ -426,9 +619,10 @@ def pick(now: datetime, week: str, reg: dict, inp: dict) -> dict:
     if ranked:
         top = ranked[:2]
         refs = inp.get("refs") or {}
-        for a in inp["acc"]["active"]:
-            order = [top[n % len(top)] for n in range(TARGET)]   # 2+ clusters: best, second, best
-            days = _due_days(week, now, TARGET)
+        flow = _flow_orders(ranked, inp, now)   # [cartest-1108] R-CAROUSEL-*: a running carousel Test / Production lane decides the clusters
+        for a in list(inp["acc"]["active"]) + flow["extra"]:
+            order = flow["orders"].get(a["profile_id"]) or [top[n % len(top)] for n in range(TARGET)]   # 2+ clusters: best, second, best
+            days = _due_days(week, now, len(order))
             for n, r in enumerate(order):
                 items.append({"item_id": "", "account": a["account"], "profile_id": a["profile_id"], "cluster_id": r["cluster_id"],
                               "cluster": f"{r['cluster_id']} {r['name']}", "format": r["format"],
@@ -439,8 +633,43 @@ def pick(now: datetime, week: str, reg: dict, inp: dict) -> dict:
                               "okr": inp.get("okr") or [], "brand_refs": {k: {kk: (refs.get(k) or {}).get(kk) for kk in ("id", "sections", "fingerprint")}
                                                                          for k in ("brand_core", "pos")},
                               "target_count": 1, "due_day": days[n], "carousel_ids": [], "status": "planned", "source": "rule"})
+                _stamp_carousel_desire_and_dna(items[-1], inp.get("bank") or {})
+    for it in items:   # [cartest-1108] the carousel Test / lane each item feeds (core/carousel_flow.py; the Publisher posts into it)
+        f = (flow["tests"] if ranked else {}).get((it["profile_id"], it["cluster_id"]))
+        if f:
+            it["flow"] = f
     return {"items": items, "ranked": [{k: r[k] for k in ("cluster_id", "name", "rank", "data", "score")} for r in ranked],
             "skipped_accounts": inp["acc"]["skipped"]}
+
+
+def _flow_orders(ranked: list[dict], inp: dict, now: datetime | None = None) -> dict:
+    """[cartest-1108] Vincent 2026-11-08 "incorporate carousels testing and production same as our current productions and stage reels":
+    core/carousel_flow.py lanes (R-CAROUSEL-*). An account's open carousel Tests (Stage A / USR repair) make one post each
+    in that Test's cluster (Vincent Nov 8: 1 post decides); each carousel Production lane adds one carousel per Mon / Thu release batch,
+    so 2 a week (Vincent 2026-11-22, R-CAROUSEL-PACE; carousel_flow.prod_week_count); a Reel-qualified tester with
+    a carousel lane joins the plan. No lanes (or the flow cannot load) = the v245 pick unchanged."""
+    out = {"orders": {}, "extra": [], "tests": {}}
+    try:
+        import carousel_flow as CF
+        lanes = CF.plan_lanes() or {}
+        per_week = CF.prod_week_count(now)
+    except Exception:  # noqa: BLE001
+        return out
+    by = {r["cluster_id"]: r for r in ranked}
+    active = {a["profile_id"] for a in inp["acc"]["active"]}
+    for pid, row in lanes.items():
+        order = []
+        for ln in row.get("lanes") or []:
+            r = by.get(ln.get("cluster_id"))
+            if not r:
+                continue
+            order += [r] * (per_week if ln.get("stage") == "production" else max(1, int(ln.get("count") or 1)))
+            out["tests"][(pid, r["cluster_id"])] = {"stage": ln.get("stage"), "test_id": ln.get("test_id")}
+        if order:
+            out["orders"][pid] = order
+            if pid not in active:
+                out["extra"].append({"profile_id": pid, "account": row.get("account") or pid})
+    return out
 
 
 def _number(plan: dict) -> None:
@@ -577,13 +806,49 @@ def link_jobs(plan: dict, jobs: dict, posted: dict, audits: dict) -> None:
         it["status"] = "posted" if post else "approved" if appr else "made" if good else "planned"
 
 
+def link_off_plan(plan: dict, jobs: dict, reg: dict, now: datetime) -> list[str]:
+    """Elle picks the cluster when she sends a source (R-CAROUSEL-SOURCING), so a job can land on a cluster x account with no open slot this week. It still needs its audit wake, redo and
+    hand-off to the Publisher, and those run per plan item: give it one (Audit Nov 8). Only a confirmed CC cluster on a job with an account; link_jobs has already had its turn."""
+    taken = {j for it in plan["items"] for j in it.get("carousel_ids") or []}
+    added = []
+    for j in sorted(jobs.values(), key=lambda x: x.get("created_at") or 0):
+        m = re.match(r"CC\d+\b", str(j.get("cluster") or "").upper())
+        if j["job_id"] in taken or j.get("state") == "cancelled" or not m or not j.get("account"):
+            continue
+        try:
+            cl = _cluster(reg, m.group(0))
+        except Refused:
+            continue
+        pid = j["account"]
+        base = next((x for x in plan["items"] if x.get("profile_id") == pid), plan["items"][0] if plan["items"] else {})
+        handle = base.get("account") if base.get("profile_id") == pid else None
+        if not handle:
+            try:
+                import carousel_flow as CF
+                handle = next((a["account"] for a in CF.eligible_accounts() if a["profile_id"] == pid), None)
+            except Exception:  # noqa: BLE001
+                handle = None
+        it = {"item_id": "", "account": handle or pid, "profile_id": pid, "rank": None, "why": "a passed source Elle sent to this cluster", "numbers": {}, "okr": base.get("okr") or [],
+              "brand_refs": base.get("brand_refs") or {}, "target_count": 1, "due_day": now.astimezone(ICT).date().isoformat(), "carousel_ids": [j["job_id"]], "status": "made", "source": "sourcing",
+              "added_at": _iso(now), "cluster_id": cl["cluster_id"], "cluster": f"{cl['cluster_id']} {cl['name']}", "format": cl.get("format"),
+              "desire": ({"key": cl["desire"], "label": cl["desire"]} if cl.get("desire") else None)}
+        _stamp_carousel_desire_and_dna(it, None)
+        plan["items"].append(it)
+        taken.add(j["job_id"])
+        added.append(j["job_id"])
+    if added:
+        _number(plan)
+    return added
+
+
 # ------------------------------------------------------------------ commands (wake_ack notes / COS CLI)
 VERB_BOT = {"CONFIRM": "rosie", "EDIT": "rosie", "DROP": "rosie", "ADD": "rosie", "TRAIN": "rosie",
             "CLUSTER_CONFIRM": "rosie", "CLUSTER_EDIT": "rosie", "CLUSTER_RETIRE": "rosie",
             "PROPOSE": "strategist", "CLUSTER_PROPOSE": "strategist", "AUDIT": "analyst", "SUBMIT": "carousel_maker",
             "RERUN": ("rosie", "strategist", "chief"),
-            "SOURCE": ("rosie", "strategist", "chief")}      # v246: a carousel source post link (core/carousel_sources.py)
-VERB = re.compile(r"^\s*(CLUSTER_PROPOSE|CLUSTER_CONFIRM|CLUSTER_EDIT|CLUSTER_RETIRE|CONFIRM|EDIT|DROP|ADD|TRAIN|PROPOSE|AUDIT|SUBMIT|RERUN|SOURCE)\b", re.I)
+            "SOURCE": ("rosie", "strategist", "chief"),      # v246: a carousel source post link (core/carousel_sources.py)
+            "SCORE": "analyst"}                              # carsrc-20261108: the Analyst's read of a queued market carousel
+VERB = re.compile(r"^\s*(CLUSTER_PROPOSE|CLUSTER_CONFIRM|CLUSTER_EDIT|CLUSTER_RETIRE|CONFIRM|EDIT|DROP|ADD|TRAIN|PROPOSE|AUDIT|SUBMIT|RERUN|SOURCE|SCORE)\b", re.I)
 KV = re.compile(r"([A-Za-z_]+)=(\"[^\"]*\"|'[^']*'|\S+)")
 NO_TEXT = re.compile(r"\b(hook|overlay_text|text_overlay|hook_text|caption_on_slide)\s*=", re.I)
 
@@ -651,13 +916,15 @@ def check(bot: str, note: str) -> list[dict]:
         if c["verb"] == "PROPOSE" and (not c["words"] or c["words"][0].lower() not in ("add", "remove", "swap")):
             raise Refused("PROPOSE add|remove|swap ... | reason")
         if c["verb"] == "AUDIT":
-            need = ("job",) + AUDIT_CHECKS + ("slides", "verdict")
+            need = ("job",) + AUDIT_CHECKS + ("us", "slides", "verdict")
             miss = [k for k in need if k not in a]
             if miss:
                 raise Refused("AUDIT needs " + ", ".join(f"{k}=" for k in miss))
             if a["verdict"] not in ("approve", "redo") or any(a[k] not in ("pass", "fail") for k in AUDIT_CHECKS) \
                     or a.get("overlay", "none") not in ("none", "found"):
                 raise Refused("AUDIT values: identity/brand/realism/cluster pass|fail, overlay none|found, verdict approve|redo")
+            if not re.fullmatch(r"\d{1,3}", a["us"]) or int(a["us"]) > 100:
+                raise Refused("AUDIT us= is the finished carousel's US fit, 0-100")
         if c["verb"] == "SUBMIT" and not (a.get("job") and re.fullmatch(r"\d{1,2}", a.get("item", ""))):
             raise Refused("SUBMIT needs item=<n> job=<bridge job id>")
         if c["verb"] == "SOURCE":                 # v246: one Instagram post link per line (Reels / Stories refused)
@@ -666,6 +933,11 @@ def check(bot: str, note: str) -> list[dict]:
                 CS.parse_link(a.get("link"))
             except CS.Refused as exc:
                 raise Refused(str(exc))
+        if c["verb"] == "SCORE":                  # carsrc-20261108: core/carousel_sourcing.py checks the fields (R-CAROUSEL-SOURCING)
+            import carousel_sourcing as CSG
+            err = CSG.check_score(a, c["text"])
+            if err:
+                raise Refused(err)
         if c["verb"] == "TRAIN" and not (c["text"] or a.get("link")):
             raise Refused("TRAIN needs the material after '|' (or link=https://...)")
     return cmds
@@ -735,6 +1007,13 @@ def apply(d: dict, reg: dict, bot: str, cmds: list[dict], now: datetime, words: 
             except CS.Refused as exc:
                 raise Refused(str(exc))
             continue
+        if v == "SCORE":                           # carsrc-20261108: the Analyst's verdict on a queued market carousel
+            import carousel_sourcing as CSG
+            try:
+                res.append(CSG.apply_score(a, c["text"], who, now))
+            except CSG.Refused as exc:
+                raise Refused(str(exc))
+            continue
         if v == "CLUSTER_PROPOSE":
             src = _sources({"sources": c["sources"]})
             if a.get("id"):
@@ -742,6 +1021,9 @@ def apply(d: dict, reg: dict, bot: str, cmds: list[dict], now: datetime, words: 
                 if cl.get("status") not in ("proposed",):
                     raise Refused(f"{cl['cluster_id']} is {cl['status']}: the Strategist adds sources / a score only to a proposal")
             else:
+                dup = cc_dup_check_pure({"name": a["name"], "format": a["format"], "description": c["text"]}, reg["clusters"], [])
+                if dup["dup_of"]:   # poscards-1122 T13: the duplicate check at this write point too
+                    raise Refused(f"{dup['why']}: add your sources to it with CLUSTER_PROPOSE id={dup['dup_of']} (or name a different format)")
                 cid = f"CC{reg['next']}"
                 reg["next"] += 1
                 cl = reg["clusters"][cid] = {"cluster_id": cid, "name": a["name"][:80], "format": a["format"], "description": c["text"][:400],
@@ -798,9 +1080,12 @@ def apply(d: dict, reg: dict, bot: str, cmds: list[dict], now: datetime, words: 
                 fails.append(f"slide count {slides} (2-10)")
             if overlay:
                 fails.append("text on a slide (carousels carry no text)")
+            us_fit = int(a["us"]) if str(a.get("us") or "").isdigit() else None
+            if us_fit is None or us_fit < US_FIT_MIN:
+                fails.append(f"US fit {us_fit if us_fit is not None else 'missing'} under {US_FIT_MIN}")
             verdict = "redo" if (fails or a["verdict"] == "redo") else "approve"
             d.setdefault("audits", {})[j] = {"job_id": j, "identity": a["identity"], "brand_pos_fit": a["brand"], "realism": a["realism"],
-                                            "cluster_match": a["cluster"], "slides": slides, "overlay_text": "found" if overlay else "none",
+                                            "cluster_match": a["cluster"], "us_fit": us_fit, "slides": slides, "overlay_text": "found" if overlay else "none",
                                             "verdict": verdict, "asked_verdict": a["verdict"], "fails": fails, "note": c["text"][:600],
                                             "by": "Analyst", "at": _iso(now), "item_id": known[j].get("item_id")}
             res.append(f"audit {j}: {verdict}" + (f" ({'; '.join(fails)})" if fails else ""))
@@ -883,6 +1168,7 @@ def _set_cluster(it: dict, reg: dict, cid, bk: dict) -> None:
     cl = _cluster(reg, cid)
     it.update(cluster_id=cl["cluster_id"], cluster=f"{cl['cluster_id']} {cl['name']}", format=cl.get("format"),
               desire=({"key": cl["desire"], "label": (bk.get("desires") or {}).get(cl["desire"], cl["desire"])} if cl.get("desire") else None))
+    _stamp_carousel_desire_and_dna(it, bk)
 
 
 def _new_item(plan: dict, reg: dict, a: dict, inp: dict | None, source: str, now: datetime) -> dict:
@@ -936,6 +1222,146 @@ def bank_changed(plan: dict, reg: dict, bk: dict, store_items: dict | None = Non
     return None
 
 
+# ------------------------------------------------------------------ [cclist-1108] the OLD carousel cluster list = a derived copy
+# ONE source of truth = this registry. state/carousel_intelligence.json "clusters" (the 2026-09-23 CC1-CC5 'context x tension'
+# list) is still what core/carousel_intelligence.clusters() returns (pinned module), and that is what the connector's
+# marketing_carousel_test_create / marketing_carousel_post_save and the dashboard check a cluster id against. So every tick
+# (the 30-minute timer, and the 1-minute wake tick right after a cluster command) rewrites that list from the registry:
+# CONFIRMED clusters only (a Test is only made on a cluster Elle confirmed), Elle's ids and names. The old CC1-CC5 meant other
+# clusters (themes, not formats): archived once to state/carousel_clusters_legacy.json with the name / format mapping below,
+# never renamed. A saved carousel that carried an old id keeps it under legacy_strategy_cluster (with the suggested registry
+# id); one that carries a registry id that is not confirmed keeps it under parked_strategy_cluster (it comes back when the id
+# is confirmed). Either way analysis.strategy_cluster goes unknown, so clusters() cannot surface an unconfirmed id as
+# "evidence derived". Anything else written into the list (marketing_carousel_cluster_save create / update) is dropped on the
+# next tick and kept in the archive's "dropped" list.
+OLD_LIST = STATE / "carousel_intelligence.json"
+OLD_ARCHIVE = STATE / "carousel_clusters_legacy.json"
+OLD_SRC = "state/carousel_clusters.json"
+OLD_NOTE = ("DERIVED COPY, do not edit: written by core/carousel_plan.py (tick) from state/carousel_clusters.json, Elle's carousel "
+            "cluster registry, CONFIRMED clusters only. The Strategist proposes (CLUSTER_PROPOSE); Elle confirms / edits / retires "
+            "(CLUSTER_CONFIRM / CLUSTER_EDIT / CLUSTER_RETIRE via Rosie). Anything else written here is dropped on the next tick "
+            "(kept in state/carousel_clusters_legacy.json).")
+OLD_DNA = ("hook", "situation", "trigger", "central_action", "viewer_question", "payoff")
+LEGACY_MAP = {   # old id -> (registry id, how): by the old cluster's name + the format of its saved carousels; a suggestion only
+    "CC1": ("CC2", "At-home outfit x personal attention: apartment / bedroom outfit shots, 3 of its 4 saved carousels are mirror "
+                   "poses -> Mirror selfies"),
+    "CC2": ("CC1", "Team jersey x shared-interest attraction: jersey selfies with body framing -> Selfie dumps"),
+    "CC3": ("CC3", "Personal day diary x girlfriend proximity: selfies mixed with food / outdoor moments -> Photo dumps"),
+    "CC4": ("CC5", "Neighborhood outfit x public desirability: a two-pose outdoor outfit set -> Short sets (2-3 slides)"),
+    "CC5": ("CC4", "Beach sunset x aspirational desirability: a 4-slide scenic outfit / pose set -> Multi-photo dumps (4-7 slides), "
+                   "weak match"),
+}
+
+
+def _cc_key(cid: str):
+    cid = str(cid)
+    return (int(cid[2:]) if cid[2:].isdigit() else 10 ** 6, cid)
+
+
+def _old_entry(c: dict) -> dict:
+    ms, n = c.get("market_score"), len(c.get("source_carousels") or [])
+    return {"id": c["cluster_id"], "label": c.get("name") or c["cluster_id"], "format": c.get("format"),
+            "fit_grade": "CONFIRMED by Elle (carousel cluster registry)",
+            "evidence_level": (f"market score {ms}/100, " if ms is not None else "UNSCORED, ") + f"{n} source carousel(s)",
+            "original_pattern": c.get("description") or "", "dna": {k: "" for k in OLD_DNA}, "position_translation": "",
+            "guardrail": "", "desire": c.get("desire"), "created_at": c.get("confirmed_at") or c.get("proposed_at"),
+            "evidence_domain": "carousel", "registry_status": c.get("status"), "registry_rev": c.get("rev"),
+            "derived_from": OLD_SRC, "note": OLD_NOTE}
+
+
+def sync_old_list(reg: dict | None = None, now: datetime | None = None, dry: bool = False,
+                  path: Path | None = None, archive: Path | None = None) -> dict:
+    """Rewrite the old list from the registry (see the block above). Idempotent: the file is written only when it changes."""
+    reg = reg if reg is not None else load_registry()
+    now, path, archive = now or _now(), path or OLD_LIST, archive or OLD_ARCHIVE
+    try:
+        raw = path.read_text(encoding="utf-8")
+        data = json.loads(raw)
+    except FileNotFoundError:
+        raw, data = None, {"schema_version": "carousel-intelligence.v1", "records": [], "clusters": []}
+    except (OSError, ValueError) as exc:
+        return {"ok": False, "error": f"old list unreadable ({type(exc).__name__}), left as is"}
+    if not isinstance(data, dict):
+        return {"ok": False, "error": "old list is not an object, left as is"}
+    conf = sorted(confirmed_clusters(reg), key=lambda c: _cc_key(c["cluster_id"]))
+    ids = {c["cluster_id"] for c in conf}
+    arc = _load(archive, None)
+    first = not isinstance(arc, dict)
+    if first:
+        arc = {"v": 1, "note": "The OLD carousel cluster list (state/carousel_intelligence.json, 2026-09-23, 'context x tension' "
+                               "themes). Retired by [cclist-1108]: Elle's registry (state/carousel_clusters.json) is the only "
+                               "carousel cluster list; these ids meant OTHER clusters than the registry's CC1-CC5. maps_to is a "
+                               "suggestion by name / format, never applied.",
+               "archived_at": _iso(now), "map": {k: {"maps_to": v[0], "how": v[1]} for k, v in LEGACY_MAP.items()},
+               "clusters": [], "legacy_records": [], "dropped": []}
+    stray = [x for x in data.get("clusters") or [] if isinstance(x, dict) and x.get("derived_from") != OLD_SRC]
+    rep = {"ok": True, "first_run": first, "confirmed": [c["cluster_id"] for c in conf], "dropped": [], "parked": [],
+           "restored": [], "written": False}
+    if first:
+        arc["clusters"] = [{**x, "maps_to": LEGACY_MAP.get(str(x.get("id")), (None, ""))[0],
+                            "maps_how": LEGACY_MAP.get(str(x.get("id")), (None, "no match"))[1]} for x in stray]
+    elif stray:
+        arc["dropped"] = (arc.get("dropped") or [])[-199:] + [{"at": _iso(now), "cluster": x} for x in stray]
+        rep["dropped"] = [str(x.get("id")) for x in stray]
+    old_labels = {str(x.get("id")): x.get("label") for x in arc.get("clusters") or []}
+    for r in data.get("records") or []:
+        a = r.get("analysis") if isinstance(r, dict) else None
+        if not isinstance(a, dict):
+            continue
+        sc = a.get("strategy_cluster") if isinstance(a.get("strategy_cluster"), dict) else {}
+        val, cid = str(sc.get("value") or "").strip(), str(r.get("content_id") or "")
+        if val and sc.get("status") != "unknown":
+            if not first and val in ids:
+                continue
+            if first:
+                to, how = LEGACY_MAP.get(val, (None, "no match"))
+                r["legacy_strategy_cluster"] = {**sc, "old_label": old_labels.get(val), "maps_to": to, "maps_how": how,
+                                                "parked_at": _iso(now)}
+                arc["legacy_records"].append({"content_id": cid, "old_id": val, "old_label": old_labels.get(val), "maps_to": to})
+                why = f"old CC1-CC5 id {val} ({old_labels.get(val) or '?'}), suggested registry id {to or 'none'}"
+            else:
+                r["parked_strategy_cluster"] = {**sc, "parked_at": _iso(now)}
+                why = f"{val} is not a confirmed carousel cluster ({(reg['clusters'].get(val) or {}).get('status') or 'unknown id'})"
+            a["strategy_cluster"] = {"value": "", "status": "unknown", "confidence": "unknown", "evidence_ref_ids": [],
+                                     "note": f"[cclist-1108] parked: {why}. Assign a confirmed carousel cluster to use it again."}
+            rep["parked"].append({"content_id": cid, "id": val})
+        else:
+            pk = r.get("parked_strategy_cluster")
+            if isinstance(pk, dict) and str(pk.get("value") or "") in ids:
+                a["strategy_cluster"] = {k: pk.get(k) for k in ("value", "status", "confidence", "evidence_ref_ids", "note")}
+                r.pop("parked_strategy_cluster", None)
+                rep["restored"].append({"content_id": cid, "id": pk.get("value")})
+    meta = {"note": OLD_NOTE, "source": OLD_SRC, "rule": "confirmed carousel clusters only",
+            "registry": {k: v.get("status") for k, v in sorted(reg["clusters"].items(), key=lambda kv: _cc_key(kv[0]))},
+            "old_cc1_cc5": "archived in state/carousel_clusters_legacy.json (other clusters than the registry's; mapping there)"}
+    out = {"_derived": meta, **{k: v for k, v in data.items() if k not in ("_derived", "clusters")},
+           "clusters": [_old_entry(c) for c in conf]}
+    out.setdefault("schema_version", "carousel-intelligence.v1")
+    out.setdefault("records", [])
+    text = json.dumps(out, indent=2, ensure_ascii=False)
+    rep["clusters"] = len(out["clusters"])
+    if dry:
+        rep["would_write"] = text != raw
+        return rep
+    if text != raw or first or rep["dropped"]:
+        try:
+            again = path.read_text(encoding="utf-8") if raw is not None else None
+        except OSError:
+            again = None
+        if again != raw:
+            return {**rep, "ok": False, "error": "old list changed while syncing; the next tick retries"}
+        if first or rep["dropped"]:
+            _dump(archive, arc)
+        if text != raw:
+            mode = (path.stat().st_mode & 0o777) if path.exists() else 0o644
+            tmp = path.with_name(path.name + ".cclist.tmp")
+            tmp.write_text(text, encoding="utf-8")
+            os.chmod(tmp, mode)                  # keep the old file's mode (the dashboard + the hole-mcp write worker write it too)
+            os.replace(tmp, path)
+            rep["written"] = True
+    return rep
+
+
 # ------------------------------------------------------------------ the tick (root)
 def tick(now: datetime | None = None, dry: bool = False, inputs: dict | None = None, jobs: dict | None = None,
          wake_items: dict | None = None, cmds: list | None = None) -> dict:
@@ -974,6 +1400,8 @@ def tick(now: datetime | None = None, dry: bool = False, inputs: dict | None = N
             return
         js = jobs if jobs is not None else bridge_jobs(week_start(week).timestamp())
         link_jobs(plan, js, _posted(), d.get("audits") or {})
+        for _j in link_off_plan(plan, js, reg, now):
+            _log(d, now, "auto:sourcing", f"job {_j}: added to the plan, its cluster had no open slot this week")
         for it in plan["items"]:
             for j in it.get("carousel_ids") or []:
                 if j in js:
@@ -1006,6 +1434,10 @@ def tick(now: datetime | None = None, dry: bool = False, inputs: dict | None = N
         return rep
     with _locked() as (d, reg):
         body(d, reg)
+        try:   # [cclist-1108] the old carousel cluster list (carousel_intelligence.json) = a derived copy of this registry
+            rep["old_list"] = sync_old_list(reg, now)
+        except Exception as exc:  # noqa: BLE001 - never stops the tick
+            rep["old_list"] = {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
         for w in [k for k in (d.get("plans") or {}) if k < (week_start(week) - timedelta(days=56)).date().isoformat()]:
             d["plans"].pop(w, None)
         rep["status"] = ((d.get("plans") or {}).get(week) or {}).get("status")
@@ -1023,7 +1455,8 @@ def _ref(plan: dict, it: dict | None = None, **kw) -> dict:
     if it:
         out.update(item_id=it["item_id"], n=it["n"], cluster_id=it["cluster_id"], format=it.get("format"),
                    desire=(it.get("desire") or {}).get("key"), brand_core=((it.get("brand_refs") or {}).get("brand_core") or {}).get("id"),
-                   pos=((it.get("brand_refs") or {}).get("pos") or {}).get("id"), carousel_ids=(it.get("carousel_ids") or [])[:6])
+                   pos=((it.get("brand_refs") or {}).get("pos") or {}).get("id"), carousel_ids=(it.get("carousel_ids") or [])[:6],
+                   stimulus_dna=it.get("stimulus_dna"))
     out.update(kw)
     return out
 
@@ -1044,7 +1477,100 @@ def _source_brief(now: datetime, top: int = 12) -> dict:
         return {"error": type(exc).__name__}
 
 
+AUDIT_EC = "EC-1"   # core/carousel_post.AUDIT_EC: a carousel copy job is one carousel (ap1129 C2)
+
+
+def _lane_test(it: dict) -> str | None:
+    """The carousel Test the flow's lanes name for this item's account + cluster (core/carousel_flow.plan_lanes); None if none."""
+    try:
+        import carousel_flow as CF
+        row = (CF.plan_lanes() or {}).get(it.get("profile_id")) or {}
+        return next((ln.get("test_id") for ln in row.get("lanes") or [] if ln.get("cluster_id") == it.get("cluster_id")
+                     and ln.get("test_id")), None)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _late_publish(d: dict, week: str, today: str) -> list[dict]:
+    """ap1129 C2: the Publisher's wake below looks at THIS week's plan only, so a carousel finished in an earlier week lost its
+    wake when the week rolled over (the Nov 11 / Nov 16 CC4 copies). A job of an earlier week that Elle approved in HoleBot
+    Review (R-COO-CONTENT-OK) and that is not queued or posted wakes the Publisher once more, with the lane's carousel Test.
+    carousel_post.check() stays the gate; nothing is queued here."""
+    jobs, out = d.get("jobs") or {}, []
+    cur = {it.get("item_id") for it in ((d.get("plans") or {}).get(week) or {}).get("items") or []}
+    items, plan_of = {}, {}
+    for wk, p in sorted((d.get("plans") or {}).items()):
+        if wk >= week or not isinstance(p, dict) or not p.get("plan_id"):
+            continue
+        for it in p.get("items") or []:
+            if it.get("item_id") and it.get("status") != "dropped":
+                items[it["item_id"]], plan_of[it["item_id"]] = it, p
+    if not any((j.get("item_id") in items and j.get("item_id") not in cur) for j in jobs.values()):
+        return out
+    try:
+        import content_ok as CO
+        ok = CO.load().get("items") or {}
+    except Exception:  # noqa: BLE001  unreadable = nothing approved (never a wake on a guess)
+        return out
+    posted = _posted()
+    for j, job in jobs.items():
+        it = items.get(job.get("item_id"))
+        if not it or job.get("item_id") in cur or job.get("state") != "completed" or posted.get(j) not in (None, "failed", "cancelled"):
+            continue
+        ecs = sorted(k.split("|", 1)[1] for k, r in ok.items()
+                     if k.startswith(f"carousel:{j}|") and isinstance(r, dict) and r.get("state") == "approved")
+        if not ecs:
+            continue
+        row = _cand("publisher", "carousel_ready_to_publish", f"cpub:{j}:ok", j, it.get("account"), it.get("cluster"), today,
+                    f"Carousel approved by Elle: post it (job {j}, {ecs[0]})",
+                    carousel=_ref(plan_of[job["item_id"]], it, job_id=j, ec_id=ecs[0], test_id=job.get("test_id") or _lane_test(it),
+                                  profile_id=it.get("profile_id")))
+        if not post_switch_on():
+            row["held"] = "carousel post switch is OFF: hold, nothing is queued or sent (Vincent turns it on)"
+        out.append(row)
+    return out
+
+
+# carousel2-1202 (R-LAUNCH-HOLD; Vincent Dec 2 ~05:30 ICT: "i dont top up on purpose so we can finish upgrading so i dont waste money
+# on unfinished and half ass thing"): the carousel MAKING hold. While state/carousels_hold.json says on=true, every wake that asks the
+# Carousel Maker to make or redo a carousel (a paid job: Higgsfield first, WaveSpeed fallback) is born and kept "held" by the wake
+# dispatcher, never sent. The Analyst's scoring and audits, the Publisher's wake, the Strategist / Rosie plan wakes and Elle's own
+# Review buttons are not touched. Missing file = no hold; unreadable or an odd value = held (no paid carousel on a doubt).
+MAKING_EVENTS = ("carousel_plan_confirmed", "carousel_weekly_under_target", "carousel_redo", "carousel_copy_due")
+HOLD_FILE = "carousels_hold.json"
+
+
+def making_hold(path: Path | None = None) -> str | None:
+    """The hold words (str) while carousel making is held, else None. Read at call time (tests point STATE elsewhere)."""
+    p = path or STATE / HOLD_FILE
+    if not p.exists():
+        return None
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "carousel making held: state/carousels_hold.json is unreadable (no paid carousel job on a doubt)"
+    if not isinstance(d, dict) or d.get("on") not in (True, False):
+        return "carousel making held: state/carousels_hold.json has no clear on true / false (no paid carousel job on a doubt)"
+    if d["on"] is False:
+        return None
+    return clean(f"carousel making held ({d.get('rule') or 'hold'}, {d.get('by') or 'Vincent'} since {d.get('since') or '?'}): "
+                 f"{d.get('words') or ''}; lifting it sends this wake")[:200]
+
+
+def hold_making(rows: list[dict], why: str | None) -> list[dict]:
+    """Marks the Carousel Maker's making wakes held (the dispatcher keeps a held item from ever waking). Other rows untouched."""
+    if why:
+        for r in rows:
+            if r.get("event") in MAKING_EVENTS:
+                r["held"] = why
+    return rows
+
+
 def candidates(now: datetime, d: dict | None = None, reg: dict | None = None) -> list[dict]:
+    return hold_making(_candidates(now, d, reg), making_hold())
+
+
+def _candidates(now: datetime, d: dict | None = None, reg: dict | None = None) -> list[dict]:
     d = d if d is not None else load()
     reg = reg if reg is not None else load_registry()
     out, today, week = [], now.astimezone(ICT).date().isoformat(), week_of(now)
@@ -1075,6 +1601,7 @@ def candidates(now: datetime, d: dict | None = None, reg: dict | None = None) ->
                              f"{c['cluster_id']} {c['name']}", today,
                              f"Carousel cluster {c['cluster_id']} {c['name']} proposed ({len(c['source_carousels'])} sources, market score "
                              f"{c.get('market_score')}): confirm / edit / retire with the brand check", carousel={"cluster_id": c["cluster_id"]}))
+    out += _late_publish(d, week, today)
     plan = (d.get("plans") or {}).get(week)
     if not plan or not plan["items"]:
         return out
@@ -1135,7 +1662,8 @@ def candidates(now: datetime, d: dict | None = None, reg: dict | None = None) ->
                              carousel=_ref(plan, it, job_id=j, slides=job.get("slides"), overlay_files=len(job.get("overlay_files") or []))))
         elif a and a.get("verdict") == "approve":
             row = _cand("publisher", "carousel_ready_to_publish", f"cpub:{j}", j, it["account"], it["cluster"], today,
-                        f"Carousel {it['n']} approved by the Analyst: prepare the post (job {j})", carousel=_ref(plan, it, job_id=j))
+                        f"Carousel {it['n']} approved by the Analyst: prepare the post (job {j})",
+                        carousel=_ref(plan, it, job_id=j, ec_id=AUDIT_EC, test_id=_lane_test(it)))   # ap1129 C2: the Test to post to
             if not post_switch_on():
                 row["held"] = "carousel post switch is OFF: hold, nothing is queued or sent (Vincent turns it on)"
             if it.get("status") == "posted":
@@ -1143,11 +1671,39 @@ def candidates(now: datetime, d: dict | None = None, reg: dict | None = None) ->
             out.append(row)
     tr = d.get("training") or {}
     if int(tr.get("rev") or 0) > 0:
-        last = (tr.get("items") or [{}])[-1]
+        last = _training_item_view((tr.get("items") or [{}])[-1], tr)
         out.append(_cand("carousel_maker", "carousel_training_added", f"ctrain:{tr['rev']}", f"training:{tr['rev']}", "Elle", "", today,
                          f"Elle's carousel training changed (rev {tr['rev']}): {clean(last.get('text') or last.get('link') or '')[:120]}",
                          carousel={"training_rev": tr["rev"], "item_ids": [x.get("id") for x in (tr.get("items") or [])[-5:]]}))
     return out
+
+
+def _training_item_view(x: dict, tr: dict | None = None) -> dict:
+    """Normalize a training entry so legacy/structured {title, rules} records never return text=None."""
+    if not isinstance(x, dict):
+        return {"id": None, "kind": "text", "text": None, "link": None, "by": None, "at": None}
+    tr = tr if isinstance(tr, dict) else {}
+    txt = x.get("text")
+    if not (isinstance(txt, str) and txt.strip()):
+        parts = []
+        if x.get("title"):
+            parts.append(str(x["title"]).strip())
+        rules = x.get("rules")
+        if isinstance(rules, list):
+            parts.extend(str(r).strip() for r in rules if str(r or "").strip())
+        elif isinstance(rules, str) and rules.strip():
+            parts.append(rules.strip())
+        txt = " | ".join(parts) if parts else None
+    link = x.get("link")
+    kind = x.get("kind") or ("link" if link else "text")
+    return {
+        "id": x.get("id"),
+        "kind": kind,
+        "text": txt,
+        "link": link,
+        "by": x.get("by") or tr.get("updated_by"),
+        "at": x.get("at") or tr.get("updated_at"),
+    }
 
 
 # ------------------------------------------------------------------ views (no secrets, no Test ids)
@@ -1187,7 +1743,12 @@ def summary(now: datetime | None = None, compact: bool = False) -> dict:
            "research_due": research_due(reg, now),
            "sources": _source_brief(now, top=12 if compact else 40),   # v246: watchlist carousels / photo posts (+ manual links)
            "training": {"rev": tr.get("rev", 0),
-                        "items": [{k: x.get(k) for k in ("id", "kind", "text", "link", "by", "at")} for x in (tr.get("items") or [])[-(3 if compact else 20):]]}}
+                        "items": [_training_item_view(x, tr) for x in (tr.get("items") or [])[-(3 if compact else 20):]]}}
+    try:   # [cartest-1108] the carousel Test flow (R-CAROUSEL-*): stages, cards, decisions, batches - same view for every bot
+        import carousel_flow as CF
+        out["flow"] = CF.summary(compact=compact)
+    except Exception as exc:  # noqa: BLE001
+        out["flow"] = {"error": f"{type(exc).__name__}"}
     if not plan:
         out["plan"] = None
         return out
@@ -1197,6 +1758,7 @@ def summary(now: datetime | None = None, compact: bool = False) -> dict:
         au = [audits[j] for j in it.get("carousel_ids") or [] if j in audits]
         items.append({"n": it["n"], "item_id": it["item_id"], "account": it["account"], "cluster": clean(it["cluster"]), "cluster_id": it["cluster_id"],
                       "format": it.get("format"), "desire": (it.get("desire") or {}).get("label"),
+                      "desire_key": (it.get("desire") or {}).get("key"), "stimulus_dna": it.get("stimulus_dna"),
                       "brand_core": ((it.get("brand_refs") or {}).get("brand_core") or {}).get("id"),
                       "pos": ((it.get("brand_refs") or {}).get("pos") or {}).get("id"),
                       "brand_sections": [] if compact else (((it.get("brand_refs") or {}).get("brand_core") or {}).get("sections") or [])
@@ -1242,6 +1804,12 @@ def main(argv=None) -> int:
         r = tick(dry="--dry" in argv)
         if "--dry" in argv:
             r["registry"] = registry_view(r.get("registry"), compact=True)
+    elif cmd == "sync-old-list":
+        if "--dry" in argv:
+            r = sync_old_list(dry=True)
+        else:
+            with _locked() as (_d, reg):
+                r = sync_old_list(reg)
     elif cmd == "show":
         r = summary()
     elif cmd == "cmd" and len(argv) >= 3:

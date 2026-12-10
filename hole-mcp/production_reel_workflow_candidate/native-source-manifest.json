@@ -81,7 +81,7 @@
       ]
     },
     "core/finish.py": {
-      "sha256": "fd19d99d5b78b11116dee664b36638e9fa19fa02eae3bab185f78a11d86374a6",
+      "sha256": "24e4bc6e8aed7746caee155822614a16d5e6c1c2b433d6c8a8f372a9593fab1d",
       "fragment": "core__finish.py",
       "fragment_sha256": "c25a137f051bad8d25a6a729794441f4e1cc3582743ecbc2ebad7c592858b28e",
       "nodes": [
@@ -132,27 +132,27 @@
       "bytes": 15107
     },
     "core/goals.py": {
-      "sha256": "cf89a79c5416cf985828125499032d97ecf5d042d44cca05dd0a935c7f2bbcfd",
+      "sha256": "394d41a8689a9328f6acda84d80ea57b37a54826d2e2a3ea7cff727e040e5f0f",
       "bytes": 34441
     },
     "core/operating_state.py": {
-      "sha256": "278060182f1bd44a0af5d1e4242f11f4d605fa7672ccae5c38aaf1d5ee06c8ba",
+      "sha256": "b962300f6ed4182d946f237d24f468942977082a026fb3274626610644d9e2ad",
       "bytes": 95323
     },
     "core/work_planning.py": {
-      "sha256": "ba185e22cfa20b97b4a83b99dac053b5966aed431ca64552f51e751b6134065c",
+      "sha256": "ce1f26a770818884f0df3c69095caeee6e601ca57098ba08a8289209cbcd9fdb",
       "bytes": 44687
     },
     "core/state.py": {
-      "sha256": "7219e6593df605c02a6e9e9ee1826c3b24ba1f3a5e03bc87c7342dac4483c5dc",
+      "sha256": "fb25e7fb6ba27fb561951325adc7351c350ccdf84424f7e762a5a0e6c2b8f848",
       "bytes": 31062
     },
     "AGENTS.md": {
-      "sha256": "64dd7407b69840aad799c952dec93c3547b3dc76cac2c3daf12300c176708016",
+      "sha256": "b8645c1ab6c528deee662509d0ee472bcd6e5652a769b0d886338ade4c07372d",
       "bytes": 90761
     },
     "SOP.md": {
-      "sha256": "f46256aa76e0a4f373af2a7ff906e91f845fbba70a309207e0099f44191d2f04",
+      "sha256": "690fe32496976fe3e340ee0ce305388686a7fc485bf1e6cb6b19181742ce46f6",
       "bytes": 83483
     }
   }

@@ -9,7 +9,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import marshal
+import os
+import sys
+import threading
 import time
+import types
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -48,6 +53,50 @@ def _load() -> dict:
     except Exception:
         raw = {}
     return {"schema_version": SCHEMA_VERSION, "records": list(raw.get("records") or [])}
+
+
+# speed2-1203 (40-account stress test, Dec 3): funnels._owned_reel_measurements calls records() once per Test,
+# and each call re-parsed the whole reel_lineage.json (10% of slot_plan at 40 accounts).
+# One parse per process while the file is unchanged, the same rule as state.py's campaigns memo:
+# - keyed on (path, device, inode, size, mtime_ns, ctime_ns). Any write changes ctime (os.replace also the inode) and ctime cannot
+#   be set back, so a changed file is always re-read;
+# - stored only when the file did not change while being read and has been still for _MEMO_SETTLE_S (two writes in one clock tick
+#   cannot hide);
+# - readers get private copies of the rows they asked for (marshal of plain JSON values), so a caller that edits them cannot
+#   touch the memo. Writers (_bind_locked) still read the file itself through _load();
+# - it lives in sys.modules, so `reel_lineage` and `core.reel_lineage` in one process share one parse.
+_LINEAGE_MEMO = sys.modules.setdefault(
+    "_reels_lineage_memo", types.SimpleNamespace(key=None, rows=None, lock=threading.Lock()))
+_MEMO_SETTLE_S = 1.0
+
+def _memo_key(path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None, None
+    return (str(path), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns), st
+
+
+def _read_records():
+    """(rows, shared). shared=True: the memo's one parse, READ ONLY (copy what you hand out). shared=False: a fresh _load()."""
+    key, st = _memo_key(REGISTRY_PATH)
+    if key is not None:
+        with _LINEAGE_MEMO.lock:
+            if _LINEAGE_MEMO.key == key:
+                return _LINEAGE_MEMO.rows, True
+    rows = _load()["records"]
+    after, _ = _memo_key(REGISTRY_PATH)
+    if key is None or after != key or time.time() - st.st_ctime_ns / 1e9 < _MEMO_SETTLE_S:
+        return rows, False            # missing, changed while reading, or still being written: no memo
+    if not all(isinstance(r, dict) for r in rows):
+        return rows, False            # odd shape: the old behaviour exactly, no memo
+    try:
+        marshal.dumps(rows)
+    except ValueError:                # not plain JSON values
+        return rows, False
+    with _LINEAGE_MEMO.lock:
+        _LINEAGE_MEMO.key, _LINEAGE_MEMO.rows = key, rows
+    return rows, True
 
 
 def _save(data: dict) -> None:
@@ -102,12 +151,12 @@ def validate(record: dict) -> dict:
 
 
 def records(profile_id: str | None = None, test_id: str | None = None) -> list[dict]:
-    rows = _load()["records"]
+    rows, shared = _read_records()   # speed2-1203: filter the shared parse, copy only what is returned
     if profile_id:
         rows = [r for r in rows if str(r.get("profile_id")) == str(profile_id)]
     if test_id:
         rows = [r for r in rows if str(r.get("test_id")) == str(test_id)]
-    return rows
+    return [marshal.loads(marshal.dumps(r)) for r in rows] if shared else list(rows)
 
 
 def get(profile_id: str, reel_url: str) -> dict | None:

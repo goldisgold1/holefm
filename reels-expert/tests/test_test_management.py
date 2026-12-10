@@ -16,6 +16,7 @@ import unittest
 from unittest.mock import patch
 
 CORE = Path(__file__).resolve().parents[1] / "core"
+sys.path.insert(0, str(CORE))   # 1115t: core modules import each other by bare name (owner_workflow); needed when run alone
 
 
 def load(name, path):

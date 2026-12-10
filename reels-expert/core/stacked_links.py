@@ -106,6 +106,7 @@ def enqueue(account_id: str, *, request_id: str, name: str = "", actor: str = "d
         raise ValueError(f"unknown account {account_id}")
     if row.get("archived"):
         raise ValueError(f"{row.get('label') or account_id} is archived")
+    page_key_for(account_id)   # [models-1111 part 12] raises when her model has no Stacked page of its own
     name = re.sub(r"\s+", " ", str(name or "").strip()) or default_name(row)
     if not 1 <= len(name) <= 120:
         raise ValueError("the link name must be 1-120 characters")
@@ -133,10 +134,34 @@ def wait(request_id: str, seconds: float = 25) -> dict | None:
         time.sleep(1)
 
 
-def _api(req: dict) -> dict:
-    page = _cfg().key("HOLEAI_CREATOR_ID") or ""
+def page_key_for(account_id: str) -> str:
+    """[models-1111 part 12] The config key that holds the Stacked page (creator id) of this account's model. The first
+    model keeps HOLEAI_CREATOR_ID. Another model needs her own page (HOLEAI_CREATOR_ID_<model id>): without it NO link is
+    made, so her accounts never get a link that pays into another model's page."""
+    import model_guard as MG
+    if not MG.many():
+        return "HOLEAI_CREATOR_ID"
+    mid = MG.model_of(account_id)
+    if not mid:
+        raise ValueError("this account belongs to no model yet: set it on the Models page first")
+    if mid == MG.first():
+        return "HOLEAI_CREATOR_ID"
+    key = "HOLEAI_CREATOR_ID_" + re.sub(r"[^A-Za-z0-9]", "_", str(mid)).upper()
+    if not _cfg().key(key):
+        import model_pages as MP   # model-sync-1111: her page is found on Stacked by itself, no id typed into the server keys
+        uid = MP.page_of(mid)
+        if uid:
+            return "uid:" + uid
+        raise ValueError(f"{MG.name_of(mid)}'s own Stacked page is not found yet: no link is made on another model's page "
+                         f"(create her page on Stacked under her name; hole.fm connects it by itself)")
+    return key
+
+
+def _api(req: dict, page_key: str = "HOLEAI_CREATOR_ID") -> dict:
+    # model-sync-1111: "uid:<Stacked user id>" = exactly that page (the helper never falls back to another model's)
+    who = {"page": "", "uid": page_key[4:]} if page_key.startswith("uid:") else {"page": _cfg().key(page_key) or ""}
     try:
-        p = subprocess.run(["node", "--no-warnings", str(HELPER)], input=json.dumps({**req, "page": page}), capture_output=True,
+        p = subprocess.run(["node", "--no-warnings", str(HELPER)], input=json.dumps({**req, **who}), capture_output=True,
                            text=True, timeout=90)
         return json.loads(p.stdout or "{}") or {"ok": False, "status": -1, "error": (p.stderr or "no output")[-300:]}
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
@@ -179,8 +204,12 @@ def _send(request_id: str) -> dict:
     if not rec or rec.get("status") not in ("queued", "unknown"):
         return rec or {}
     retry = rec.get("status") == "unknown"
+    try:
+        _pk = page_key_for(rec["account_id"])
+    except ValueError as exc:   # [models-1111 part 12] checked again at send time: the model may have changed since it was queued
+        return _save(request_id, status="failed", error=str(exc)[:400])
     rec = _save(request_id, status="sending", attempts=int(rec.get("attempts") or 0) + 1)
-    listed = _api({"op": "list"})
+    listed = _api({"op": "list"}, _pk)
     if not listed.get("ok"):
         return _save(request_id, status="unknown" if retry else "failed", error="list: " + str(listed.get("error"))[:400])
     links = listed.get("trackingLinks") or []
@@ -192,7 +221,7 @@ def _send(request_id: str) -> dict:
     if retry:
         return _save(request_id, status="failed", error="the earlier attempt left no link on Stacked: ask again with a new request_id")
     made = _api({"op": "create", "name": rec["name"], "destinationUrl": _destination(rec, links),
-                 "idempotencyKey": "holefm-stacked-link-" + request_id})
+                 "idempotencyKey": "holefm-stacked-link-" + request_id}, _pk)
     if made.get("ok") and made.get("trackingLink"):
         return _record(rec, made["trackingLink"])
     status = "unknown" if int(made.get("status") or 0) in (-1, 500, 502, 503, 504) else "failed"

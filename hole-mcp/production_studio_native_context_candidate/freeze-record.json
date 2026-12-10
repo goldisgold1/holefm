@@ -5,8 +5,8 @@
   "windows_tests_passed": 22,
   "linux_tests_authored_windows_skipped": 3,
   "runtime_source_frozen": true,
-  "source_manifest_sha256": "baa8e1f4f197ed85ed630ef21f8b40e4175ab8dc1b49c66b54c4f66665766a8f",
-  "verification_receipt_sha256": "73b3ff71bb10d51f370e61de341cb76edd64e3834f0811471064ac6bb9541b2c",
+  "source_manifest_sha256": "09b06a6c8a9dfecbcfee9faedb5c021c903471c21b23b3e0290b9e244a006bf7",
+  "verification_receipt_sha256": "eeceb3f252629f803de7e1fc091eb55cfdd0a3c1f91f76f411b839600a13df05",
   "source_checks": [
     "native/runtime/reviewed external source pins unchanged"
   ],

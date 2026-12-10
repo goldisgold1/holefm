@@ -13,7 +13,7 @@ from production_reel_workflow_candidate.source import NativeSources,HERE as FROZ
 HERE=Path(__file__).resolve().parent
 OLD='4ec88c6961eedd0c5241f17446108a301214385b6383a577304210ec1d682885'
 MERGED='5ee468449eef19aea5eb3beba9da1d5189b31d24af4d743d1f6c90018869bb87'
-BASE_MANIFEST='af80e8b82ffdf42a06945923f0b2915d8c5b2cf2c4791e608d4e24a238e58f00'
+BASE_MANIFEST='f3ec599421dcde297293ca88817d7c53eab9ece87e73c15d5292da93385f2e42'
 
 
 def reviewed_manifest():

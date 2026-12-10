@@ -1,0 +1,32 @@
+{
+  "preset_id": "jubilee_dating_show",
+  "name": "Jubilee / Pop-the-Balloon White-Room Multi-Cam Dating Lineup",
+  "workflow": "workflow_c_multicam",
+  "default_engine": "wan3_0",
+  "example_sources": ["Dgf8uK4ztP-", "07c01d71", "be8f8901"],
+  "camera_plan": [
+    {"id": "cam1", "role": "scarlett_single", "framing": "medium close-up", "eye_line": "looks slightly screen-right toward lineup"},
+    {"id": "cam2", "role": "guys_reaction", "framing": "medium 2-3 shot", "eye_line": "looks screen-left toward Scarlett"},
+    {"id": "cam3", "role": "wide_establisher", "framing": "wide white-cyc lineup", "eye_line": "natural group spacing"}
+  ],
+  "editing_rhythm": {
+    "l_cut_sec": 0.25,
+    "split_screen_supported": true,
+    "split_divider_px": 6,
+    "avg_shot_sec": 2.2,
+    "listener_reaction_cut": true
+  },
+  "audio_wrapper": {
+    "mic_type": "studio_lav",
+    "music_bed": "none_or_light_beat",
+    "sfx": ["balloon_pop_optional"],
+    "room_tone": "dry_white_cyc_studio"
+  },
+  "subtitle_style": {
+    "font": "arialbd.ttf",
+    "y_frac": 0.72,
+    "fontsize": 42,
+    "fontcolor": "white",
+    "borderw": 4
+  }
+}

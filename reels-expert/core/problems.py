@@ -187,6 +187,12 @@ def classify(text: str, code: str = "") -> dict:
         return {"edge": True, "kind": "decision", "owner": "ceo", "rule": "E8"}
     if _SPEND.search(t):
         return {"edge": True, "kind": "spend", "owner": "ceo", "rule": "E4"}
+    try:
+        import decision_type as _DT
+        if _DT.default_owner({"title": text, "details": code}) == "coo":
+            return {"edge": True, "kind": "decision", "owner": "coo", "rule": "E9-COO"}
+    except Exception:  # noqa: BLE001
+        pass
     return {"edge": True, "kind": "decision", "owner": "ceo", "rule": "E9"}
 
 
@@ -239,13 +245,24 @@ def _want_links(p: dict) -> None:
     p["sync"]["want_owner"] = p["owner"]
 
 
-def log(*, title: str, owner: str, raised_by: str, kind: str = "other", details: str = "", asks_for=None, recommendation: str = "",
+def log(*, title: str, owner: str | None = None, raised_by: str = "", kind: str = "other", details: str = "", asks_for=None, recommendation: str = "",
         severity: str = "normal", due: str | None = None, links: dict | None = None, key: str | None = None,
-        actor: str = "", request_id: str = "", account_line: str | None = None) -> dict:
-    """Create one problem, or merge into the open one with the same key / fingerprint / similar text (never twice)."""
+        actor: str = "", request_id: str = "", account_line: str | None = None, merge: str = "similar") -> dict:
+    """Create one problem, or merge into the open one with the same key / fingerprint / similar text (never twice).
+    merge="similar" (default, today's dedupe for asks raised in free words by bots and people): key, then fingerprint, then the
+    same ask about another account (sibling), then similar words. merge="exact" (ap1129 FX1, for machine-made items whose key IS
+    the decision, e.g. one profile part per try): only the same key or the exact same ask (fingerprint) merges; two different keys
+    whose titles merely look alike ("...: the highlights" / "...: the bio") stay two items."""
     title = _clean(title, 240)
     if not title:
         raise ValueError("title is required")
+    if owner is None:
+        try:
+            import decision_type as _DT
+            owner = _DT.default_owner({"title": title, "details": details, "asks_for": asks_for,
+                                       "recommendation": recommendation, "severity": severity})
+        except Exception:  # noqa: BLE001
+            owner = "ceo"
     if owner not in OWNERS:
         raise ValueError("owner must be ceo or coo")
     if kind not in KINDS:
@@ -268,9 +285,10 @@ def log(*, title: str, owner: str, raised_by: str, kind: str = "other", details:
             if same:
                 return {"problem": same, "merged": False, "existing": True}
         hit = next((x for x in live if x.get("fingerprint") == fp), None)
-        hit = hit or next((x for x in live if x.get("sibling") == sib and x["owner"] == owner), None)
-        hit = hit or next((x for x in live if x["owner"] == owner and str(x.get("raised_by") or "").lower() == str(raised_by or "").lower()
-                           and similar(x["title"], title)), None)
+        if merge != "exact":
+            hit = hit or next((x for x in live if x.get("sibling") == sib and x["owner"] == owner), None)
+            hit = hit or next((x for x in live if x["owner"] == owner and str(x.get("raised_by") or "").lower() == str(raised_by or "").lower()
+                               and similar(x["title"], title)), None)
         if hit:
             also = {"at": now, "by": raised_by, "title": title, "key": key, "line": account_line or title, "request_id": request_id,
                     "links": links}
@@ -387,7 +405,7 @@ def _age_h(at) -> float:
 def slim(p: dict) -> dict:
     return {"id": p["id"], "title": p["title"], "owner": p["owner"], "who": OWNER_LABEL.get(p["owner"]), "kind": p["kind"],
             "raised_by": p.get("raised_by"), "status": p["status"], "severity": p.get("severity"), "asks_for": p.get("asks_for") or [],
-            "recommendation": p.get("recommendation") or None, "age_h": _age_h(p.get("source_at") or p.get("created_at")), "created_at": p.get("created_at"),
+            "recommendation": p.get("recommendation") or None, "age_h": _age_h(p.get("source_at") if str(p.get("source_at") or "")[:4] > "2000" else p.get("created_at")), "created_at": p.get("created_at"),
             "due": p.get("due"), "count": p.get("count") or 1, "lines": (p.get("lines") or []) + [a.get("line") for a in p.get("also") or []],
             "links": p.get("links") or {}, "alert": p.get("alert"),
             "linked": {"calendar": p.get("cal_event_id"), "self": p.get("self_task_id"), "war_map": p.get("war_map_id"),

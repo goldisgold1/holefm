@@ -5,11 +5,12 @@
 
 What this module does (no LLM, no job is drafted here: the Producer bot drafts each job through bridge_draft_job as before):
   rule()            the rule record (state/production_autorelease.json; missing / on=false = the pre-v239 behaviour)
-  headroom()        how many new jobs fit today under Vincent's caps ($50/day, 8 jobs/day, R4 month) as the bridge counts them
+  headroom()        how many new jobs fit today under Vincent's caps ($50/day, 50 jobs/day (R-JOBS), R4 month) as the bridge counts them
                     (UTC day, each job's projected cost = its plan cap_usd); the rest of the plan waits for the next day
   newest_sources()  a cluster's usable library sources (core/source_supply: US-fit >= min, uses left), newest post first (the
                     Instagram shortcode carries the post time)
-  task_for_test()   the HoleOS (Self) task of a Production Test's weekly card (source_key test:<id>), the job's task_id
+  task_for_test()   the HoleOS (Self) task a Test's jobs file under (the job's task_id): the newest OPEN Self task made for it
+                    (job ticket, then old weekly card), else None (stagea-task-1202); ticket_tests() = the Tests with a job ticket
   cards()           CEO cards this rule makes obsolete (a "send these Production jobs?" ask for an active, unheld Production
                     Test) -> solved by rule; PB-C312E3B207 (C2, held by Vincent) re-worded to the hold question
   record()          the rule in the native audit (state/auto_triage_audit.jsonl) with the owner's words and time, once
@@ -18,7 +19,8 @@ there exactly as before and never lifted here.
 
   python3 core/production_autorelease.py --status      rule, today's headroom, the newest sources per Production cluster
   python3 core/production_autorelease.py --apply       record the rule (once) + close / re-word the CEO cards (idempotent)
-  python3 core/production_autorelease.py --apply --dry what --apply would do; writes nothing"""
+  python3 core/production_autorelease.py --apply --dry what --apply would do; writes nothing
+  python3 core/production_autorelease.py --archive-blocked [--dry]   mk1127: archive bridge jobs blocked 72 h+ (bridge API, cap 50)"""
 from __future__ import annotations
 
 import json
@@ -67,7 +69,7 @@ HELD_TEXT = {
                 "@scarlett.isz.rose) is held by you (\"paused by Vincent\"), so nothing is made for it: b1-b6 stay unsent and C2's 2 "
                 "Reels this week wait. Lifting a hold is yours only. Earlier answer (Oct 29 09:02 ICT): \"Wait until we finish all "
                 "the dashboard and theres a widge tto see what the Producer pick\".\n"
-                "What changes: lift now = from the next wake C2 gets its 2 Reels a week like C5 (inside $50/day and 8 jobs/day); "
+                "What changes: lift now = from the next wake C2 gets its 2 Reels a week like C5 (inside $50/day and 50 jobs/day (R-JOBS)); "
                 "keep held = nothing changes until you answer again; drop C2 = C2 is taken out of Production."),
 }
 SEND_RE = re.compile(r"\b(send|release|launch|make|start)\b.{0,60}\bproduction (reel )?jobs?\b|\bproduction (reel )?jobs?\b.{0,40}\b(send|now|go)\b", re.I)
@@ -101,7 +103,7 @@ def rule() -> dict:
 def write_rule(on: bool = True, by: str = "v239 deploy") -> dict:
     d = {**rule(), "on": bool(on), "rule_id": RULE_ID, "owner_words": OWNER_WORDS, "set_at": _iso(_now()), "set_by": by,
          "text": OWNER_WORDS["to"], "holds": "kept: a paused / blocked Production Test or cluster stays held; lifting is owner-only",
-         "caps": "Vincent's spend caps ($50/day, 8 jobs/day, R4 month) as the bridge counts them; overflow waits for the next day"}
+         "caps": "Vincent's spend caps ($50/day, 50 jobs/day (R-JOBS), R4 month) as the bridge counts them; overflow waits for the next day"}
     tmp = RULE.with_name(RULE.name + ".tmp")
     tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
     os.chmod(tmp, 0o644)
@@ -182,7 +184,26 @@ def headroom(now: datetime | None = None, est_job_usd: float | None = None) -> d
     if n <= 0:
         why = (f"daily job cap reached ({st.get('jobs_today')}/{caps.get('jobs_per_day')})" if jl <= 0 else
                f"spend cap: ${max(0.0, min(dl, ml)):.2f} left today, a job is planned at up to ${est:g}")
+    # making2-1202 C-MK12: the job starter's Higgsfield credit caps (150 a day, 4,000 a month, DELEGATION #9) rule this path too.
+    # One owner: core/job_starter.credit_room (state/job_starter.json); read here, never copied.
+    cr = credit_room(now)
+    out["credits"] = cr
+    if cr.get("n") is not None:
+        out["per_day_credit_jobs"] = cr.get("per_day")
+        if int(cr["n"]) < n:
+            n = max(0, int(cr["n"]))
+            if n <= 0:
+                why = cr.get("why") or "credit cap reached"
     return {**out, "n": n, "jobs_left": jl, "usd_left": round(min(dl, ml), 2), "why": why}
+
+
+def credit_room(now: datetime) -> dict:
+    """The job starter's credit room (read only). It cannot be read = nothing is released (n 0)."""
+    try:
+        import job_starter as JS
+        return JS.credit_room(now)
+    except Exception as exc:  # noqa: BLE001
+        return {"n": 0, "per_day": 0, "why": f"credit cap unreadable ({type(exc).__name__}): nothing is released"}
 
 
 # ------------------------------------------------------------------ newest sources
@@ -206,42 +227,112 @@ def _supply() -> dict:
     return (_load(STATE / "source_supply.json", {}) or {}).get("clusters") or {}
 
 
-def newest_sources(cluster_id: str, exclude=(), k: int | None = None, supply: dict | None = None, fresh_only: bool = False) -> list[str]:
+def newest_sources(cluster_id: str, exclude=(), k: int | None = None, supply: dict | None = None, fresh_only: bool = False,
+                   model: str | None = None, account: str | None = None) -> list[str]:
     """The cluster's usable sources (source_supply usable_ids: US-fit >= min, uses left; flagged / unavailable ones are never in
     it), newest post first; exclude = sources already handed to another open item this week. v247 fresh_only: never-used ones only
-    (use_count 0; Vincent 2026-10-27: C5 only from fresh sources)."""
+    (use_count 0; Vincent 2026-10-27: C5 only from fresh sources). peerpos-1210: when model is passed, soft-prioritize proven
+    sources from high-performing peer-positioned creators after unused R-PERSON-PICKs (never excludes any source)."""
     k = int(k or rule()["sources_per_item"])
-    c = (supply if supply is not None else _supply()).get(str(cluster_id or "").upper()) or {}
-    uses = c.get("uses") or {}
-    ids = [s for s in c.get("usable_ids") or [] if s not in set(exclude) and (uses.get(s) or {}).get("uses_remaining", 1) > 0
+    _LEGACY_MERGE_V7V8 = {"V-7": "C2", "V-8": "C5", "C2": "V-7", "C5": "V-8"}
+    _sup_all = supply if supply is not None else _supply()
+    _cid_u = str(cluster_id or "").upper()
+    c = _sup_all.get(_cid_u) or {}
+    _alt_k = _LEGACY_MERGE_V7V8.get(_cid_u)
+    _alt_c = _sup_all.get(_alt_k) if _alt_k else None
+    uses = dict((_alt_c or {}).get("uses") or {})
+    uses.update(c.get("uses") or {})
+    _raw_ids = list(c.get("usable_ids") or [])
+    if isinstance(_alt_c, dict):
+        _seen_u = set(_raw_ids)
+        _raw_ids.extend([x for x in (_alt_c.get("usable_ids") or []) if x not in _seen_u])
+    ids = [s for s in _raw_ids if s not in set(exclude) and (uses.get(s) or {}).get("uses_remaining", 1) > 0
            and (not fresh_only or int((uses.get(s) or {}).get("use_count") or 0) == 0)]
     ids.sort(key=lambda s: shortcode_time(s) or datetime(2000, 1, 1, tzinfo=UTC), reverse=True)
+    picks = set(c.get("picks") or [])   # R-PERSON-PICK: a pick nobody made yet comes first
+    if model:
+        try:
+            import peer_positioning as _PP
+            # acctpersona-1210: pass optional account override for per-account Persona split-testing
+            ids = _PP.sort_sources_for_model(ids, model, picks=picks, uses=uses, account=account)
+            return ids[:k]
+        except Exception:  # noqa: BLE001
+            pass
+    ids.sort(key=lambda s: not (s in picks and not int((uses.get(s) or {}).get("use_count") or 0)))
     return ids[:k]
 
 
 # ------------------------------------------------------------------ the job's HoleOS task
-def task_for_test(test_id: str, cache: dict | None = None) -> str | None:
-    """The Self task of the Production Test's weekly card (source_key test:<id>): the task_id the earlier Production jobs used."""
-    cache = cache if cache is not None else {}
-    if test_id in cache:
-        return cache[test_id]
-    tid = None
-    try:
-        wp = _load(STATE / "work_planning.json", {}) or {}
-        ts = wp.get("tasks") or []
-        ts = list(ts.values()) if isinstance(ts, dict) else ts
-        card = next((t for t in ts if isinstance(t, dict) and t.get("source_key") == f"test:{test_id}"
-                     and t.get("status") not in ("cancelled",)), None)
-        if card:
-            import problem_links as PL
-            own = "ceo" if card.get("owner") in ("ceo", "you") else card.get("owner") or "ceo"
-            sc = PL.self_copy(own, card["id"]) or {}
-            tid = sc.get("id")
-    except (Exception, sqlite3.Error):  # noqa: BLE001
-        tid = None
-    cache[test_id] = tid
-    return tid
+CLOSED_TASK = ("done", "cancelled", "canceled", "archived")   # what the bridge refuses at claim time (server.py / worker.py), any case
+TICKET_STAGES = ("stage_a", "usr_repair", "pvr_repair", "production")   # job_starter.STAGE_A_FAMILY + Production
 
+
+def ticket_tests(camps=None) -> dict:
+    """stagea-task-1202 ST-3: {Test id: name} of the Tests whose Reels the machine still makes (Stage A, a repair or Production; a
+    Reel Test with no end, not failed or archived, no verdict). Each gets its own open HoleOS task: dashboard/task_sync.self_gate
+    sends a job ticket row for it. camps None = state/campaigns.json."""
+    if camps is None:
+        d = _load(STATE / "campaigns.json", {}) or {}
+        camps = d.get("campaigns") if isinstance(d, dict) else d
+        camps = list(camps.values()) if isinstance(camps, dict) else (camps or [])
+    return {str(c["id"]): str(c.get("name") or c.get("label") or c["id"]) for c in camps
+            if isinstance(c, dict) and c.get("id") and c.get("ofm_stage") in TICKET_STAGES
+            and c.get("mode") != "carousels" and c.get("evidence_domain", "reel") in (None, "reel")
+            and not (c.get("end") or c.get("failed") or c.get("archived"))
+            and not (((c.get("qualification_read") or {}).get("decision") or {}).get("value"))}
+
+
+def ticket_row_id(test_id: str) -> str:
+    """The feed id of a Test's job ticket: its own key, never the Test's weekly card (whose Self copy, if any, is closed since
+    R-ONE-SCHEDULER), so Self's import makes a NEW task (ref plan:<this id>)."""
+    return "jt_" + str(test_id)
+
+
+def _copy(row_id: str, cache: dict) -> dict:
+    key = "self:" + row_id
+    if key not in cache:
+        sc: dict = {}
+        try:
+            import problem_links as PL
+            for own in ("ceo", "coo"):                  # Vincent's Self, then Elle's
+                sc = PL.self_copy(own, row_id) or {}
+                if sc.get("id"):
+                    break
+        except (Exception, sqlite3.Error):  # noqa: BLE001
+            sc = {}
+        cache[key] = {"id": sc.get("id"), "status": sc.get("status")}
+    return cache[key]
+
+
+def _copies(test_id: str, cache: dict | None) -> list[dict]:
+    """The Self tasks made for a Test, newest kind first: its job ticket, then its old weekly card (id = work_planning._source_id,
+    the same for a stored card and a planner seed). Any status."""
+    cache = cache if cache is not None else {}
+    try:
+        import work_planning as WP
+        card = WP._source_id("test:" + str(test_id))
+    except Exception:  # noqa: BLE001
+        card = None
+    return [_copy(ticket_row_id(test_id), cache)] + ([_copy(card, cache)] if card else [])
+
+
+def own_tasks_for_test(test_id: str, cache: dict | None = None) -> list[str]:
+    """Every Self task made for the Test (job ticket, old weekly card), whatever the status. Which Test a job's task names
+    (handoff_rescue.job_tests) uses this: a closed copy still names its Test."""
+    return [c["id"] for c in _copies(test_id, cache) if c.get("id")]
+
+
+def task_for_test(test_id: str, cache: dict | None = None) -> str | None:
+    """The HoleOS task a job of this Test files under (bridge_draft_job task_id): the newest OPEN Self task made for it (its job
+    ticket first, then its old weekly card), else None and nothing is drafted (never a done / cancelled / archived task, any case:
+    the bridge refuses those when a job is claimed, server.py task_check / worker.py _check_task; it copies the task's test_id onto
+    the job at draft, so the Test's own task always matches). stagea-task-1202 ST-3: since R-ONE-SCHEDULER (Vincent 2026-11-07
+    "Yes please remove any legacy shit") every weekly-card copy is closed; task_sync.self_gate sends each ticket_tests() Test a job
+    ticket row of its own (open, no date: Self files a new Backlog task, no calendar event, no row on his day)."""
+    for c in _copies(test_id, cache):
+        if c.get("id") and str(c.get("status") or "").strip().lower() not in CLOSED_TASK:
+            return c["id"]
+    return None
 
 # ------------------------------------------------------------------ CEO cards + audit
 def _production_tests() -> dict:
@@ -320,7 +411,7 @@ def record(dry: bool = False) -> dict | None:
     return PB.audit("owner_rule", RULE_ID, "owner rule (Vincent)",
                     f"{OWNER_WORDS['who']}, {OWNER_WORDS['at_ict']}: \"{OWNER_WORDS['text']}\" to: {OWNER_WORDS['to']}",
                     "v239", after={"on": True, "file": "state/production_autorelease.json"},
-                    note="Holds kept (owner-only lift); caps $50/day + 8 jobs/day, overflow next day; failed Reels re-queued (reel_redo).")
+                    note="Holds kept (owner-only lift); caps $50/day + 50 jobs/day (R-JOBS), overflow next day; failed Reels re-queued (reel_redo).")
 
 
 def status(now: datetime | None = None) -> dict:
@@ -332,6 +423,97 @@ def status(now: datetime | None = None) -> dict:
                             "task_id": task_for_test(t), "newest_sources": [(s, (shortcode_time(s) or now).date().isoformat())
                                                                              for s in newest_sources(r["cluster_id"], supply=sup)]}
                            for t, r in prod.items()]}
+
+
+# ------------------------------------------------------------------ mk1127: blocked bridge jobs off the board
+# Vincent 2026-11-27 "Yes, fix all": 37 bridge jobs sat blocked with no way out (oldest Nov 7) and the Producer kept reading them.
+# The bridge's own archive call (POST /bridge/api/jobs/<id>/archive, the connector's bridge_archive_job; "blocked" is a finished
+# state there) moves a job off the live board into Weeks. Never a direct DB write. Idempotent, capped, dry-run first.
+BLOCKED_AGE_H = 72
+ARCHIVE_CAP = 50
+ARCHIVE_LOG = STATE / "bridge_archive_log.jsonl"
+BRIDGE_BASE = "http://127.0.0.1:8812"
+BRIDGE_TOKEN = Path("/etc/dot-bridge/dot.token")
+
+
+def _blocked_jobs() -> list[dict]:
+    """Blocked bridge jobs not archived yet (read-only on the bridge queue)."""
+    import wake_events as WE
+    if not WE.QUEUE_DB.exists():
+        return []
+    db = WE._ro(WE.QUEUE_DB)
+    try:
+        rows = db.execute("select job_id, state, created_at, updated_at, archived_at, result from jobs "
+                          "where state = 'blocked' and archived_at is null").fetchall()
+    finally:
+        db.close()
+    return [{"job_id": r[0], "state": r[1], "created_at": r[2], "updated_at": r[3], "archived_at": r[4], "result": r[5]} for r in rows]
+
+
+def _block_reason(result) -> str:
+    """The reason the job gave when it blocked: its reason code + the first lines of its report."""
+    try:
+        r = json.loads(result) if isinstance(result, (str, bytes)) else (result or {})
+    except ValueError:
+        r = {"details": str(result)}
+    r = r if isinstance(r, dict) else {"details": str(r)}
+    lines = [x.strip(" #*-\t") for x in str(r.get("details") or r.get("summary") or "").splitlines()]
+    lines = [x for x in lines if x and not x.lower().startswith(("job:", "date:"))]
+    why = " ".join(x for x in [str(r.get("reason") or "").strip()] + lines[:2] if x)
+    return re.sub(r"\s+", " ", why)[:200] or "no reason given"
+
+
+def _bridge_archive(job_id: str, by: str) -> tuple[int, dict]:
+    """POST /bridge/api/jobs/<id>/archive with the bridge's dot token (as core/story_image_feed sends jobs). Token never printed."""
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+    tok = BRIDGE_TOKEN.read_text(encoding="utf-8").strip()
+    req = urllib.request.Request(f"{BRIDGE_BASE}/bridge/api/jobs/{urllib.parse.quote(job_id, safe='')}/archive", method="POST",
+                                 data=json.dumps({"by": by}).encode(),
+                                 headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read() or b"{}")
+        except ValueError:
+            return e.code, {}
+
+
+def archive_blocked(dry: bool = True, now: datetime | None = None, cap: int = ARCHIVE_CAP, min_age_h: float = BLOCKED_AGE_H,
+                    jobs=None, post=None, log=None) -> dict:
+    """Archive bridge jobs blocked min_age_h+ (by the time they blocked), oldest first, at most cap (<= 50) per run. Each one is
+    logged (state/bridge_archive_log.jsonl) with the reason the job gave. Dry = the list only."""
+    now = now or _now()
+    log = Path(log) if log else ARCHIVE_LOG
+    post = post or _bridge_archive
+    cap = max(0, min(int(cap), ARCHIVE_CAP))
+    cut = now.timestamp() - float(min_age_h) * 3600
+    rows = [j for j in (jobs or _blocked_jobs)() if j.get("state") == "blocked" and not j.get("archived_at")
+            and float(j.get("updated_at") or j.get("created_at") or 0) <= cut]
+    rows.sort(key=lambda j: (float(j.get("updated_at") or j.get("created_at") or 0), str(j["job_id"])))
+    picks = [{"job_id": j["job_id"], "reason": _block_reason(j.get("result")),
+              "blocked_at": _iso(datetime.fromtimestamp(float(j.get("updated_at") or j.get("created_at") or 0), UTC))}
+             for j in rows[:cap]]
+    out = {"dry": dry, "eligible": len(rows), "cap": cap, "min_age_h": min_age_h}
+    if dry:
+        return {**out, "would_archive": picks}
+    done, other = [], []
+    for p in picks:
+        by = f"hole.fm cleanup mk1127: blocked {int(min_age_h)} h+ (since {p['blocked_at']}): {p['reason']}"[:300]
+        try:
+            code, body = post(p["job_id"], by)
+        except Exception as exc:  # noqa: BLE001  one failed call never stops the run
+            code, body = 0, {"error": f"{type(exc).__name__}: {str(exc)[:120]}"}
+        res = "archived" if code == 200 else "refused" if code in (404, 409) else "error"
+        row = {"at": _iso(now), **p, "result": res, "code": code,
+               **({"archived_at": (body or {}).get("archived_at")} if res == "archived" else {"error": str((body or {}).get("error"))[:200]})}
+        with log.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        (done if res == "archived" else other).append(row)
+    return {**out, "archived": done, "not_archived": other}
 
 
 def write_batch_rule(on: bool = True, by: str = "v247 deploy") -> dict:
@@ -357,7 +539,9 @@ def main(argv=None) -> int:
         r = write_batch_rule("--batch-on" in a, by="v247 deploy (F.M-2)")
         print(json.dumps({k: r.get(k) for k in ("batch_mode", "redo_reserve", "fresh_only_clusters", "est_mode", "batch_set_at")}))
         return 0
-    if "--apply" in a:
+    if "--archive-blocked" in a:   # mk1127: bridge jobs blocked 72 h+ -> archived through the bridge API (--dry = list only)
+        r = archive_blocked(dry=dry)
+    elif "--apply" in a:
         r = {"audit": record(dry), "cards": cards(dry)}
     else:
         r = status()

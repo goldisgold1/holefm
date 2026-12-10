@@ -39,6 +39,13 @@ def _to_relative(path: str | Path | None) -> str:
 
 
 def _open_profile(handle: str, profile: str | None = None):
+    if not profile:
+        try:   # Vincent 2026-11-08: rotate burners (core/burner_pool.py); the next scan after a block uses the next one
+            import burner_pool as BP
+            profile = BP.pick()
+            BP.mark_used(profile)
+        except Exception:  # noqa: BLE001
+            profile = None
     profile = profile or C.get("adspower.scan_profile") or C.get("adspower.default_profile")
     if not profile:
         raise RC.ResearchContractError("No scan profile configured", code="LOGIN_REQUIRED")

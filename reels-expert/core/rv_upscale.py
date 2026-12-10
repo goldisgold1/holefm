@@ -3,7 +3,8 @@ Producer. Vincent's standing rule: auto-upscale finished Reels to 1080p without 
 upscale' until this exists.")
 
 - Root timer (reels-rv-upscale.timer, every 5 min). Every finished, unpublished RV (reel_workspace cards; output attached in the last
-  RECENT_DAYS days; QA not 'failed') whose video is under 1080 px on its short side is upscaled ONCE per output with the existing
+  RECENT_DAYS days; QA not 'failed'; not rejected by a person, fix1201) whose video is under 1080 px on its short side is upscaled
+  ONCE per output with the existing
   WaveSpeed path: wavespeed().upload_file -> core/finish.upscale (bytedance/video-upscaler, 1080p; ~US$0.0072 a clip, measured) ->
   download. The RV's own audio is muxed back unchanged (the upscaler never touches the spoken lines), the result is checked
   (short side >= 1080, same duration +-0.5 s, 9:16 kept), stored in the workspace media store and re-attached to the SAME RV with the
@@ -42,6 +43,13 @@ TARGET = "1080p"
 SHORT_MIN = 1080
 RECENT_DAYS = 7
 MAX_TRIES = 2
+# ap1129 (Nov 29): "Insufficient credits" is the provider being out, not the Reel being bad. It never uses up a Reel's tries;
+# while it lasts the provider gets ONE probe (the next Reel's normal upscale call) per wait: 15 min after the first no-credit
+# answer, doubling per further no-credit answer, at most 60 min (TARGET numbers). The first success ends the wait.
+PROVIDER_WAIT_MIN = 15
+PROVIDER_WAIT_MAX_MIN = 60
+FUNDS_FRESH_S = 2400        # a balance read older than 40 min is not trusted (same as grok_recovery funds_stale_s)
+NO_CREDIT_MARKS = ("insufficient credits", "insufficient_balance", "insufficient balance", "balance_topping_up")
 DEFAULTS = {"enabled": True, "daily_max": 20}
 OWNER_WORDS = ('Vincent\'s standing rule (COS task_v246 22:48 ICT Oct 29): "auto-upscale finished Reels to 1080p without asking"')
 UPSCALE_HOOK = None        # tests: fn(local_path) -> path of the upscaled file (no WaveSpeed)
@@ -74,6 +82,12 @@ def load() -> dict:
     return d
 
 
+def is_enabled() -> bool:
+    """True = automatic paid 1080p WaveSpeed upscale is enabled (state/rv_upscale.json config.enabled)."""
+    cfg = {**DEFAULTS, **(load().get("config") or {})}
+    return bool(cfg.get("enabled", True))
+
+
 def _write(d: dict) -> None:
     STATE.mkdir(parents=True, exist_ok=True)
     d["log"] = d["log"][-200:]
@@ -103,6 +117,28 @@ def probe(path) -> dict:
             "audio": any(s.get("codec_type") == "audio" for s in j.get("streams") or [])}
 
 
+def _review_regardless(v: dict) -> bool:
+    """R-REEL-REVIEW (Vincent 2026-11-09 12:44 ICT): a failed finished Reel still reaches Review, so it still gets its 1080p."""
+    try:
+        import review_queue as RQ
+        return RQ.review_regardless(v)
+    except Exception:  # noqa: BLE001  old behaviour if the check cannot load
+        return False
+
+
+def _person_rejected(rv_id: str, output: str) -> bool:
+    """fix1201: the latest PERSON decision on THIS file (Elle / Vincent in Review, read through core/machine_review.person_decision,
+    no second store) is a reject: it is never upscaled (a paid WaveSpeed call for a Reel that will not post). Only the exact file:
+    a new render on a rejected Reel is "new, look again" in Review (core/review_queue) and needs its 1080p master to be approved;
+    a generic id ("RV1") is shared by many cards. Unreadable = not rejected (the old behaviour)."""
+    try:
+        import machine_review as MR
+        pd = MR.person_decision("reel", rv_id, output)
+        return bool(pd) and pd.get("decision") == "rejected" and bool(pd.get("same_file"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def candidates(now: datetime | None = None) -> list[dict]:
     import reel_workspace as RW
     now = now or _now()
@@ -111,7 +147,7 @@ def candidates(now: datetime | None = None) -> list[dict]:
     for c in RW._read().get("cards") or []:
         for v in c.get("variants") or []:
             o = str(v.get("output") or "")
-            if not o or v.get("published_url") or v.get("qa_status") == "failed" \
+            if not o or v.get("published_url") or (v.get("qa_status") == "failed" and not _review_regardless(v)) \
                     or any(p.get("rv_id") == v.get("id") for p in pub.get(c.get("id"), [])):
                 continue
             try:
@@ -119,9 +155,40 @@ def candidates(now: datetime | None = None) -> list[dict]:
                 at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
             except ValueError:
                 continue
-            if now - at <= timedelta(days=RECENT_DAYS):
+            if now - at <= timedelta(days=RECENT_DAYS) and not _person_rejected(v.get("id"), o):   # fix1201: rejected = no 1080p
                 out.append({"ec_id": c.get("id"), "rv_id": v.get("id"), "output": o, "qa_status": v.get("qa_status") or "needs_review"})
     return out
+
+
+def _ts(s) -> datetime | None:
+    try:
+        t = datetime.fromisoformat(str(s or "").replace("Z", "+00:00"))
+        return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def _new_render_since(c: dict, d: dict) -> bool:
+    """remakeup-1110 (Vincent 2026-11-10 "fix?"). Measured: the Nov 7 stop "never an RV already upscaled once" also stopped every
+    REMAKE: the first approved remake (a new paid 720p render on the same RV) never got its 1080p, so Review said "no 1080p master
+    attached yet" for good and the Reel could never be approved or posted. Now an RV that was upscaled before gets ONE more upscale
+    per NEW paid render: a paid render of its EC is newer than the RV's last upscale, and the RV has fewer upscales than the EC has
+    paid renders. The Nov 7 loop (same render upscaled again and again) stays closed: no new paid render = no upscale.
+    Anything unreadable = False (stay closed)."""
+    try:
+        import higgsfield_step as HF
+        if not HF.ledger_ok():
+            return False
+        paid = HF.paid_renders(c["ec_id"])
+        ups = [x for x in d.get("log") or [] if x.get("rv_id") == c["rv_id"] and x.get("status") == "upscaled"]
+        prev = (d.get("rvs") or {}).get(c["rv_id"]) or {}
+        times = [t for t in [_ts(x.get("at")) for x in ups] + ([_ts(prev.get("at"))] if prev.get("status") == "upscaled" else []) if t]
+        if not times or len(ups) >= len(paid):
+            return False
+        last = max(times)
+        return any((_ts(p.get("at")) or last) > last for p in paid)
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def _spend_ok() -> str | None:
@@ -163,6 +230,15 @@ def _mux(video: Path, audio_src: Path, dest: Path, has_audio: bool) -> None:
         raise RuntimeError("audio mux failed: " + (r.stderr or "")[:200])
 
 
+def _dest(c: dict) -> Path:
+    """ap1128 H: the 1080p file of THIS Reel. A generic Reel id (NEW-RV1, RV1) is shared by many cards: one shared name made each
+    upscale overwrite the last, and media_autoclean later sent EC-DRAFT-9CDADBDCAE's video for six other Reels (Nov 28)."""
+    import re as _re
+    rv = str(c.get("rv_id") or "")
+    name = (str(c.get("ec_id")) + "__" + rv) if _re.fullmatch(r"(NEW-)?RV\d+", rv) else rv
+    return WORK / f"{name}-1080.mp4"
+
+
 def upscale_one(c: dict, log=print) -> dict:
     import reel_post as RP
     import reel_workspace as RW
@@ -173,8 +249,14 @@ def upscale_one(c: dict, log=print) -> dict:
         rec["from"] = f"{pi['width']}x{pi['height']}"
         if min(pi["width"], pi["height"]) >= SHORT_MIN:
             return {**rec, "status": "already_1080p"}
+        try:   # [Coder 2026-11-07, COS + Vincent 15:57 ICT] a media-tool output was made FROM the 1080p upscale (its random
+            import media_gate as MG   # crop can leave 1078 px): never upscale it again, or the cleaned file is replaced
+            if min(pi["width"], pi["height"]) >= SHORT_MIN - 16 and MG.sha_of(Path(path)) in MG.registry():
+                return {**rec, "status": "media_tool_output"}
+        except Exception:
+            pass
         WORK.mkdir(parents=True, exist_ok=True)
-        dest = WORK / f"{c['rv_id']}-1080.mp4"
+        dest = _dest(c)   # ap1128 H: per card when the Reel id is generic
         raw, cost = _upscale_file(Path(path), dest)
         po = probe(raw)
         if min(po["width"], po["height"]) < SHORT_MIN or abs(po["duration"] - pi["duration"]) > 0.5 \
@@ -208,6 +290,69 @@ def upscale_one(c: dict, log=print) -> dict:
             Path(path).unlink(missing_ok=True)
 
 
+def no_credit(err) -> bool:
+    """ap1129: True = the provider refused for lack of credit (WaveSpeed: HTTP 400 "Insufficient credits")."""
+    t = str(err or "").lower()
+    return any(m in t for m in NO_CREDIT_MARKS)
+
+
+def _real_tries(rec: dict) -> int:
+    """ap1129: tries that count toward MAX_TRIES. A no-credit failure keeps the tries the Reel had before (old records written
+    before ap1129 carry tries 2 from no-credit answers alone: they count 0)."""
+    if rec.get("status") == "error" and no_credit(rec.get("error")):
+        return int(rec.get("real_tries") or 0)
+    return int(rec.get("tries") or 0)
+
+
+def _funds() -> tuple[float | None, float, float]:
+    """ap1129: (balance $, read at epoch s, upscale floor $) from the free balance read core/grok_recovery keeps fresh (every
+    10 min, read-only). Unreadable -> (None, 0, floor) and the timed wait alone applies."""
+    try:
+        import grok_recovery as GR
+        f, c = GR.funds_read(), GR.cfg()
+        return (None if f.get("balance_usd") is None else float(f["balance_usd"])), float(f.get("at") or 0),             float(c.get("upscale_min_balance_usd") or 0.25)
+    except Exception:  # noqa: BLE001
+        return None, 0.0, 0.25
+
+
+def provider_wait(d: dict, now: datetime | None = None) -> str | None:
+    """ap1129: None = the provider may be called now; else why not. Reads the store's own call log (every upscale call is logged
+    there): the run of no-credit answers since the last success or other answer sets the wait."""
+    n, last = 0, None
+    for x in reversed(d.get("log") or []):
+        if x.get("status") == "upscaled":
+            break
+        if x.get("status") != "error":
+            continue
+        if not no_credit(x.get("error")):
+            break
+        n += 1
+        last = last or _ts(x.get("at"))
+    if not n or not last:
+        return None
+    bal, bat, floor = _funds()        # ap1129: a fresh free balance read under the floor -> no call at all, not even a probe
+    if bal is not None and bal < floor and 0 <= (now or _now()).timestamp() - bat <= FUNDS_FRESH_S:
+        return f"upscale provider out of credits: balance ${bal:.2f} under ${floor:.2f}; waiting for credits (no call)"
+    nxt = last + timedelta(minutes=min(PROVIDER_WAIT_MIN * 2 ** (n - 1), PROVIDER_WAIT_MAX_MIN))
+    if (now or _now()) < nxt:
+        return f"upscale provider out of credits ({n} answers in a row); next try after {nxt.isoformat(timespec='minutes')}"
+    return None
+
+
+def waiting_for_credit() -> int:
+    """ap1129: Reels whose last upscale try failed only because the provider had no credits (they upscale by themselves later)."""
+    if not is_enabled():
+        return 0
+    return sum(1 for r in (load().get("rvs") or {}).values() if r.get("status") == "error" and no_credit(r.get("error")))
+
+
+def _key(c: dict) -> str:
+    """rescue-1113: the record key: the RV id, or card + RV when the id is generic ("RV1", "NEW-RV1"), which many cards share."""
+    import re as _re
+    rv = str(c.get("rv_id") or "")
+    return f"{c.get('ec_id')}:{rv}" if _re.fullmatch(r"(NEW-)?RV\d+", rv) else rv
+
+
 def run(only_rv: str | None = None, dry: bool = False, log=print, now: datetime | None = None) -> dict:
     out = {"done": [], "waiting": None}
     STATE.mkdir(parents=True, exist_ok=True)
@@ -226,36 +371,44 @@ def run(only_rv: str | None = None, dry: bool = False, log=print, now: datetime 
         for c in candidates(now):
             if only_rv and c["rv_id"] != only_rv:
                 continue
-            prev = d["rvs"].get(c["rv_id"]) or {}
-            if prev.get("to_output") == c["output"] or (prev.get("from_output") == c["output"] and prev.get("status") in ("already_1080p", "upscaled")):
+            c = {**c, "rv_key": _key(c)}   # rescue-1113: "RV1" on many cards must not share one record
+            prev = d["rvs"].get(c["rv_key"]) or {}
+            # [Coder 2026-11-07, COS 16:25 ICT] never an RV already upscaled once, never autopost's subtitle copy
+            once = set(d.get("upscaled_once") or []) | {x.get("rv_id") for x in d.get("log") or [] if x.get("status") == "upscaled"}
+            apr = ((_read(STATE / "autopost.json", {}) or {}).get("rvs") or {}).get(c["rv_id"]) or {}
+            if apr.get("captioned_output") == c["output"] and not str(apr.get("captions_kept") or "").startswith("render"):
+                continue   # checklist-1203: only OUR subtitle copy is skipped; a render kept with its own captions is upscaled
+            if c["rv_key"] in once and not _new_render_since(c, d):   # remakeup-1110: one more only for a NEW paid render
                 continue
-            if prev.get("from_output") == c["output"] and prev.get("status") == "error" and int(prev.get("tries") or 0) >= MAX_TRIES and not only_rv:
+            if prev.get("to_output") == c["output"] or (prev.get("from_output") == c["output"] and prev.get("status") in ("already_1080p", "upscaled", "media_tool_output")):
+                continue
+            if prev.get("from_output") == c["output"] and prev.get("status") == "error" and _real_tries(prev) >= MAX_TRIES and not only_rv:
                 continue
             todo.append(c)
         out["todo"] = [c["rv_id"] for c in todo]
         if dry or not todo:
             return out
         for c in todo:
-            prev = d["rvs"].get(c["rv_id"]) or {}
+            prev = d["rvs"].get(c["rv_key"]) or {}
             try:
                 path, tmp = __import__("reel_post")._local_file(c["output"])
                 small = min(probe(path)["width"], probe(path)["height"]) < SHORT_MIN
                 if tmp:
                     Path(path).unlink(missing_ok=True)
             except Exception as exc:  # noqa: BLE001
-                d["rvs"][c["rv_id"]] = {"ec_id": c["ec_id"], "from_output": c["output"], "at": _iso(), "status": "error",
+                d["rvs"][c["rv_key"]] = {"ec_id": c["ec_id"], "from_output": c["output"], "at": _iso(), "status": "error",
                                         "error": f"video not readable: {str(exc)[:200]}",
                                         "tries": (int(prev.get("tries") or 0) + 1) if prev.get("from_output") == c["output"] else 1}
                 _write(d)
                 continue
             if not small:
-                d["rvs"][c["rv_id"]] = {"ec_id": c["ec_id"], "from_output": c["output"], "at": _iso(), "status": "already_1080p"}
+                d["rvs"][c["rv_key"]] = {"ec_id": c["ec_id"], "from_output": c["output"], "at": _iso(), "status": "already_1080p"}
                 _write(d)
                 continue
             if used >= int(cfg["daily_max"]):
                 out["waiting"] = f"daily_max {cfg['daily_max']} reached"
                 break
-            why = _spend_ok() if not UPSCALE_HOOK else None
+            why = provider_wait(d, now) or (_spend_ok() if not UPSCALE_HOOK else None)   # ap1129: no credits -> wait, no call
             if why:
                 out["waiting"] = why
                 break
@@ -263,14 +416,20 @@ def run(only_rv: str | None = None, dry: bool = False, log=print, now: datetime 
                 r = upscale_one(c, log)
             except Exception as exc:  # noqa: BLE001
                 r = {"ec_id": c["ec_id"], "from_output": c["output"], "at": _iso(), "status": "error", "error": f"{type(exc).__name__}: {str(exc)[:240]}",
-                     "tries": (int(prev.get("tries") or 0) + 1) if prev.get("from_output") == c["output"] else 1}
-            d["rvs"][c["rv_id"]] = r
-            d["log"].append({"at": _iso(), "rv_id": c["rv_id"], "status": r["status"], "error": r.get("error"), "cost_usd_est": r.get("cost_usd_est")})
+                     "tries": (_real_tries(prev) + 1) if prev.get("from_output") == c["output"] else 1}
+                if no_credit(r["error"]):   # ap1129: the provider is out, not the Reel: keep its tries
+                    r["tries"] = r["real_tries"] = _real_tries(prev) if prev.get("from_output") == c["output"] else 0
+                    r["no_credit"] = True
+            d["rvs"][c["rv_key"]] = r
+            if r["status"] == "upscaled":
+                d["upscaled_once"] = sorted(set(d.get("upscaled_once") or []) | {c["rv_key"]})
+            d["log"].append({"at": _iso(now), "rv_id": c["rv_id"], "status": r["status"], "error": r.get("error"), "cost_usd_est": r.get("cost_usd_est")})
             used += r["status"] == "upscaled"
             out["done"].append({"rv_id": c["rv_id"], "status": r["status"], **({"error": r["error"]} if r.get("error") else {})})
             log(f"{c['rv_id']}: {r['status']} {r.get('from', '')} -> {r.get('to', '')} {r.get('error', '')}")
             _write(d)
-            break                                        # one paid upscale per run (5-min timer)
+            if r["status"] in ("upscaled", "error"):
+                break                                    # one paid upscale per run (5-min timer); free results go on (rescue-1113)
     return out
 
 

@@ -75,8 +75,15 @@ class StoryboardPipelineTests(unittest.TestCase):
         self.patch.start()
         self.ri = patch.object(RI, "get", return_value=intelligence())
         self.ri.start()
+        # 1115t: the live wavespeed.models config no longer lists gpt_image_edit, so C.model() raises. These tests check the
+        # storyboard package logic, not the config, so the image model name is stubbed (the config gap is reported separately).
+        from core import config_loader as _C
+        _real = _C.model
+        self.cm = patch.object(_C, "model", side_effect=lambda n: "gpt-image-2-5-sunburst-image-to-image" if n == "gpt_image_edit" else _real(n))
+        self.cm.start()
 
     def tearDown(self):
+        self.cm.stop()
         self.ri.stop()
         self.patch.stop()
         self.tmp.cleanup()

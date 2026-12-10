@@ -31,8 +31,8 @@ STAGE_A = ("stage_a", "usr_repair", "pvr_repair")
 PRODUCTION = ("production", "stage_b", "c1", "c2")
 A_PASS = {"PASS", "A_PASS_PENDING_PVR", "A_PASS"}
 ORDER = ("not_started", "qualifying", "failed_qualification", "qualified", "stage_a", "production", "archived")
-LABEL = {"not_started": "Ready, no test yet", "qualifying": "Qualifying (test running)",
-         "failed_qualification": "Failed qualification (not replaced yet)", "qualified": "Qualified, no role yet",
+LABEL = {"not_started": "Ready for Stage A", "qualifying": "Legacy (merged into Stage A)",
+         "failed_qualification": "Legacy (merged into Stage A)", "qualified": "Ready for Stage A",
          "stage_a": "Stage A", "production": "Production", "archived": "Archived / replaced"}
 COLUMN = {"not_started": "ready", "qualifying": "qualifying", "failed_qualification": "failed", "qualified": "qualified",
           "stage_a": "stage_a", "production": "production"}
@@ -65,11 +65,50 @@ def _decision(t) -> str | None:
     return (((t.get("qualification_read") or {}).get("decision") or {}).get("value"))
 
 
+# up-1129 B (Nov 29): ONE definition of "this Stage A test is still running", shared by account_stage (classify), the hourly card
+# maker (core/auto_tests.ensure) and - after its re-pin - the Stage A starter (core/test_reels.cmd_stage_a). A Stage A family test
+# with a recorded verdict (qualification_read.decision: FAIL by the owner, PASS by a rule, ...) is decided, so it is not running,
+# even when nobody set its `failed` field (camp_0010: owner FAIL Nov 6, never marked failed, her account sat idle 3 weeks).
+# What counts as failed is NOT changed: this never reads or writes `failed` beyond "a failed test is not running".
+def stage_a_running(t) -> bool:
+    return (isinstance(t, dict) and t.get("ofm_stage") in STAGE_A and not t.get("failed") and not t.get("archived")
+            and not _decision(t))
+
+
+def verdict(t) -> dict:
+    """The recorded verdict of a test ({} when none): {"value", "by", "at"}."""
+    d = ((t or {}).get("qualification_read") or {}).get("decision") or {}
+    return d if d.get("value") else {}
+
+
+def _cluster_key(x) -> str:
+    """A test (its strategy_cluster) or a bare cluster id -> one comparable key ("c5", "C5 doorstep" -> "C5"; "NC13" -> "NC13")."""
+    t = x if isinstance(x, dict) and "strategy_cluster" in x else {"strategy_cluster": x}
+    return str(_cid(t) or "").strip().upper()
+
+
+def passed_on(tests, pid, cluster) -> dict | None:
+    """A Stage A family test of this account that PASSED (recorded verdict) on this cluster: a second identical test is not opened."""
+    want = _cluster_key(cluster)
+    for t in tests or []:
+        if (isinstance(t, dict) and t.get("profile_id") == pid and t.get("ofm_stage") in STAGE_A and not t.get("archived")
+                and str(_decision(t) or "").upper() in A_PASS and want and _cluster_key(t) == want):
+            return t
+    return None
+
+
+def decided_open(tests, pid) -> list:
+    """Stage A family tests of this account with a recorded verdict but no `failed` / `archived` mark: decided (not running) by
+    stage_a_running, yet counted as running by any check that looks at `failed` only (the pinned test_reels.cmd_stage_a today)."""
+    return [t for t in tests or [] if isinstance(t, dict) and t.get("profile_id") == pid and t.get("ofm_stage") in STAGE_A
+            and not t.get("failed") and not t.get("archived") and _decision(t)]
+
+
 def _cid(t):
+    import vertical_id as _VID
     sc = t.get("strategy_cluster")
     raw = ((sc or {}).get("id") or (sc or {}).get("label")) if isinstance(sc, dict) else sc
-    m = re.match(r"\s*(C\d+)", str(raw or ""), re.I)
-    return m.group(1).upper() if m else (str(raw) if raw else None)
+    return _VID.norm_id(raw) or (str(raw) if raw else None)
 
 
 def _overrides() -> dict:
@@ -100,7 +139,7 @@ def classify(p: dict, tests: list[dict], verdicts: dict | None = None, groups: l
     gate = lambda t: (verdicts.get(t.get("id")) or {}).get("gate_status")
     qualified = any(_decision(t) == "QUALIFY" or gate(t) == "PASS" for t in quals)
     qualifying = [t for t in quals if not t.get("failed") and not _decision(t) and gate(t) not in ("PASS",)]
-    stage_a = [t for t in mine if t.get("ofm_stage") in STAGE_A and not t.get("failed") and not _decision(t)
+    stage_a = [t for t in mine if stage_a_running(t)          # up-1129 B: the shared check (same answer as before)
                and gate(t) not in ("PASS", "BELOW_TARGET")]
     a_passed = [t for t in mine if t.get("ofm_stage") in STAGE_A and str(_decision(t) or "") in A_PASS]
     prod_tests = [t for t in mine if t.get("ofm_stage") in PRODUCTION and not t.get("failed")]
@@ -113,10 +152,11 @@ def classify(p: dict, tests: list[dict], verdicts: dict | None = None, groups: l
     ovr_ids = sorted({c for c in map(_cid, ovr) if c})
     archived = bool(p.get("archived") or p.get("discarded"))
     qfail = p.get("qualification_failure")
+    # drop-qual-1207: setup-complete accounts enter Stage A directly (zero new qualifying/failed_qualification transitions)
     reached_past = bool(ids or stage_a or a_passed)
-    qualified_ever = bool(qualified or reached_past)
+    setup_incomplete = bool(p.get("setup_incomplete") or p.get("in_setup"))
+    qualified_ever = bool((not archived and not setup_incomplete) or qualified or reached_past)
     replaced = next((t for t in reversed(quals) if _decision(t) == "REPLACE"), None)
-    failed_q = (bool(quals) or bool(qfail)) and not qualified_ever and not qualifying
     if archived:
         stage = "archived"
     elif ids:
@@ -124,11 +164,7 @@ def classify(p: dict, tests: list[dict], verdicts: dict | None = None, groups: l
     elif stage_a:
         stage = "stage_a"
     elif qualified_ever:
-        stage = "qualified"
-    elif qualifying:
-        stage = "qualifying"
-    elif failed_q:
-        stage = "failed_qualification"
+        stage = "qualified"  # internal alias kept for pinned callers; display label is "Ready for Stage A"
     else:
         stage = "not_started"
     via = None
@@ -261,6 +297,9 @@ def levels(s: dict, rows: list[dict]) -> dict:
     for k, v in lv.items():
         v["reached"] = v["done"] > 0
         v["preparing"] = 0
+    # R-QUAL-FLOW (2026-11-08): accounts in setup (no Test yet) are on the way to Level 3, so the tracker says "N on the way",
+    # not "nothing is moving" (the current level still follows in_progress only)
+    lv["3"]["preparing"] = int(s.get("not_started") or 0)
     work = [k for k in LEVEL_KEYS if lv[k]["in_progress"] > 0]
     current = work[-1] if work else None
     return {"levels": lv, "current": current, "accounts": len(live)}
@@ -285,7 +324,7 @@ def overlay_operating_state(state: dict) -> dict:
         if k in L["levels"]:
             v = L["levels"][k]
             j["progress"] = {"done": v["done"], "of": v["of"], "needed": s.get("target") if k == "3" else None,
-                             "in_progress": v["in_progress"], "preparing": 0, "label": v["label"],
+                             "in_progress": v["in_progress"], "preparing": v.get("preparing", 0), "label": v["label"],
                              **({"note": v["note"]} if v.get("note") else {})}
             j["reached"] = v["reached"]
             if v.get("via_override") is not None:
@@ -370,6 +409,11 @@ if __name__ == "__main__":
             age = 999
         if age < 60:
             time.sleep(60 - age)
+        try:  # state-memo-1129 (Coder): one parsed copy per file version for this short run (987 -> 53 parses, 24 -> 12 s)
+            import state_memo
+            state_memo.install()
+        except Exception:  # noqa: BLE001  no memo = the old (slower) reads
+            pass
         print(json.dumps(write_snapshot(), default=str))
     else:
         d = build(fresh=True)

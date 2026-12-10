@@ -26,11 +26,13 @@ export interface Topic {
 export const TOPICS:Topic[]=[
   // The basics: what she would want to know about a guy she just started texting.
   {id:'name',kind:'basic',ask:'his name (you do not know it yet)',covers:'his name'},
+  {id:'age',kind:'basic',ask:'how old he is, or what year he was born',share:'that you are 19 (playful — if he is older, older guys are fun)',covers:'his age'},
   {id:'from',kind:'basic',ask:'where he is from',covers:'where he is from'},
   {id:'work',kind:'basic',ask:'what he does for work',share:'what you have been busy with today (your studies or work, as in Her facts)',covers:'his work'},
   {id:'day',kind:'basic',ask:'how his day is going',covers:'his day'},
   // Right now: everyday, random, by her local time.
   {id:'rn',kind:'now',ask:'what he is up to right now',share:'what you are doing right now, one specific thing (lying in bed scrolling, just got out of the shower, making food)',covers:'what he is doing'},
+  {id:'vibe',kind:'now',ask:'if he is behaving tonight or up to trouble 😉',share:'that you are bored in your room scrolling rn'},
   {id:'food',kind:'now',ask:'what he ate today',share:'what you ate today, something specific and real (like "just had some steak and it was so good")'},
   {id:'coffee',kind:'now',ask:'if he is a coffee person and how he takes it',share:'your coffee order, or that you just woke up',hours:[5,12]},
   {id:'tonight',kind:'now',ask:'what he is doing tonight',share:'your plans tonight (staying in, a show, a bath)',hours:[16,23],covers:'what he is doing'},
@@ -41,12 +43,8 @@ export const TOPICS:Topic[]=[
   {id:'pets',kind:'now',ask:'if he has any pets, or if he is a dog or a cat person',share:'your pet (from Her facts), or the one you want'},
   {id:'weekend',kind:'now',ask:'what he is doing this weekend',share:'your weekend plans',covers:'his weekend'},
   // Fun and random: easy to answer, they give the chat energy.
-  {id:'wyr',kind:'fun',ask:'a fun would-you-rather (beach or mountains, pizza or tacos, a night in or a night out)'},
-  {id:'teleport',kind:'fun',ask:'where he would go if he could teleport anywhere right now',share:'where you would go'},
   {id:'order',kind:'fun',ask:'his go-to fast food order',share:'yours'},
   {id:'guilty',kind:'fun',ask:'his guilty pleasure (a show, a food, a song)',share:'yours, a little embarrassing'},
-  {id:'kid',kind:'fun',ask:'what he wanted to be when he was a kid',share:'what you wanted to be'},
-  {id:'talent',kind:'fun',ask:'if he has any random talents',share:'a silly talent of yours'},
   {id:'spontaneous',kind:'fun',ask:'the most spontaneous thing he has ever done',share:'yours, in a few words'},
   // Bridges toward flirting (build stage, after rapport): about him and her, attraction, dating.
   {id:'type',kind:'bridge',ask:'what his type is',share:'a playful hint that you might be it'},
@@ -96,7 +94,7 @@ export function nextTopic(c:TopicContext):Topic|undefined{
   const name=TOPICS[0];
   // Not on his first two turns (opener check 2026-10-12: "what's ur name btw" as her first question read as an interrogation).
   if(c.early!==false&&fits(name)&&(c.turn??99)>=3)return name;
-  const him=c.himFacts.filter(f=>!used.has(`him:${f.key}`)).map(f=>({id:`him:${f.key}`,kind:'him' as const,ask:`more about his ${f.key} (${f.value.slice(0,80)}), like you remembered it and are curious`}));
+  const him=c.himFacts.filter(f=>!used.has(`him:${f.key}`)).map(f=>({id:`him:${f.key}`,kind:'him' as const,ask:`more about ${f.key.startsWith('noted: ')?'it':`his ${f.key}`} (${f.value.slice(0,80)}), like you remembered it and are curious`}));
   const pool=[...TOPICS.filter(fits),...him];
   if(!pool.length)return undefined;
   const w=weights(c),kinds=(Object.keys(w) as TopicKind[]).filter(k=>pool.some(t=>t.kind===k));

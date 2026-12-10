@@ -1,0 +1,90 @@
+TAP version 13
+# (node:3344) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node.EXE --trace-warnings ...` to show where the warning was created)
+# Subtest: actual native face_swap uses saved prompt/model and owned ordered references without effects
+ok 1 - actual native face_swap uses saved prompt/model and owned ordered references without effects
+  ---
+  duration_ms: 44.9523
+  type: 'test'
+  ...
+# Subtest: actual native single_image preserves separate saved setting and native fallback constants
+ok 2 - actual native single_image preserves separate saved setting and native fallback constants
+  ---
+  duration_ms: 12.4576
+  type: 'test'
+  ...
+# Subtest: actual native clone frame expands identity image into QA-gated motion and separate approval
+ok 3 - actual native clone frame expands identity image into QA-gated motion and separate approval
+  ---
+  duration_ms: 4.3867
+  type: 'test'
+  ...
+# Subtest: actual native clone without frame stays one motion job using saved first identity ref
+ok 4 - actual native clone without frame stays one motion job using saved first identity ref
+  ---
+  duration_ms: 3.4701
+  type: 'test'
+  ...
+# Subtest: actual native prompt library exact saved prompt, suffix, aspect and count
+ok 5 - actual native prompt library exact saved prompt, suffix, aspect and count
+  ---
+  duration_ms: 10.1605
+  type: 'test'
+  ...
+# Subtest: actual native Playground video uses saved schema and native character reference prepend
+ok 6 - actual native Playground video uses saved schema and native character reference prepend
+  ---
+  duration_ms: 5.3007
+  type: 'test'
+  ...
+# Subtest: actual native Playground reference limit and scalar input preserve native values
+ok 7 - actual native Playground reference limit and scalar input preserve native values
+  ---
+  duration_ms: 3.6569
+  type: 'test'
+  ...
+# Subtest: deterministic immutable plan fingerprints include exact source settings catalog and caller counts
+ok 8 - deterministic immutable plan fingerprints include exact source settings catalog and caller counts
+  ---
+  duration_ms: 10.558
+  type: 'test'
+  ...
+# Subtest: strict native owner, tenant, mode, revision and owned asset boundaries
+ok 9 - strict native owner, tenant, mode, revision and owned asset boundaries
+  ---
+  duration_ms: 4.6425
+  type: 'test'
+  ...
+# Subtest: closed caller fields reject identity, budget, approval, paths, URLs and forged dependency objects
+ok 10 - closed caller fields reject identity, budget, approval, paths, URLs and forged dependency objects
+  ---
+  duration_ms: 0.8384
+  type: 'test'
+  ...
+# Subtest: missing cached model/schema, wrong types/enums/ranges, unknown params and raw media URL deny
+ok 11 - missing cached model/schema, wrong types/enums/ranges, unknown params and raw media URL deny
+  ---
+  duration_ms: 14.6243
+  type: 'test'
+  ...
+# Subtest: bounded jobs, frame mapping, native character/source requirements and asset kind remain native
+ok 12 - bounded jobs, frame mapping, native character/source requirements and asset kind remain native
+  ---
+  duration_ms: 5.9037
+  type: 'test'
+  ...
+# Subtest: legacy hazards explicitly retained; no automatic chain, retry, upload, model refresh or submission
+ok 13 - legacy hazards explicitly retained; no automatic chain, retry, upload, model refresh or submission
+  ---
+  duration_ms: 4.3062
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 212.0507

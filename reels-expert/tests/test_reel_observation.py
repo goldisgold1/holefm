@@ -139,12 +139,11 @@ class OnePerEc(Base):
             self.assertIn("Grok Analyst", est["reader"])
 
     def test_reader_by_stage(self):
-        with mock.patch("config_loader.get", side_effect=lambda k, d=None: d), mock.patch("config_loader.key", return_value="k"):
-            local = RO._clients(None, [], "stage_a")
-            self.assertEqual([type(c).__name__ for c in local], ["CodexWorkerClient", "ClaudeWorkerClient"])
-            with mock.patch.object(RO, "_counted_gemini", return_value=FakeClient({})):
-                b = RO._clients(None, [], "stage_b")
-            self.assertEqual([type(c).__name__ for c in b], ["FakeClient", "ClaudeWorkerClient"])
+        # v201: no Codex / Claude / Gemini video reader is left; every stage raises and points at the Grok Analyst
+        for stage in ("stage_a", "stage_b"):
+            with self.assertRaises(RuntimeError) as cm:
+                RO._clients(None, [], stage)
+            self.assertIn("Grok Analyst", str(cm.exception))
 
 
 class Requests(Base):
@@ -162,7 +161,7 @@ class Requests(Base):
             self.assertEqual(req["status"], "queued")
             with self.assertRaises(ValueError):
                 RO.request_test("camp_9", owner="Vincent", approved_usd=0.2)        # one queued request per Test
-            with mock.patch.object(RO, "analyze_test", return_value={"analyzed": [{"flags": [1]}], "failed": [], "cost_usd": 0.12}):
+            with mock.patch.object(RO, "_grok_request", return_value=("done", {"flags": 1})):   # v201: the Grok Analyst is the only reader
                 out = RO.run_requests(log=lambda m: None)
             self.assertEqual(out[0]["status"], "done")
             self.assertEqual(RO._requests()["requests"][0]["result"]["flags"], 1)
@@ -197,11 +196,18 @@ class GrokAnalyst(Base):
 
     def test_save_analysis_is_a_draft_and_checked(self):
         base = {"content_id": "ig:AAAA002", "kind": "source_filter", "cluster_fit": {"c2": 70},
-                "brand_she_is_not": {"pass": True, "violations": []}, "us_rubric": {"score": 80}}
+                "brand_she_is_not": {"pass": True, "violations": []},
+                "us_rubric": {"score": 80, "breakdown": {"language": 24, "cultural_specificity": 20, "non_primitive_hook": 16}},
+                "icp_fit": {"pass": True, "why": "ICP-01 desire fits"}, "positioning_fit": {"pass": True, "why": "POS-01 fits"},
+                "frames": [{"at": "0.0", "seen": "she opens the door"}],
+                "transcript": [{"start": 0.0, "end": 2.0, "text": "Here you go, sir."}]}
+        import source_video_fit as SVF   # v201: one read scores EVERY judge cluster
+        base["cluster_fit"] = {i: 70 for i in SVF.judge_ids()}
         with mock.patch.object(RO, "find_media", return_value=None):
             rec = RO.save_analysis(base, by="Vincent", request_id="grok-analyst-1")
-            self.assertEqual((rec["usable"], rec["model"], rec["filter_checks"]["cluster_fit"]), (False, "grok-analyst (video)", {"C2": 70}))
-            for bad in ({**base, "us_rubric": None}, {**base, "brand_she_is_not": {"pass": False, "violations": []}},
+            self.assertEqual((rec["usable"], rec["model"], rec["filter_checks"]["cluster_fit"]), (False, "grok-analyst (video)", {i: 70 for i in SVF.judge_ids()}))
+            RO.save_analysis({**base, "icp_fit": None, "positioning_fit": None}, by="Vincent", request_id="grok-analyst-3")   # noicp-1202: labels optional
+            for bad in ({**base, "us_rubric": None}, {**base, "positioning_fit": {"pass": True}},
                         {**base, "hook_structure": {"nope": {}}}, {**base, "kind": "x"}):
                 with self.assertRaises(ValueError):
                     RO.save_analysis(bad, by="Vincent", request_id="grok-analyst-2")

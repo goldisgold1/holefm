@@ -45,6 +45,7 @@ LEARN = STATE / "test_learnings.json"
 ICT = timezone(timedelta(hours=7))
 ACTOR_VERDICT = "Analyst (auto-verdict, rule-recorded)"
 ACTOR_ROUTE = "Chief of Staff (auto-verdict routing)"
+ACCTFAIL = "acctfail-"   # acctfail-1201: request id prefix of Elle's one card per failed account (core/autoloop.ACCTFAIL_KEY)
 RELEASE = "v231"
 WORDS = ('Vincent 2026-10-29 07:09 ICT "Clearly u didnt put loops in to resolve shit 1) resolve it 2) owner agent updare it or '
          'you whatever is efficinet"')
@@ -200,11 +201,13 @@ def _short(handle: str | None, *labels: str | None) -> list[str]:
     return out
 
 
-def _find_card(tasks: dict, tid: str, names: list[str]) -> dict | None:
+def _find_card(tasks: dict, tid: str, names: list[str], pid: str | None = None) -> dict | None:
     if KNOWN_CARDS.get(tid) in tasks:
         return tasks[KNOWN_CARDS[tid]]
     for t in tasks.values():
         if t.get("source_key") in (f"manual:autoloop-replace-{tid}", f"manual:autoverdict-replace-{tid}"):
+            return t
+        if pid and t.get("source_key") == f"manual:{ACCTFAIL}{pid}":   # acctfail-1201: Elle's one card, keyed by the account
             return t
     for t in tasks.values():   # an open COO card that already asks for this account's replacement (e.g. IG9)
         title = str(t.get("title") or "")
@@ -225,7 +228,7 @@ def _replace(c: dict, d: dict, live: bool, rec: dict, report: dict) -> None:
     prof = next((p for p in F.profiles(include_archived=True, include_bonus=True) if p.get("id") == pid), {}) if pid else {}
     names = _short(AST._handle(prof.get("label"), pid), prof.get("label"), c.get("name"))
     WP, _rev, tasks = _board()
-    card = _find_card(tasks, tid, names)
+    card = _find_card(tasks, tid, names, pid)
     today = _now().astimezone(ICT).date().isoformat()
     # 1) ONE COO card
     if not card and live:
@@ -233,7 +236,7 @@ def _replace(c: dict, d: dict, live: bool, rec: dict, report: dict) -> None:
         msg = AL._operator_card({"test_id": tid, "account": names[-1] if names else pid, "rule": "R1" if by.startswith("rule") else "owner",
                                  "by": by, "basis": d.get("basis"), "summary": f"replace {names[-1] if names else pid}"})
         _WP, _r, tasks = _board()
-        card = _find_card(tasks, tid, names)
+        card = _find_card(tasks, tid, names, pid)
         audit("follow_on_card", tid, "R3", f"{tid} decision REPLACE by {by} at {d.get('at')}", ACTOR_ROUTE, None,
               {"card": (card or {}).get("id"), "result": msg})
     if card:
@@ -246,10 +249,14 @@ def _replace(c: dict, d: dict, live: bool, rec: dict, report: dict) -> None:
                   {"scheduled_date": None}, {"scheduled_date": today})
     else:
         rec["card"] = None
-    # 2) the COO problem (v230: card -> Self to-do -> War Map + Calendar), one per Test forever (key)
+    # 2) the COO problem (v230: card -> Self to-do -> War Map + Calendar), one per Test forever (key). acctfail-1201: none beside
+    #    Elle's account card, her ONE item (a solved problem would also close its linked card)
+    one = bool(card) and str(card.get("source_key") or "").startswith(f"manual:{ACCTFAIL}")
+    if one:
+        rec["problem"] = "none beside Elle's account card (her one item, acctfail-1201)"
     try:
         import problems as PB
-        if live:
+        if live and not one:
             r = PB.log(title=f"Replace account {names[-1] if names else pid}: prepare a new account", owner="coo",
                        raised_by="Autopilot (auto-verdict)", kind="physical",
                        details=(f"Qualification {tid} recorded REPLACE ({by}, {_ict(d.get('at'))}). Hands-on: prepare the replacement "
@@ -289,13 +296,24 @@ def _replace(c: dict, d: dict, live: bool, rec: dict, report: dict) -> None:
         rec["archive"] = "would archive (preview)"
 
 
-def _card(kind: str, owner: str, title: str, details: str, tid: str, key: str, live: bool, links_ok: bool = True) -> dict | None:
-    """One card per key (request id v231-<key>); returns {id, ...} or None in preview."""
+def _flag_notice(card: dict, key: str) -> dict:
+    """notice=True (Coder 2026-11-12): a dated notice card; notice_cards.sweep() cancels it once its date has passed."""
+    try:
+        import notice_cards as NC
+        NC.flag(card["id"], key, card.get("date"))
+    except Exception:  # noqa: BLE001 - flagging must never stop the card
+        pass
+    return card
+
+
+def _card(kind: str, owner: str, title: str, details: str, tid: str, key: str, live: bool, links_ok: bool = True, notice: bool = False) -> dict | None:
+    """One card per key (request id v231-<key>); returns {id, ...} or None in preview. notice=True flags it as an auto-closing dated notice."""
     import work_planning as WP
     _wp, _rev, tasks = _board()
     hit = next((t for t in tasks.values() if t.get("source_key") == f"manual:v231-{key}"), None)
     if hit:
-        return {"id": hit["id"], "owner": hit.get("owner"), "title": hit.get("title"), "date": hit.get("scheduled_date")}
+        res = {"id": hit["id"], "owner": hit.get("owner"), "title": hit.get("title"), "date": hit.get("scheduled_date")}
+        return _flag_notice(res, key) if notice else res
     if not live:
         return None
     patch = {"kind": kind, "owner": owner, "title": title[:200], "details": details[:2000],
@@ -311,7 +329,8 @@ def _card(kind: str, owner: str, title: str, details: str, tid: str, key: str, l
             raise
     t = r["task"]
     audit("follow_on_card", t["id"], "R2/R6 follow-on", f"{tid}: {title[:160]}", ACTOR_ROUTE, None, {"card": t["id"], "owner": owner})
-    return {"id": t["id"], "owner": owner, "title": t.get("title"), "date": t.get("scheduled_date")}
+    res = {"id": t["id"], "owner": owner, "title": t.get("title"), "date": t.get("scheduled_date")}
+    return _flag_notice(res, key) if notice else res
 
 
 def _next_clusters(c: dict) -> list:
@@ -399,6 +418,16 @@ def follow_ons(live: bool, report: dict, store: dict) -> None:
             rec["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
             report["errors"].append((tid, rec["error"]))
         rec["text"] = _text(tid, rec)
+    try:   # judge-1203 part 2: one verdict card per decided Test (state/verdict_cards.json), read by the pick, the map and the Scraper
+        import judge as _J
+        try:
+            import autoloop as _AL
+            recs = (_AL._load(_AL.STATUS, {}) or {}).get("verdict_window") or {}
+        except Exception:  # noqa: BLE001  no window record = the card carries the decision time only
+            recs = {}
+        report["cards"] = _J.write_cards(camps, recs) if live else "preview: no cards written"
+    except Exception as exc:  # noqa: BLE001  said in the report, never stops the follow-ons
+        report["errors"].append(("verdict_cards", f"{type(exc).__name__}: {str(exc)[:200]}"))
 
 
 def _same_cluster(a: dict, b: dict) -> bool:
@@ -493,6 +522,13 @@ def run(live: bool = True, did: list | None = None, exceptions: dict | None = No
         ambiguous(exceptions or {}, live, report)
     except Exception as exc:
         report["errors"].append(("ambiguous", f"{type(exc).__name__}: {str(exc)[:200]}"))
+    try:   # ap1129 STG: Stage A lift records + bench cards (R-STAGEA-LIFT) and the weekly views guide (R-VIEWS-TARGET); both do
+        import stagea_lift as _SL   # nothing until their rule is in force
+        import views_target as _VT
+        report["stagea_lift"] = _SL.sweep(live)
+        report["views_target"] = _VT.weekly(live)
+    except Exception as exc:
+        report["errors"].append(("stagea_lift", f"{type(exc).__name__}: {str(exc)[:200]}"))
     try:   # the connector's roadmap snapshot follows the stage at once
         import account_stage as AST
         fp = list(AST._fingerprint())

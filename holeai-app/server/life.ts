@@ -8,6 +8,7 @@
 //    can edit it and her edits win for that day.
 // Per fan, the told log: what she already told him, so she continues a thread ("less blood today") instead of repeating it.
 import {randomUUID} from 'node:crypto';
+import {modelExtras} from './model-stack.ts';// V4 models: reasoning off (2026-11-29)
 import type {Engine} from './engine.ts';
 import type {AIConfig,Conversation,Creator,Decision,Media} from '../shared/types.ts';
 
@@ -153,7 +154,7 @@ async function json<T>(engine:Engine,creatorId:string,role:string,name:string,pr
     // frees its slot). Her day is not held to the background share: every reply that day reads it.
     const result=await engine.ai.run({lane:'background'},async()=>{
       const response=await engine.transport('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:AbortSignal.timeout(60_000),headers:{Authorization:`Bearer ${provider.key}`,'Content-Type':'application/json','X-OpenRouter-Title':'hole.fm'},
-        body:JSON.stringify({model:brain.model,max_tokens:maxTokens,temperature:0.8,provider:{data_collection:'deny',require_parameters:true,...(brain.providerOnly?.length?{only:brain.providerOnly}:{})},
+        body:JSON.stringify({...modelExtras(brain.model),model:brain.model,max_tokens:maxTokens,temperature:0.8,provider:{data_collection:'deny',require_parameters:true,...(brain.providerOnly?.length?{only:brain.providerOnly}:{})},
           response_format:{type:'json_schema',json_schema:{name,strict:true,schema:{type:'object',properties,required:Object.keys(properties),additionalProperties:false}}},
           messages:[{role:'system',content:system},{role:'user',content:user}]})});
       return response.ok?await response.json():undefined;

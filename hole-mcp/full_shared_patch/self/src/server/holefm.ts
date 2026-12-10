@@ -1,6 +1,7 @@
 import { addDateKeyDays, localDateKey } from '../shared/dates.js'
 import { moveTaskToDate } from '../shared/planning-period.js'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { planningDay } from '../shared/planning-rows.js'
 import type { EntityRecord } from '../shared/contracts.js'
 import type { BusinessTest, ConquerProduction } from '../shared/business-tests.js'
@@ -12,6 +13,7 @@ import { OrganizationError } from './organizations.js'
 import { createSecretCipher, deriveKey } from './secret-box.js'
 import type { ServerStore } from './store.js'
 import type { WorkspaceRuntime } from './workspace.js'
+import { GAME_MONEY_SINCE_KEY } from './game-events.js'
 
 // hole.fm Marketing in Self (owner 2026-10-15: "in the War map, the Goals page or any configuration page it automatically shows
 // what the business did, with an optional button to add this goal / metric / task / project"). Marketing decides and measures;
@@ -51,7 +53,11 @@ export type BusinessView = {
 
 /** One task list (owner 2026-10-21): Marketing's cheap sync answer, polled every few seconds. */
 export type BusinessOwner = { id: string; label: string; title: string; login: string }
-export type BusinessSync = { stamp: string; plan: NonNullable<BusinessView['plan']>; tasks: BusinessTask[]; owners: BusinessOwner[]; at?: string }
+export type BusinessSync = { stamp: string; plan: NonNullable<BusinessView['plan']>; tasks: BusinessTask[]; owners: BusinessOwner[]; at?: string
+  /** Empire HUD feed (hole.fm core/game_events.py): events, objective, read_at, feed_stale. Applied by game-events.ts. */
+  game?: unknown
+  /** Nov 18: per-person HUD feeds ({ Elle: { title: 'coo', ... } }); applied to the member with that title, money off. */
+  game_people?: unknown }
 export type SyncPerson = { owner: boolean; username?: string; title?: string }
 
 const PLAN_OPEN = new Set(['planned', 'in_progress', 'blocked'])
@@ -70,7 +76,17 @@ export class HoleFmBridge {
   private readonly syncs = new Map<string, BusinessSync>()
 
   constructor(private readonly store: ServerStore, private readonly masterKey: Buffer | undefined, private readonly baseUrl: string,
-    private readonly fetchImpl: typeof fetch = fetch) {}
+    private readonly fetchImpl: typeof fetch = fetch,
+    /** Empire HUD: file holding the Self-only token hole.fm wants (X-Hud-Token) on reply / seen / wait. Read per call, never logged. */
+    private readonly hudTokenFile?: string) {}
+
+  private hudToken(): string | undefined {
+    if (!this.hudTokenFile) return undefined
+    try { return readFileSync(this.hudTokenFile, 'utf8').trim() || undefined } catch { return undefined }
+  }
+
+  /** False when the HUD token file is missing or empty: the HUD shows replies as off instead of failing on send. */
+  hudTokenAvailable(): boolean { return Boolean(this.hudToken()) }
 
   private key(orgId: string): string { return `holefm_token:${orgId}` }
 
@@ -163,6 +179,81 @@ export class HoleFmBridge {
     const hit = this.cache.get(orgId)
     if (hit) this.cache.set(orgId, { at: hit.at, view: { ...hit.view, plan: body.plan, tasks: body.tasks } })
     return body
+  }
+
+  /** Empire HUD: the last `game` feed hole.fm sent on /api/business-sync for this organization (events, objective, read_at). */
+  game(orgId: string): unknown { return this.syncs.get(orgId)?.game }
+  /** Nov 18: the per-person feeds from the same sync (Elle's HUD). */
+  gamePeople(orgId: string): Array<Record<string, unknown>> {
+    const people = this.syncs.get(orgId)?.game_people
+    return people && typeof people === 'object' ? Object.values(people as Record<string, unknown>).filter((p): p is Record<string, unknown> => Boolean(p) && typeof p === 'object') : []
+  }
+
+  private readonly repliesSent = new Map<string, { ok: boolean; routed?: string }>()
+
+  /**
+   * A reply to a bot text, typed by the person or one of the text's own options (never an invented answer). hole.fm routes it
+   * (decision answer, COS relay or the bot's wake) and is idempotent on mutationId; Self also sends each mutationId once.
+   */
+  async sendReply(orgId: string, input: { id: string; text?: string; option?: string; mutationId: string }): Promise<{ ok: boolean; routed?: string; error?: string }> {
+    const token = this.token(orgId)
+    if (!token) throw new OrganizationError('Connect your organization to Marketing first.', 409)
+    const hud = this.hudToken()
+    if (!hud) throw new OrganizationError('Replies are off: this Self has no HUD token yet.', 503)
+    const key = `${orgId}:${input.mutationId}`
+    const done = this.repliesSent.get(key)
+    if (done) return done
+    const body = { id: input.id, ...(input.text ? { text: input.text } : {}), ...(input.option ? { option: input.option } : {}), mutationId: input.mutationId }
+    let response: Response
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}/api/business-sync/reply`, {
+        method: 'POST', signal: AbortSignal.timeout(20_000),
+        headers: { Authorization: `Bearer ${token}`, 'X-Hud-Token': hud, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body)
+      })
+    } catch {
+      throw new OrganizationError('hole.fm did not answer. Your reply was not sent; try again.', 502)
+    }
+    const answer = await response.json().catch(() => null) as { ok?: boolean; routed?: string; error?: string } | null
+    if (response.status === 501) throw new OrganizationError(answer?.error ?? 'hole.fm cannot route that reply yet.', 501)
+    if (!response.ok || !answer?.ok) throw new OrganizationError(answer?.error ?? 'hole.fm could not deliver that reply.', response.status === 400 ? 400 : 502)
+    const result = { ok: true, ...(answer.routed ? { routed: answer.routed } : {}) }
+    this.repliesSent.set(key, result)
+    if (this.repliesSent.size > 500) this.repliesSent.delete(this.repliesSent.keys().next().value as string)
+    return result
+  }
+
+  /** Texts opened in Self: hole.fm marks them seen too (best effort; Self's own seen state is already saved). */
+  async sendSeen(orgId: string, ids: string[]): Promise<void> {
+    const token = this.token(orgId)
+    const hud = this.hudToken()
+    if (!token || !hud || !ids.length) return
+    await this.fetchImpl(`${this.baseUrl}/api/business-sync/seen`, {
+      method: 'POST', signal: AbortSignal.timeout(20_000),
+      headers: { Authorization: `Bearer ${token}`, 'X-Hud-Token': hud, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ ids: ids.slice(0, 100) })
+    }).catch(() => undefined)
+  }
+
+  /** Empire HUD long-poll: hole.fm answers when something changed (or after `timeout` s). Throws on 404 / any error. */
+  async waitForChange(orgId: string, cursor: string, timeoutS = 25): Promise<{ cursor: string; changed: boolean }> {
+    const token = this.token(orgId)
+    if (!token) throw new Error('Not connected to Marketing.')
+    const hud = this.hudToken()
+    if (!hud) throw Object.assign(new Error('No HUD token: the 10 s poll carries on.'), { retryAfterMs: 60_000 })
+    const query = new URLSearchParams({ since: cursor, timeout: String(timeoutS) })
+    const response = await this.fetchImpl(`${this.baseUrl}/api/business-sync/wait?${query}`, {
+      headers: { Authorization: `Bearer ${token}`, 'X-Hud-Token': hud, Accept: 'application/json' }, signal: AbortSignal.timeout((timeoutS + 10) * 1000)
+    })
+    if (response.status === 429) {
+      const body = await response.json().catch(() => null) as { retry_after?: unknown } | null
+      const seconds = Number(body?.retry_after ?? response.headers.get('retry-after'))
+      throw Object.assign(new Error('hole.fm wait answered 429'), { retryAfterMs: Number.isFinite(seconds) && seconds > 0 ? Math.min(300, seconds) * 1000 : 30_000 })
+    }
+    if (!response.ok) throw new Error(`hole.fm wait answered ${response.status}`)
+    const body = await response.json().catch(() => null) as { cursor?: unknown; changed?: unknown } | null
+    if (!body || typeof body.changed !== 'boolean') throw new Error('hole.fm wait answered without `changed`.')
+    return { cursor: String(body.cursor ?? cursor), changed: body.changed }
   }
 
   /** The Marketing owner (Weekly work "owner") this Self person is: their HoleAI login, else their role title, else the owner is the CEO. */
@@ -353,7 +444,9 @@ export class HoleFmBridge {
    * organization gets it through the Company book. Needs a USD account in the Business book; the owner can recategorize it later.
    */
   postRevenue(workspace: WorkspaceRuntime, view: BusinessView): { posted: number; note?: string } {
-    const days = (view.revenue?.days ?? []).filter((day) => day.usd > 0)
+    // From the first hole.fm game sale on, each sale is in the book on its own (game-events.ts): never post those days twice.
+    const gameSince = workspace.database.getSetting(GAME_MONEY_SINCE_KEY)
+    const days = (view.revenue?.days ?? []).filter((day) => day.usd > 0 && (!gameSince || day.date < gameSince))
     if (!days.length) return { posted: 0 }
     const dashboard = workspace.accounting.dashboard(COMPANY_BOOK_ID)
     const account = dashboard.accounts.find((item) => item.bookId === COMPANY_BOOK_ID && item.currency === 'USD' && !item.archived)

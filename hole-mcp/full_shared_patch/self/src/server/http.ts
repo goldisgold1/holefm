@@ -13,6 +13,9 @@ import type { Account, ServerStore, SessionRecord } from './store.js'
 import { DESKTOP_ONLY_MESSAGE, type WorkspaceRuntime } from './workspace.js'
 import type { WorkspaceManager } from './workspaces.js'
 import { HoleFmBridge } from './holefm.js'
+import { applyGameEvents, recordTextReply } from './game-events.js'
+import { findDayStep, markDayStep } from '../main/game-state.js'
+import { GameLongPoll } from './game-longpoll.js'
 
 const SESSION_COOKIE = 'tos_session'
 const JSON_LIMIT = 2 * 1024 * 1024
@@ -119,7 +122,7 @@ const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmani
 // ── Server ─────────────────────────────────────────────────────────────────
 
 export function createHttpServer({ config, store, workspaces, organizations, masterKey, holefm: bridge }: HttpDependencies): Server {
-  const holefm = bridge ?? new HoleFmBridge(store, masterKey, config.holefmUrl)
+  const holefm = bridge ?? new HoleFmBridge(store, masterKey, config.holefmUrl, fetch, process.env.TOS_HUD_TOKEN_FILE || '/opt/transcendence/hud-reply.token')
   const loginLimiter = new RateLimiter(10, 15 * 60_000)
   const signupLimiter = new RateLimiter(10, 60 * 60_000)
   const inviteLimiter = new RateLimiter(60, 15 * 60_000)
@@ -229,6 +232,61 @@ export function createHttpServer({ config, store, workspaces, organizations, mas
       if (!title || title === 'ceo' || title === 'owner') return owner
       return Boolean(identity?.title) && identity!.title === title
     }
+  // Empire HUD (plan 2026-11-17): the owner's Self is the save file. Each hole.fm game event id is applied once (game-events.ts);
+  // only the agency owner's workspace (Vincent) gets money, RP and texts.
+  const gameOwners = (orgId: string): string[] => [...knownIdentities].filter(([accountId, identity]) => {
+    const membership = store.membershipFor(accountId)
+    if (!membership || membership.org.id !== orgId) return false
+    if (config.ssoKey && !identity?.modes.includes('marketing')) return false
+    return identity?.orgRole ? identity.orgRole === 'owner' : membership.role === 'owner'
+  }).map(([accountId]) => accountId)
+  // Loop v2 (plan 2026-11-18 Task 3): judge closed floor days (drain / refill / streaks) at most every 5 minutes per person.
+  const floorDaysAt = new Map<string, number>()
+  const floorDays = (accountId: string, workspace: { database: { reconcileFloorDays(now?: Date): number } }): number => {
+    const last = floorDaysAt.get(accountId) ?? 0
+    if (Date.now() - last < 300_000) return 0
+    floorDaysAt.set(accountId, Date.now())
+    return workspace.database.reconcileFloorDays(new Date())
+  }
+  const applyGame = (orgId: string): void => {
+    const game = holefm.game(orgId)
+    for (const accountId of gameOwners(orgId)) {
+      try {
+        const workspace = workspaces.get(accountId)
+        const applied = game ? applyGameEvents(workspace, game, { replyEnabled: holefm.hudTokenAvailable() }) : { money: 0, rp: 0, texts: 0 }
+        const body = workspace.database.reconcileSeasonRewards() + floorDays(accountId, workspace)
+        if (applied.money || applied.rp || applied.texts || body) { workspace.hud.invalidate(); workspace.emit('hud:changed', []) }
+        if (applied.money) organizations.schedule(workspace)
+      } catch (error) {
+        console.error(`[${new Date().toISOString()}] game events for ${accountId}:`, error instanceof Error ? error.message : error)
+      }
+    }
+    // Nov 18 (Elle's HUD): each person feed goes to the org member whose title matches it; never the owner, never money.
+    const feeds = holefm.gamePeople(orgId)
+    if (!feeds.length) return
+    const owners = new Set(gameOwners(orgId))
+    for (const [accountId, identity] of knownIdentities) {
+      const title = String(identity?.title ?? '').trim().toLowerCase()
+      if (!title || owners.has(accountId)) continue
+      const membership = store.membershipFor(accountId)
+      if (!membership || membership.org.id !== orgId) continue
+      const feed = feeds.find((f) => String(f.title ?? '').trim().toLowerCase() === title)
+      if (!feed) continue
+      try {
+        const workspace = workspaces.get(accountId)
+        const applied = applyGameEvents(workspace, feed, { replyEnabled: false, money: false })
+        const body = workspace.database.reconcileSeasonRewards() + floorDays(accountId, workspace)
+        if (applied.rp || applied.texts || body) { workspace.hud.invalidate(); workspace.emit('hud:changed', []) }
+      } catch (error) {
+        console.error(`[${new Date().toISOString()}] person game feed for ${accountId}:`, error instanceof Error ? error.message : error)
+      }
+    }
+  }
+  // Instant updates (Vincent 2026-11-17): one long-poll per org; the 10 s interval below stays as the fallback.
+  const gamePoll = new GameLongPoll({
+    wait: (orgId, cursor) => holefm.waitForChange(orgId, cursor),
+    onChange: async (orgId) => { await holefm.syncState(orgId).catch(() => undefined); applyGame(orgId) }
+  })
   let businessSyncRunning = false
   let lastFullSync = 0
   const lastStamp = new Map<string, string>()
@@ -247,7 +305,11 @@ export function createHttpServer({ config, store, workspaces, organizations, mas
           // One task list (owner 2026-10-21): Marketing's cheap stamp every few seconds; a person syncs when it changed, and
           // everyone at least every 5 minutes.
           const orgId = membership.org.id
-          if (!stamps.has(orgId)) stamps.set(orgId, (await holefm.syncState(orgId).catch(() => undefined))?.stamp)
+          if (!stamps.has(orgId)) {
+            stamps.set(orgId, (await holefm.syncState(orgId).catch(() => undefined))?.stamp)
+            applyGame(orgId)
+            gamePoll.ensure(orgId)
+          }
           if (!full && stamps.get(orgId) === lastStamp.get(orgId)) continue
           const workspace = workspaces.get(accountId)
           const owner = identity?.orgRole ? identity.orgRole === 'owner' : membership.role === 'owner'
@@ -439,6 +501,7 @@ export function createHttpServer({ config, store, workspaces, organizations, mas
       throw new HttpError(400, DESKTOP_ONLY_MESSAGE)
     }
     if (!workspace.hasChannel(channel)) throw new HttpError(404, 'Unknown action.')
+    if (channel === 'hud:game-reply') return handleGameReply(req, res, auth.account.id, workspace)
     const body = await readBody(req, RPC_LIMIT)
     const payload = decodeWire<{ args?: unknown[]; uploads?: string[] }>(body.toString('utf8') || '{}') ?? {}
     const args = Array.isArray(payload.args) ? payload.args : []
@@ -455,12 +518,66 @@ export function createHttpServer({ config, store, workspaces, organizations, mas
       const result = await workspace.invoke(channel, context, args)
       // Ticking, moving, renaming or adding a task here reaches Marketing at once (one task list, owner 2026-10-21).
       if (channel.startsWith('planning:') || channel.startsWith('workspace:save') || channel.startsWith('workspace:batch')) syncOne(auth.account.id, workspace)
+      if (channel === 'hud:game-seen') {
+        const membership = store.membershipFor(auth.account.id)
+        const ids = Array.isArray(args[0]) ? (args[0] as unknown[]).map(String).slice(0, 100) : []
+        if (membership && holefm.connected(membership.org.id)) void holefm.sendSeen(membership.org.id, ids).catch(() => undefined)
+      }
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
       res.end(encodeWire({ ok: true, result, downloads: pendingDownloads.length ? pendingDownloads : undefined }))
     } finally {
       for (const upload of uploaded) rmSync(upload.dir, { recursive: true, force: true })
       organizations.schedule(workspace)
     }
+  }
+
+  /** A reply to a bot text (Empire HUD 5b): the person's typed words or one of the text's own options, sent to hole.fm at once. */
+  async function handleGameReply(req: IncomingMessage, res: ServerResponse, accountId: string, workspace: WorkspaceRuntime): Promise<void> {
+    const body = await readBody(req, JSON_LIMIT)
+    const payload = decodeWire<{ args?: unknown[] }>(body.toString('utf8') || '{}') ?? {}
+    const input = (Array.isArray(payload.args) ? payload.args[0] : undefined) as { id?: unknown; text?: unknown; option?: unknown; mutationId?: unknown } | undefined
+    const id = String(input?.id ?? '').slice(0, 200)
+    const text = String(input?.text ?? '').trim().slice(0, 2000)
+    const option = String(input?.option ?? '').trim().slice(0, 200)
+    const mutationId = String(input?.mutationId ?? '').trim()
+    if (!id || !/^[A-Za-z0-9_-]{8,80}$/.test(mutationId) || (!text && !option)) throw new HttpError(400, 'A reply needs the text, your words or an option, and a mutationId.')
+    // Nov 19: a Daily Planner step ("plan:<id>", done / undo) or a heist setup ("step:<task>", done) ticked on the HUD.
+    if (/^(plan:[\w:.-]{2,80}|step:[a-z0-9]{6,12}|pick:M\d+:[\w.-]{2,60}:[A-Z]{1,3}\d{1,4})$/.test(id)) {
+      const ok = id.startsWith('plan:') ? ['done', 'undo'].includes(option) : id.startsWith('pick:') ? option === 'pick' : option === 'done'
+      if (!ok) throw new HttpError(400, 'A day step is ticked done or undone.')
+      const member = store.membershipFor(accountId)
+      if (!member || !holefm.connected(member.org.id)) throw new HttpError(409, 'Connect your organization to Marketing first.')
+      if (!findDayStep(workspace.database, id)) throw new HttpError(404, 'That step is no longer on your HUD.')
+      let sent: { ok: boolean; routed?: string }
+      try {
+        sent = await holefm.sendReply(member.org.id, { id, option, mutationId })
+      } catch (error) {
+        throw new HttpError(error instanceof OrganizationError ? error.status : 502, error instanceof Error ? error.message : 'Not saved.')
+      }
+      markDayStep(workspace.database, id, option === 'done' || option === 'pick')
+      workspace.hud.invalidate()
+      workspace.emit('hud:changed', [])
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+      res.end(encodeWire({ ok: true, result: sent }))
+      return
+    }
+    const membership = store.membershipFor(accountId)
+    if (!membership || !holefm.connected(membership.org.id)) throw new HttpError(409, 'Connect your organization to Marketing first.')
+    const known = workspace.database.getSetting('holefm_game_state_v1') ? (JSON.parse(String(workspace.database.getSetting('holefm_game_state_v1'))) as { texts?: Array<{ id: string; from?: string; options?: string[] }> }).texts?.find((row) => row.id === id) : undefined
+    if (!known) throw new HttpError(404, 'That text is no longer on your phone.')
+    if (option && !(known.options ?? []).includes(option)) throw new HttpError(400, 'Pick one of the answers the text offers.')
+    let result: { ok: boolean; routed?: string }
+    try {
+      result = await holefm.sendReply(membership.org.id, { id, ...(text ? { text } : {}), ...(option ? { option } : {}), mutationId })
+    } catch (error) {
+      if (error instanceof OrganizationError && error.status === 501) throw new HttpError(501, `Can't reply to ${known.from || 'this bot'} from the HUD yet`)
+      throw new HttpError(error instanceof OrganizationError ? error.status : 502, error instanceof Error ? error.message : 'Not sent.')
+    }
+    recordTextReply(workspace.database, id, { text, option })
+    workspace.hud.invalidate()
+    workspace.emit('hud:changed', [])
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+    res.end(encodeWire({ ok: true, result }))
   }
 
   async function handleUpload(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -973,7 +1090,7 @@ export function createHttpServer({ config, store, workspaces, organizations, mas
       send(res, status, { error: message })
     })
   })
-  server.on('close', () => { clearInterval(housekeeping); clearInterval(businessSync) })
+  server.on('close', () => { clearInterval(housekeeping); clearInterval(businessSync); gamePoll.stop() })
   server.requestTimeout = 15 * 60_000
   server.headersTimeout = 60_000
   return server

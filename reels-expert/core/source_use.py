@@ -45,7 +45,7 @@ def cluster_use(reels: list[dict], tx: list[tuple[str, str]] | None = None, clus
     """(per content_id use, summary) for one cluster's saved source Reels."""
     tx = texts() if tx is None else tx
     cfg = _cfg(cluster)
-    us_min, max_uses = int(cfg.get("us_fit_min") or 75), int(cfg.get("max_uses") or 4)
+    us_min, max_uses = int(cfg.get("us_fit_min") or 60), int(cfg.get("max_uses") or 4)
     per, s = {}, {"total": 0, "judged": 0, "unscored": 0, "used": 0, "unused_ready": 0}
     for r in reels:
         u = row_use(r, tx, max_uses)

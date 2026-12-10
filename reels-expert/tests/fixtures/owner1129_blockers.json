@@ -1,0 +1,663 @@
+{
+ "copied_from": "state/problems.json 2026-11-29 (read-only copy, ap1129 OWNER1)",
+ "problems": [
+  {
+   "id": "PB-2624A885DB",
+   "key": "card:wp_5f1c7f8447e2e37296b3e5e6",
+   "fingerprint": "8f32a16d3d665268",
+   "sibling": "8f32a16d3d665268",
+   "title": "Sign in Google Drive for backups and Reels",
+   "details": "You asked to stop backing up to the PC and back up to Drive. Drive is not signed in yet (0 files ever uploaded), so until you sign in, the PC copy is the only off-site backup and it stays on.\nDo: open https://bot.holeacquisition.com/backup/ and press Connect Google Drive (or ask PC Claude to run the rclone sign-in with you).\nDone means: the backup page shows Drive connected and the first encrypted backup lands in Drive.",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "physical",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "parked",
+   "due": null,
+   "links": {
+    "weekly_task_id": "wp_5f1c7f8447e2e37296b3e5e6"
+   },
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-15T10:40:35Z",
+   "updated_at": "2026-11-21T12:40:35Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-15T10:40:35Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "Sign in Google Drive for backups and Reels"
+    },
+    {
+     "at": "2026-11-21T12:40:35Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    }
+   ],
+   "parked_at": "2026-11-21T12:40:35Z"
+  },
+  {
+   "id": "PB-AC527B4D05",
+   "key": "card:wp_663d91eafd03696155fd645a",
+   "fingerprint": "65170c078580414e",
+   "sibling": "65170c078580414e",
+   "title": "Log the HoleBots into the 6,000-credit Higgsfield account",
+   "details": "Higgsfield is under the 150-credit floor since Nov 14 13:11 UTC (about 114 left): 0 Reels made today, C5 made 0 of 8.\nDo: sign the HoleBot Producer / Image Producer Higgsfield connection into the 6,000-credit account.\nDone means: the Producer's next render passes the credit check.",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "decision",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "parked",
+   "due": null,
+   "links": {
+    "weekly_task_id": "wp_663d91eafd03696155fd645a"
+   },
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-15T10:40:35Z",
+   "updated_at": "2026-11-21T12:40:35Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-15T10:40:35Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "Log the HoleBots into the 6,000-credit Higgsfield account"
+    },
+    {
+     "at": "2026-11-21T12:40:35Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    }
+   ],
+   "parked_at": "2026-11-21T12:40:35Z"
+  },
+  {
+   "id": "PB-BD6C2FC00D",
+   "key": "card:wp_bab1d6f89f960e0ea1c35384",
+   "fingerprint": "69f0e032838ce42e",
+   "sibling": "69f0e032838ce42e",
+   "title": "Top up Gemini and turn on auto top-up",
+   "details": "Gemini's prepaid credit ran out Nov 13 23:02 UTC: 650 Reel descriptions failed, so the Analyst, the Market bot and the trends get no new facts.\nDo: Google AI Studio > Billing for the hole.fm Gemini key: add credit and switch on auto top-up.\nDone means: the next label run succeeds (no 402).",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "spend",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "parked",
+   "due": null,
+   "links": {
+    "weekly_task_id": "wp_bab1d6f89f960e0ea1c35384"
+   },
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-15T10:40:35Z",
+   "updated_at": "2026-11-21T12:40:35Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-15T10:40:35Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "Top up Gemini and turn on auto top-up"
+    },
+    {
+     "at": "2026-11-21T12:40:35Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    }
+   ],
+   "parked_at": "2026-11-21T12:40:35Z"
+  },
+  {
+   "id": "PB-E2E90F109F",
+   "key": "card:wp_bd945d53cae68adcc2090bd9",
+   "fingerprint": "041cfde7189ce515",
+   "sibling": "041cfde7189ce515",
+   "title": "Reconnect Google (3 Gmail accounts + Calendar)",
+   "details": "Gmail tokens expired for all 3 accounts: the Finances bot's money log failed every day Nov 10-14. The COS calendar sync (goldenbusiness2608) fails since Nov 12.\nDo: reconnect the 3 Gmail accounts and the Google Calendar in HoleBot.\nDone means: the next Finances run and the COS end-of-day calendar routine succeed.",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "decision",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "parked",
+   "due": null,
+   "links": {
+    "weekly_task_id": "wp_bd945d53cae68adcc2090bd9"
+   },
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-15T10:40:35Z",
+   "updated_at": "2026-11-21T12:40:35Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-15T10:40:35Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "Reconnect Google (3 Gmail accounts + Calendar)"
+    },
+    {
+     "at": "2026-11-21T12:40:35Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    }
+   ],
+   "parked_at": "2026-11-21T12:40:35Z"
+  },
+  {
+   "id": "PB-B8111CE00B",
+   "key": "card:wp_8da768b7c4ef0ad9bf84ca26",
+   "fingerprint": "7cb89feb21cb19b9",
+   "sibling": "7cb89feb21cb19b9",
+   "title": "Fix with Claude: jobs still offered to the retired Grok Producer (R-NO-GROK) (7)",
+   "details": "claude_blocked Not claimed by the Grok Producer after 3 re-offers and 6.0 h on hold; WaveSpeed retired (Higgsfield only): claude fallback refused, job stays with the Grok Producer. Top up WaveSpeed or have the Producer claim a re-queued copy (v249).\nRefs: job-20261108-camp0017-c1-ec02-rv1-r2, job-20261109-camp0015-c2-ec06-rv1, job-20261109-camp0015-c2-ec03-rv5, job-20261109-camp0016-c5-de4ms-full-rv2, job-20261109-camp0016-c5-de4ms-full-rv3, job-20261109-camp0015-c2-deexvg-full-rv1, job-20261111-img-runway-w2\nOldest 238 h · station made · fix: route these jobs to the HoleBot Producer / Claude worker",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "decision",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "parked",
+   "due": "2026-11-18",
+   "links": {
+    "weekly_task_id": "wp_8da768b7c4ef0ad9bf84ca26"
+   },
+   "also": [
+    {
+     "at": "2026-11-18T17:40:36Z",
+     "by": "Board card",
+     "title": "Fix with Claude: jobs still offered to the retired Grok Producer (R-NO-GROK) (1)",
+     "key": "card:wp_f9087a2784cc21428041ce53",
+     "line": "Fix with Claude: jobs still offered to the retired Grok Producer (R-NO-GROK) (1)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_f9087a2784cc21428041ce53"
+     }
+    }
+   ],
+   "count": 2,
+   "lines": [],
+   "created_at": "2026-11-18T15:40:38Z",
+   "updated_at": "2026-11-24T18:40:30Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-18T15:40:38Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "Fix with Claude: jobs still offered to the retired Grok Producer (R-NO-GROK) (7)"
+    },
+    {
+     "at": "2026-11-18T17:40:36Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: jobs still offered to the retired Grok Producer (R-NO-GROK) (1)"
+    },
+    {
+     "at": "2026-11-24T18:40:30Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    }
+   ],
+   "source_at": "2026-11-18T17:00:40Z",
+   "parked_at": "2026-11-24T18:40:30Z"
+  },
+  {
+   "id": "PB-C9C83E543B",
+   "key": "card:wp_95e3d1beba0aea122398caad",
+   "fingerprint": "38b5ed621b72cb19",
+   "sibling": "38b5ed621b72cb19",
+   "title": "Fix with Claude: bot wakes never sent (route or cap) (16)",
+   "details": "waiting to be sent\nRefs: market:card:florenci.7:d3ca57b9a2a08248, market:card:imyujiaa:fc6e2cf88aea4de5, market:card:itsnorthernnatalie:6d88cda697e8d029, market:card:laclynnaiko:61e97be6b77f7d60, market:card:louisakhovanski:c0ec70b917d66e3f, market:card:lilith.jay:4fdc1958b6140b0a, market:card:lisaphan.13:e0e1a1272c8a45f9, market:card:minamaebby:38549666944fe898, market:card:wildashley.xoxo:96a7a9adf9cdbb34, market:card:yukiphan.3:b45100aae0a93f35, market:card:skylarmaexobae:5958556b563842ba, market:card:summerxiris:282d664d9e03e427\nOldest 14 h · station plan · fix: check the wake route and caps for these bots",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "spend",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "parked",
+   "due": "2026-11-18",
+   "links": {
+    "weekly_task_id": "wp_95e3d1beba0aea122398caad"
+   },
+   "also": [
+    {
+     "at": "2026-11-18T17:40:36Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (1)",
+     "key": "card:wp_ab979494c5dd08808e014d63",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (1)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_ab979494c5dd08808e014d63"
+     }
+    },
+    {
+     "at": "2026-11-19T17:41:26Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (5)",
+     "key": "card:wp_adcdc2e59580c3e096b8b668",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (5)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_adcdc2e59580c3e096b8b668"
+     }
+    },
+    {
+     "at": "2026-11-20T17:40:46Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (4)",
+     "key": "card:wp_43075420a43dc38763b9c26e",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (4)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_43075420a43dc38763b9c26e"
+     }
+    },
+    {
+     "at": "2026-11-21T17:41:23Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (25)",
+     "key": "card:wp_5ed8ad395e7f27a32a50231d",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (25)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_5ed8ad395e7f27a32a50231d"
+     }
+    },
+    {
+     "at": "2026-11-22T17:42:10Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (2)",
+     "key": "card:wp_57f1901230023a7cd1e2cbb3",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (2)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_57f1901230023a7cd1e2cbb3"
+     }
+    },
+    {
+     "at": "2026-11-23T17:41:32Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (2)",
+     "key": "card:wp_005ff7190adf5b34a75f22e0",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (2)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_005ff7190adf5b34a75f22e0"
+     }
+    },
+    {
+     "at": "2026-11-24T17:40:43Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (22)",
+     "key": "card:wp_d41ffa8acd03b278b3cec0c2",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (22)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_d41ffa8acd03b278b3cec0c2"
+     }
+    },
+    {
+     "at": "2026-11-25T17:40:47Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (6)",
+     "key": "card:wp_10145a10def46326e5a17201",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (6)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_10145a10def46326e5a17201"
+     }
+    },
+    {
+     "at": "2026-11-26T17:41:22Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (12)",
+     "key": "card:wp_f697d5031b04f72da10c26c9",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (12)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_f697d5031b04f72da10c26c9"
+     }
+    },
+    {
+     "at": "2026-11-27T17:41:10Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (12)",
+     "key": "card:wp_60c7086c425f46d4baa9b51a",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (12)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_60c7086c425f46d4baa9b51a"
+     }
+    },
+    {
+     "at": "2026-11-28T17:54:28Z",
+     "by": "Board card",
+     "title": "Fix with Claude: bot wakes never sent (route or cap) (1)",
+     "key": "card:wp_a5215c59143370815014742f",
+     "line": "Fix with Claude: bot wakes never sent (route or cap) (1)",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_a5215c59143370815014742f"
+     }
+    }
+   ],
+   "count": 12,
+   "lines": [],
+   "created_at": "2026-11-18T15:40:38Z",
+   "updated_at": "2026-11-28T17:54:28Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-18T15:40:38Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (16)"
+    },
+    {
+     "at": "2026-11-18T17:40:36Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (1)"
+    },
+    {
+     "at": "2026-11-19T17:41:26Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (5)"
+    },
+    {
+     "at": "2026-11-20T17:40:46Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (4)"
+    },
+    {
+     "at": "2026-11-21T17:41:23Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (25)"
+    },
+    {
+     "at": "2026-11-22T17:42:10Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (2)"
+    },
+    {
+     "at": "2026-11-23T17:41:32Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (2)"
+    },
+    {
+     "at": "2026-11-24T17:40:43Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (22)"
+    },
+    {
+     "at": "2026-11-24T18:40:30Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    },
+    {
+     "at": "2026-11-25T17:40:47Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (6)"
+    },
+    {
+     "at": "2026-11-26T17:41:22Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (12)"
+    },
+    {
+     "at": "2026-11-27T17:41:10Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (12)"
+    },
+    {
+     "at": "2026-11-28T17:54:28Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "Fix with Claude: bot wakes never sent (route or cap) (1)"
+    }
+   ],
+   "source_at": "2026-11-18T17:02:00Z",
+   "parked_at": "2026-11-24T18:40:30Z"
+  },
+  {
+   "id": "PB-5A9EFE4690",
+   "key": "card:wp_24479ff30714e24246f0a803",
+   "fingerprint": "62fa7e966d91ab9d",
+   "sibling": "62fa7e966d91ab9d",
+   "title": "The pre-post checks part has needed 8 fixes in 30 days: rebuild it or keep patching?",
+   "details": "The pre-post checks part needed 8 fixes in the last 30 days. Patching it again may keep breaking. Choose: rebuild this part, or keep patching it. Default: keep as is (keep patching).",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "decision",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "open",
+   "due": "2026-11-29",
+   "links": {
+    "weekly_task_id": "wp_24479ff30714e24246f0a803"
+   },
+   "also": [
+    {
+     "at": "2026-11-28T21:42:00Z",
+     "by": "Board card",
+     "title": "The pickers part has needed 3 fixes in 30 days: rebuild it or keep patching?",
+     "key": "card:wp_4c5a18208c8e765ab31e1106",
+     "line": "The pickers part has needed 3 fixes in 30 days: rebuild it or keep patching?",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_4c5a18208c8e765ab31e1106"
+     }
+    },
+    {
+     "at": "2026-11-28T21:42:00Z",
+     "by": "Board card",
+     "title": "The autopost and posting part has needed 4 fixes in 30 days: rebuild it or keep patching?",
+     "key": "card:wp_60883a8b8ad7715897c42d3f",
+     "line": "The autopost and posting part has needed 4 fixes in 30 days: rebuild it or keep patching?",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_60883a8b8ad7715897c42d3f"
+     }
+    },
+    {
+     "at": "2026-11-28T21:42:00Z",
+     "by": "Board card",
+     "title": "The hand-off and rescue part has needed 8 fixes in 30 days: rebuild it or keep patching?",
+     "key": "card:wp_8242f5556652c7d64dd39259",
+     "line": "The hand-off and rescue part has needed 8 fixes in 30 days: rebuild it or keep patching?",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_8242f5556652c7d64dd39259"
+     }
+    },
+    {
+     "at": "2026-11-28T21:42:00Z",
+     "by": "Board card",
+     "title": "The job draft and render part has needed 4 fixes in 30 days: rebuild it or keep patching?",
+     "key": "card:wp_de6509241cb61d17f21a4bbf",
+     "line": "The job draft and render part has needed 4 fixes in 30 days: rebuild it or keep patching?",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_de6509241cb61d17f21a4bbf"
+     }
+    },
+    {
+     "at": "2026-11-28T22:43:48Z",
+     "by": "Board card",
+     "title": "The autoloop judges part has needed 3 fixes in 30 days: rebuild it or keep patching?",
+     "key": "card:wp_bbb07760e88da5508314f02e",
+     "line": "The autoloop judges part has needed 3 fixes in 30 days: rebuild it or keep patching?",
+     "request_id": "",
+     "links": {
+      "weekly_task_id": "wp_bbb07760e88da5508314f02e"
+     }
+    }
+   ],
+   "count": 6,
+   "lines": [],
+   "created_at": "2026-11-28T21:42:00Z",
+   "updated_at": "2026-11-28T22:43:48Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-28T21:42:00Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "The pre-post checks part has needed 8 fixes in 30 days: rebuild it or keep patching?"
+    },
+    {
+     "at": "2026-11-28T21:42:00Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "The pickers part has needed 3 fixes in 30 days: rebuild it or keep patching?"
+    },
+    {
+     "at": "2026-11-28T21:42:00Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "The autopost and posting part has needed 4 fixes in 30 days: rebuild it or keep patching?"
+    },
+    {
+     "at": "2026-11-28T21:42:00Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "The hand-off and rescue part has needed 8 fixes in 30 days: rebuild it or keep patching?"
+    },
+    {
+     "at": "2026-11-28T21:42:00Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "The job draft and render part has needed 4 fixes in 30 days: rebuild it or keep patching?"
+    },
+    {
+     "at": "2026-11-28T22:43:48Z",
+     "action": "merge",
+     "by": "auto_triage",
+     "note": "The autoloop judges part has needed 3 fixes in 30 days: rebuild it or keep patching?"
+    }
+   ],
+   "source_at": "2026-11-28T22:31:15Z"
+  },
+  {
+   "id": "PB-2F44FC62B6",
+   "key": "wslow:2026-11-29",
+   "fingerprint": "fc851ba3f3066a29",
+   "sibling": "fc851ba3f3066a29",
+   "title": "Top up WaveSpeed (1080p upscale) — $1 needed",
+   "details": "WaveSpeed balance $0.13 at 06:30 ICT is under the floor for the automatic 1080p upscale (today's plan: 6 job(s), upscale ~$0.01 per Reel, floor $0.25). WaveSpeed is used only for the 1080p upscale now (generation is Higgsfield only). Until topped up, finished Reels stay at 720p. Checked by the daily funds check; read-only, nothing was paid.",
+   "owner": "ceo",
+   "raised_by": "Production funds check",
+   "kind": "decision",
+   "asks_for": [
+    "Top up WaveSpeed by $1 (or check why the auto top-up did not run)",
+    "Leave it: Reels stay at 720p until the upscale can run"
+   ],
+   "recommendation": "Top up $1: the 1080p upscale cannot run without funds.",
+   "severity": "normal",
+   "status": "open",
+   "due": "2026-11-29",
+   "links": {},
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-28T23:30:18Z",
+   "updated_at": "2026-11-28T23:30:18Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "request_id": "v249-wslow-2026-11-29",
+   "history": [
+    {
+     "at": "2026-11-28T23:30:18Z",
+     "action": "log",
+     "by": "v249 funds check",
+     "note": "Top up WaveSpeed (1080p upscale) — $1 needed"
+    }
+   ]
+  }
+ ]
+}

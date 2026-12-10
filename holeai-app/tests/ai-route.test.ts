@@ -7,7 +7,7 @@ import {createApplication} from '../server/app.ts';
 import {AI_ROUTE} from '../server/pipeline.ts';
 
 test('the old AI route moves once to the fast hosts; a custom route stays',async()=>{
-  const store=new Store(':memory:');
+  const store=new Store(':memory:');store.put('meta','model_stack_2026_11_29',{at:0,note:'this test is about the 2026-10-13 route move only (model move: model-stack.test.ts)'});
   store.put('secret','provider',{key:'fixture-key-not-real',enabled:true,model:'deepseek/deepseek-v3.2',providerOnly:['venice','deepinfra','atlas-cloud'],inputPrice:0.26,outputPrice:0.38,
     brain:{enabled:true,model:'deepseek/deepseek-v3.2',providerOnly:['venice','deepinfra','atlas-cloud'],inputPrice:0.26,outputPrice:0.38}});
   let {app}=await createApplication(store);await app.close();
@@ -22,7 +22,7 @@ test('the old AI route moves once to the fast hosts; a custom route stays',async
 });
 
 test('a route the owner set to other hosts is left alone',async()=>{
-  const store=new Store(':memory:');
+  const store=new Store(':memory:');store.put('meta','model_stack_2026_11_29',{at:0,note:'this test is about the 2026-10-13 route move only (model move: model-stack.test.ts)'});
   store.put('secret','provider',{key:'fixture-key-not-real',enabled:true,model:'deepseek/deepseek-v3.2',providerOnly:['siliconflow'],inputPrice:0.26,outputPrice:0.8});
   const {app}=await createApplication(store);await app.close();
   assert.deepEqual(store.get<any>('secret','provider').providerOnly,['siliconflow']);

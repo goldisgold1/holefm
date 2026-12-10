@@ -12,9 +12,18 @@ class CarouselIntelligenceTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.old_path = CI.REGISTRY_PATH
         CI.REGISTRY_PATH = Path(self.tmp.name) / "carousel_intelligence.json"
+        # F19 (release4-1202): these tests are about the CC namespace. The birth gate (verticals mode) and the duplicate check
+        # against the live carousel registry are tested in tests/test_f19_carousel_brand_1202.py, so here they are opened on
+        # purpose and the live state is not read.
+        self._gate = {k: getattr(CI, k) for k in ("_birth_closed", "_registry_dup") if hasattr(CI, k)}
+        if self._gate:
+            CI._birth_closed = lambda: False
+            CI._registry_dup = lambda payload: {"dup_of": None}
 
     def tearDown(self):
         CI.REGISTRY_PATH = self.old_path
+        for k, v in self._gate.items():
+            setattr(CI, k, v)
         self.tmp.cleanup()
 
     def record(self):

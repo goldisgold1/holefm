@@ -15,7 +15,7 @@ import type {Store} from './store.ts';
 import {userById,owner,ROLES,type User} from './accounts.ts';
 
 const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
-const CODE_TTL=60_000,SESSION_TTL=30*86_400_000,COOKIE='holeai_self';
+const CODE_TTL=60_000,SESSION_TTL=365*86_400_000,RENEW_BELOW=300*86_400_000,REVIVE_MS=30*86_400_000,COOKIE='holeai_self';
 interface Code {userId:string;sessionKey:string;expires:number;tenant?:string}
 interface SelfSession {userId:string;sessionKey:string;expires:number;tenant?:string}
 const cookieOf=(req:IncomingMessage,name:string)=>(req.headers.cookie??'').split(/;\s*/).map(c=>c.split('=')).find(([k])=>k===name)?.[1];
@@ -39,7 +39,12 @@ export function selfSso(o:{store:()=>Store;storeOf?:(tenant:string)=>Store|undef
     const token=cookieOf(req,COOKIE),s=token?o.store().get<SelfSession>('self_session',digest(token)):undefined;
     if(!s||s.expires<Date.now())return undefined;const tenant=s.tenant||'main',ws=storeOf(tenant);if(!ws)return undefined;
     const hole=ws.get<{expires:number}>('session',s.sessionKey),user=userById(ws,s.userId);
-    return hole&&hole.expires>Date.now()&&canSelf(user)?{...s,tenant,user:user!}:undefined;};
+    // Vincent 2026-11-08 ("at least make the sign in dont expire"): this sign-in and the HoleAI login behind it renew themselves
+    // while used; a HoleAI login that lapsed in the last 30 days (logins used to last 24 h) is brought back, not refused.
+    const now=Date.now();if(!hole||hole.expires<=now-REVIVE_MS||!canSelf(user))return undefined;
+    if(hole.expires-now<RENEW_BELOW)ws.put('session',s.sessionKey,{...hole,expires:now+SESSION_TTL});
+    if(s.expires-now<RENEW_BELOW)o.store().put('self_session',digest(token!),{...s,expires:now+SESSION_TTL});
+    return {...s,tenant,user:user!};};
   return async(req:IncomingMessage,res:ServerResponse):Promise<boolean>=>{
     const url=new URL(req.url??'/','http://x'),path=url.pathname,main=o.store();
     if(path==='/api/auth/self'&&req.method==='GET'){
@@ -60,6 +65,11 @@ export function selfSso(o:{store:()=>Store;storeOf?:(tenant:string)=>Store|undef
       const token=randomBytes(32).toString('base64url');main.put('self_session',digest(token),{userId:c.userId,sessionKey:c.sessionKey,tenant,expires:Date.now()+SESSION_TTL} satisfies SelfSession);
       main.audit('self_signed_in',{userId:c.userId,tenant});
       go(res,'/',`${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL/1000}`);return true;
+    }
+    if(path==='/__holeai/renew'){   // Self asks on load: the browser keeps the sign-in cookie for a year from now
+      const s=sessionOf(req),token=cookieOf(req,COOKIE);
+      if(!s||!token){res.writeHead(401,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end('{"error":"Sign in to HoleAI"}');return true;}
+      res.writeHead(204,{'Cache-Control':'no-store','Set-Cookie':`${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL/1000}`});res.end();return true;
     }
     if(path==='/__holeai/check'){
       const s=sessionOf(req);

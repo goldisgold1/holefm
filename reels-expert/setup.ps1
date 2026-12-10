@@ -55,12 +55,12 @@ try {
   Write-Host "syncing latest shared state from the server..."
   & ".\.venv\Scripts\python.exe" -m core.vps pull-state
 } catch {
-  Write-Host "VPS connect failed. Check that secrets\openclaw_nerve_vps exists (it travels with the folder)." -ForegroundColor Yellow
+  Write-Host "VPS connect failed. Check that secrets\<YOUR_SSH_KEY> exists (it travels with the folder)." -ForegroundColor Yellow
 }
 
 # 6. Is the shared dashboard reachable?
 try {
-  $r = Invoke-WebRequest -Uri "http://194.233.80.34:8765" -TimeoutSec 8 -UseBasicParsing -ErrorAction Stop
+  $r = Invoke-WebRequest -Uri "http://<YOUR_VPS_IP>:8765" -TimeoutSec 8 -UseBasicParsing -ErrorAction Stop
 } catch {
   $code = $_.Exception.Response.StatusCode.value__
   if ($code -eq 401) { Write-Host "shared dashboard reachable (needs the password) — OK" -ForegroundColor Green }

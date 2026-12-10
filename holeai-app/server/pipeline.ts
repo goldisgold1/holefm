@@ -13,6 +13,9 @@ import {MAX_COMPLETION_TOKENS,ModelReplyError,readModelReply} from './model-resp
 import {effectiveConfig,haggleSignal,interpolate,isHaggle,pacing,replyDelay,validateReply,withoutDealPrices,withVulnerability,declineSignal} from './rules.ts';
 import {normalizeState,nudgeTurns,onSignal} from './ledger.ts';
 import {SESSION_GAP_MS} from './ledger.ts';
+import {holdForFanCap} from './fan-cap.ts';
+import {bookRetry} from './reply-retry.ts';
+import {ownsPrompts} from './prompts.ts';
 import {questionSentences,applyStyle,asksSomething,splitBubbles,stripFileNames,CONFIRMABLE,GUARD_CHECK_FORMAT,guardCheckMessages,readGuardCheck,NEEDS_PERSON,SAFE_REWRITE,salvageDraft,readVoiceCheck,voiceCheckMessages,VOICE_CHECK_FORMAT,VOICE_CHECK_MIN_LINES,BUBBLE_PROBLEMS,FAN_GREETS,lockedWordsOf,itemWords,undescribedInPlay,ignoredThisSession,repairDraft,REPEAT_PROBLEMS,rewordHint,SOFT_PROBLEMS,softProblem,softRepair,softRules,styleProfile,writerGuards,type StyleProfile} from './writer.ts';
 import {selectExamples} from './playbooks.ts';
 import {knownTopics} from './talk.ts';
@@ -27,16 +30,20 @@ import {autoRemember,careFact} from './memory.ts';
 import {jobLane} from './ai-queue.ts';
 import type {BrainConfig,BrainEvaluation,BrainOutput,FallbackWriterConfig,Job,MemoryFact,Message,ModelCall,ProviderConfig,VoiceCategory} from '../shared/types.ts';
 import {herStyle} from './base.ts';
+import {FLASH_BRAIN_PRICE,FLASH_BRAIN_ROUTE,FLASH_MODEL,FLASH_WRITER_PRICE,FLASH_WRITER_ROUTE,modelExtras} from './model-stack.ts';
 
-// Bake-off 2026-10-10: DeepSeek V3.2 read intent 92% / heat 100% vs Qwen3-30B 71% / 75%, for about /usr/bin/bash.0003 a call.
+// Bake-off 2026-10-10: DeepSeek V3.2 read intent 92% / heat 100% vs Qwen3-30B 71% / 75%, for about $0.0003 a call.
+// Bake-off 2026-11-29 (server/model-stack.ts, /opt/holeai/backups/model-1129-REPORT.txt): V4.1 Flash replaces V3.2 as Brain and writer.
+// Friendli and AtlasCloud no longer serve V3.2 (HTTP 404), so V3.2 ran on SiliconFlow alone, whose Brain returns no evidence quotes.
 // The Brain read in 10–15 s on AtlasCloud and 24–30 s on DeepInfra, right at its 30 s limit (2026-10-11, 20 calls 3 at a time;
 // full-PPV runs lost 5% of turns to timeouts): every model call asks OpenRouter for the fastest allowed host (sort by
 // throughput), whatever order a saved route has; the other host stays as the fallback.
-/** The hosts for DeepSeek V3.2, fastest first (2026-10-13 host-speed: Friendli 1.7 s, AtlasCloud 5.3 s, SiliconFlow 6.7 s a reply). */
+/** The old hosts for DeepSeek V3.2 (2026-10-13); kept for the one-time route move in app.ts. The defaults below use model-stack.ts. */
 export const AI_ROUTE=['friendli','atlas-cloud','siliconflow'];
-export const DEFAULT_BRAIN:BrainConfig={enabled:false,model:'deepseek/deepseek-v3.2',providerOnly:[...AI_ROUTE],inputPrice:0.5,outputPrice:1.5};
-/** The writer (Replier) route: DeepSeek V3.2 on two hosts, so one host going down does not stop replies. */
-export const DEFAULT_WRITER={model:'deepseek/deepseek-v3.2',providerOnly:[...AI_ROUTE],inputPrice:0.5,outputPrice:1.5};
+/** The Brain: V4.1 Flash on the hosts that return its evidence quotes (model-stack.ts). */
+export const DEFAULT_BRAIN:BrainConfig={enabled:false,model:FLASH_MODEL,providerOnly:[...FLASH_BRAIN_ROUTE],...FLASH_BRAIN_PRICE};
+/** The writer (Replier) route: V4.1 Flash on three hosts, so one host going down does not stop replies. */
+export const DEFAULT_WRITER={model:FLASH_MODEL,providerOnly:[...FLASH_WRITER_ROUTE],...FLASH_WRITER_PRICE};
 /** Backup writer from a different vendor, used only when the main writer stays unavailable after its retries. */
 export const DEFAULT_FALLBACK:FallbackWriterConfig={enabled:true,model:'x-ai/grok-4.3',providerOnly:['xai'],inputPrice:1.25,outputPrice:2.5};
 type RoleConfig=Pick<ProviderConfig,'model'|'inputPrice'|'outputPrice'|'providerOnly'>;
@@ -57,6 +64,12 @@ function sharedProblem(engine:Engine,job:Job){
 /** A second thought's locked shape (owner flags 2026-10-12): its first bubble only, no question in it, no echo-reaction opener
  *  ("i feel u", "same"); undefined when nothing that reads as a thought is left. */
 export function lockThought(content:string):string|undefined {return splitBubbles(content).map(b=>b.split(/(?<=[.!?])\s+/).filter(x=>!asksSomething(x)).join(' ').trim().replace(/^(?:i feel (?:u|you)|(?:lol |omg |haha )?same(?: tho| here)?|so true|true|fr|ikr|me too|right)\b[\s,.!~]*/i,'')).find(b=>b.split(/\s+/).filter(Boolean).length>=2);}
+/** FIX1202 C-CB02: the free rule a second thought must pass (no question, something real to add): the locked text, or undefined when
+ *  it would be dropped. Checked when her reply is written, so a second thought that would be dropped is never scheduled as a job. */
+export function thoughtWorthSending(text:string):string|undefined {
+  const locked=lockThought(text);
+  return questionSentences(text).length||!locked||locked.split(/\s+/).filter(Boolean).length<3?undefined:locked;
+}
 /** Why a second thought outside sexting is not sent: it is about her pics or videos (selling belongs to her replies). */
 export function offSubjectThought(thought:string,_messages:Message[],heat:number):string|undefined {
   if(heat>=2)return undefined;
@@ -80,7 +93,9 @@ function softContext(engine:Engine,job:Job,creatorId:string){
   const tipped=!!chat.state.lastTipAt&&engine.now()-chat.state.lastTipAt<30*60_000;
   // Her own city, only when her persona shares it (Persona → location).
   const herPlace=cfg.locationMode==='share'?cfg.location:undefined;
-  return {noCustoms,tipped,herPlace,fanNames,catalog,lockedWords,known,director,brain,life:life?{share:life.share,follow:life.follow,told:life.told}:undefined,undescribed:undescribedInPlay(chat,engine.catalogFor(chat),job.decision),ignored:ignoredThisSession(chat),voice:cfg.voiceExamples,persona:[cfg.bio,cfg.systemPrompt,...Object.values(cfg.creatorInfo??{}),...(cfg.voiceExamples??[]),...lifeOf(engine,creatorId).storylines.filter(s=>s.status==='active').flatMap(s=>[s.title,s.about,...s.beats.slice(-3).map(b=>b.text)])].filter(Boolean).join(' ')};
+  const lastAi=all.filter(m=>m.role==='ai').at(-1);
+  const afterPayoff=!!lastAi?.jobId&&engine.store.get<Job>('job',lastAi.jobId)?.decision.beat==='payoff';
+  return {noCustoms,tipped,herPlace,fanNames,catalog,lockedWords,known,director,brain,afterPayoff,life:life?{share:life.share,follow:life.follow,told:life.told}:undefined,undescribed:undescribedInPlay(chat,engine.catalogFor(chat),job.decision),ignored:ignoredThisSession(chat),voice:cfg.voiceExamples,persona:[cfg.bio,cfg.systemPrompt,...Object.values(cfg.creatorInfo??{}),...(cfg.voiceExamples??[]),...lifeOf(engine,creatorId).storylines.filter(s=>s.status==='active').flatMap(s=>[s.title,s.about,...s.beats.slice(-3).map(b=>b.text)])].filter(Boolean).join(' ')};
 }
 /** Shared checks plus the writer-only guards (heat ceiling, hard limits, bot phrasing, near and cross-fan repeats, length). */
 function draftProblem(engine:Engine,job:Job,conversationId:string,creatorId:string,profile:StyleProfile,{soft=true}:{soft?:boolean}={}){
@@ -232,7 +247,7 @@ async function sendModelCall(engine:Engine,job:Job,call:ModelCall,cfg:RoleConfig
       let response:Response;
       // The hosts are tried in the order the settings list them, falling back on an error (2026-10-13: sorting by throughput kept
       // routing to DeepInfra while it took 70 s a read; Venice took 17 s).
-      try{response=await engine.transport('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:callControl.signal,headers:{Authorization:`Bearer ${globalCfg.key}`,'Content-Type':'application/json','X-OpenRouter-Title':'hole.fm'},body:JSON.stringify({model:cfg.model,messages,max_tokens:max,temperature:call.role==='brain'?0:0.8,response_format:format,provider:{data_collection:'deny',allow_fallbacks:cfg.providerOnly.length>1,require_parameters:true,...(cfg.providerOnly.length?{only:cfg.providerOnly,order:cfg.providerOnly}:{})}})});}
+      try{response=await engine.transport('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:callControl.signal,headers:{Authorization:`Bearer ${globalCfg.key}`,'Content-Type':'application/json','X-OpenRouter-Title':'hole.fm'},body:JSON.stringify({...modelExtras(cfg.model),model:cfg.model,messages,max_tokens:max,temperature:call.role==='brain'?0:0.8,response_format:format,provider:{data_collection:'deny',allow_fallbacks:cfg.providerOnly.length>1,require_parameters:true,...(cfg.providerOnly.length?{only:cfg.providerOnly,order:cfg.providerOnly}:{})}})});}
       catch{
         // One retry on a dropped connection (reserved like a 429 retry); a second failure surfaces.
         const spent=engine.budget();
@@ -277,10 +292,28 @@ async function sendModelCall(engine:Engine,job:Job,call:ModelCall,cfg:RoleConfig
   finally{clearTimeout(timeout);controller.signal.removeEventListener('abort',relay);}
 }
 
+/** Brain readings that arrived but cannot be used: another host or the backup model may read the same turn fine (refusals never retry). */
+const UNUSABLE_READING=new Set(['empty','invalid_json','invalid_shape','truncated']);
 /** Availability failures (after the call's own retries) that may switch to the backup writer; refusals, guards and parse problems never do. */
 const UNAVAILABLE=/HTTP (?:429|502|503)|timed out|invalid response envelope|request failed|long retry interval/;
+function isMoneyOrHotTurn(engine:Engine,job:Job):boolean {
+  const heat=engine.conversation(job.conversationId).state.brain?.heat??0;
+  return Boolean(job.decision.offer||job.decision.negotiation||['drop','negotiate','payoff','tease_unlock'].includes(job.decision.beat??'')||heat>=2);
+}
 async function writerCall(engine:Engine,job:Job,call:ModelCall,messages:unknown,controller:AbortController):Promise<{result:any;call:ModelCall}> {
-  try{return {result:await modelCall(engine,job,call,engine.provider(),messages,WRITER_FORMAT,MAX_COMPLETION_TOKENS,controller),call};}
+  const main=engine.provider(),backup=main.fallback;
+  const useGrok=isMoneyOrHotTurn(engine,job)&&!!backup?.enabled&&!!backup.providerOnly?.length&&/^x-ai\/grok/i.test(backup.model)&&main.model!==backup.model&&main.providerOnly.includes('fireworks');
+  if(useGrok){
+    call.model=backup!.model;
+    try{return {result:await modelCall(engine,job,call,backup!,messages,WRITER_FORMAT,MAX_COMPLETION_TOKENS,controller),call};}
+    catch(grokErr){
+      if(controller.signal.aborted||!engine.current(job)||!UNAVAILABLE.test((grokErr as Error).message))throw grokErr;
+      const next:ModelCall={role:'replier',model:main.model,attempts:0,inputTokens:0,outputTokens:0,cost:0,costStatus:'reserved',startedAt:0};job.calls!.push(next);
+      engine.store.audit('writer_money_fallback',{jobId:job.id,from:backup!.model,to:main.model,reason:(grokErr as Error).message},engine.conversation(job.conversationId).creatorId);
+      return {result:await modelCall(engine,job,next,main,messages,WRITER_FORMAT,MAX_COMPLETION_TOKENS,controller),call:next};
+    }
+  }
+  try{return {result:await modelCall(engine,job,call,main,messages,WRITER_FORMAT,MAX_COMPLETION_TOKENS,controller),call};}
   catch(first){
     let error=first;
     // A slow host: the writer alone tries the next host on the route once, keeping the Brain's read (QA 2026-10-13: 6 writer timeouts
@@ -336,6 +369,18 @@ function applyEvaluation(engine:Engine,job:Job,evaluation:BrainEvaluation){
     const herLast=engine.messages(conv.id).filter(m=>m.role==='ai'&&m.at<message.at).at(-1),jokes=known2.filter(f=>f.kind==='joke');
     if(herLast&&JOKING.test(message.content)&&message.content.split(/\s+/).length<=8&&herLast.content.length<=120&&!jokes.some(j=>j.value===herLast.content)&&jokes.length<12)
       facts.push({id:randomUUID(),conversationId:conv.id,key:`joke:${jokes.length+1}`,value:herLast.content,sourceMessageIds:[message.id],provenance:'auto_basic',accepted:true,updatedAt:engine.now(),kind:'joke'});
+    // Zero-guess stated income tier from accepted stated age / job facts only (never invent/guess).
+    const acceptedFacts=[...known2.filter(f=>f.accepted),...facts.filter(f=>f.accepted)];
+    const ageFact=acceptedFacts.find(f=>/^(?:age|his age|noted: age)$/i.test(f.key));
+    const parsedAge=ageFact?parseInt(ageFact.value.match(/\b(\d{2})\b/)?.[1]??'',10):NaN;
+    const statedAge=Number.isFinite(parsedAge)&&parsedAge>=18&&parsedAge<=99?parsedAge:undefined;
+    const statedJob=acceptedFacts.filter(f=>/^(?:job|work|occupation|profession|his work|noted: workplace)$/i.test(f.key)).map(f=>f.value).join(' ');
+    const vuln=output.vulnerability??conv.state.vulnerability;
+    const budgetJob=/\b(student|college|uni|university|part[- ]?time|cashier|retail|intern|fast food|barista)\b/i.test(statedJob);
+    const excludeHigh=budgetJob||/\b(broke|unemployed)\b/i.test(statedJob);
+    const highJob=/\b(owner|founder|ceo|director|doctor|surgeon|lawyer|attorney|contractor|company|business|investor|executive|president|partner|vp|vice president)\b/i.test(statedJob);
+    if(((statedAge!==undefined&&statedAge>=38)||highJob)&&vuln!=='financial'&&!excludeHigh)(conv.fan as any).statedIncomeTier='high';
+    else if((statedAge!==undefined&&statedAge>=18&&statedAge<=22)||budgetJob)(conv.fan as any).statedIncomeTier='budget';
     engine.store.transaction(()=>{for(const ev of events)engine.store.put('memory',ev.id,ev,conv.creatorId);for(const f of facts){engine.store.put('memory',f.id,f,conv.creatorId);if(f.accepted)engine.store.audit('memory_auto_remembered',{conversationId:conv.id,factId:f.id,key:f.key,care:!!f.care},conv.creatorId);}engine.store.put('message',message.id,message,conv.creatorId);engine.store.put('conversation',conv.id,conv,conv.creatorId);engine.store.audit('brain_signal_applied',{conversationId:conv.id,messageId:message.id,intent:output.intent,engagement:output.engagement,offerInterest:output.offerInterest,certainty:output.certainty,evidenceIds:output.evidence.map(e=>e.messageId),source:evaluation.source},conv.creatorId);});
     // His tier or style may have changed: the Stacked list follows (owner choice: auto-add; app.ts).
     engine.afterFanRead?.(conv.id);
@@ -344,13 +389,17 @@ function applyEvaluation(engine:Engine,job:Job,evaluation:BrainEvaluation){
 }
 
 /** Writes the reply with this fan's prompt versions (a tried version reaches a stable share of fans) and records which ones. */
+/** PKG5 1130: who the reply is for, while it is written: his bucket for prompt trials, and whether the workspace's prompt edits
+ *  are this model's (prompts.ts ownsPrompts). */
+export const replyContext=(engine:Engine,conv:{creatorId:string;fan:{name:string;nickname?:string};platform?:{fanUserId?:string}})=>({seed:fanSeed(conv as never),used:new Set<string>(),ownPrompts:ownsPrompts(engine.store,conv.creatorId)});
 export async function generatePipeline(engine:Engine,job:Job){
-  const conv=engine.conversation(job.conversationId),fan={seed:fanSeed(conv),used:new Set<string>()};
+  const conv=engine.conversation(job.conversationId),fan=replyContext(engine,conv);
   try{return await replyFan.run(fan,()=>generateReply(engine,job));}
   finally{if(fan.used.size){job.variants=[...fan.used];const saved=engine.store.get<Job>('job',job.id);if(saved){saved.variants=[...fan.used];engine.store.put('job',saved.id,saved,conv.creatorId);}}}
 }
 async function generateReply(engine:Engine,job:Job){
   if(engine.store.get<Job>('job',job.id)?.status!=='pending')return;
+  if(holdForFanCap(engine,job))return;// PKG3 1130: per-fan safety cap (server/fan-cap.ts)
   const creatorId=engine.conversation(job.conversationId).creatorId,controller=new AbortController();
   // Her second thought as she wrote it with her reply: kept before the Brain reading refreshes the decision.
   const addonText=job.kind==='addon'?job.decision.addonText?.trim():undefined;
@@ -371,14 +420,32 @@ async function generateReply(engine:Engine,job:Job){
       if(job.source==='replay')output=replayBrain(ctx.included);
       else try{
         try{output=readBrain(await modelCall(engine,job,call!,cfg,ctx.messages,BRAIN_FORMAT,BRAIN_MAX_TOKENS,controller),ctx.included);}
-        catch(first){
+        catch(firstError){
+          let first=firstError,read:BrainOutput|undefined;
+          // One host answered but its reading is unusable (empty, cut off, not JSON, wrong shape): the same model on the next host
+          // reads his turn once (ROUND2 1129: this went straight to the keyword reader, which never sells). Hosts are told apart by
+          // the name the router reports; when it reports none, the route is rotated. At most one next-host call.
+          if(first instanceof BrainError&&UNUSABLE_READING.has(first.problem)&&cfg.providerOnly.length>1&&engine.current(job)&&!controller.signal.aborted){
+            call!.error=`unusable reading (${first.problem})`;save(engine,job);
+            const slug=(x?:string)=>(x??'').toLowerCase().replace(/[^a-z0-9]/g,''),bad=slug(call!.provider),rest=cfg.providerOnly.filter(h=>slug(h)!==bad);
+            const route=bad&&rest.length&&rest.length<cfg.providerOnly.length?rest:[...cfg.providerOnly.slice(1),cfg.providerOnly[0]];
+            const again:ModelCall={role:'brain',model:cfg.model,attempts:0,inputTokens:0,outputTokens:0,cost:0,costStatus:'reserved',startedAt:0};job.calls!.push(again);
+            engine.store.audit('brain_next_host',{jobId:job.id,from:call!.provider??cfg.providerOnly[0],to:route[0],reason:first.problem},creatorId);
+            try{read=readBrain(await modelCall(engine,job,again,{...cfg,providerOnly:route},ctx.messages,BRAIN_FORMAT,BRAIN_MAX_TOKENS,controller),ctx.included);}
+            catch(second){first=second;if(second instanceof BrainError){again.error=`unusable reading (${second.problem})`;save(engine,job);}}
+          }
+          if(read)output=read;
+          else{
           // The main route is down or slow: the backup route (another vendor, already set for the writer) reads his turn before the
           // keyword reader stands in (QA 2026-10-12: a fallback missed "send me something" and she answered an old compliment).
+          // ROUND2 1129: also when every main host gave an unusable reading.
           const backup=engine.provider().fallback;
-          if(!backup?.enabled||!backup.providerOnly.length||!engine.current(job)||(controller.signal.aborted&&controller.signal.reason!=='timeout')||!UNAVAILABLE.test((first as Error).message))throw first;
+          const unusable=first instanceof BrainError&&UNUSABLE_READING.has(first.problem);
+          if(!backup?.enabled||!backup.providerOnly.length||!engine.current(job)||(controller.signal.aborted&&controller.signal.reason!=='timeout')||!(UNAVAILABLE.test((first as Error).message)||unusable))throw first;
           const next:ModelCall={role:'brain',model:backup.model,attempts:0,inputTokens:0,outputTokens:0,cost:0,costStatus:'reserved',startedAt:0};job.calls!.push(next);
           engine.store.audit('brain_backup',{jobId:job.id,from:cfg.model,to:backup.model,reason:(first as Error).message.slice(0,120)},creatorId);
           output=readBrain(await modelCall(engine,job,next,{...cfg,model:backup.model,providerOnly:backup.providerOnly,inputPrice:backup.inputPrice,outputPrice:backup.outputPrice},ctx.messages,BRAIN_FORMAT,BRAIN_MAX_TOKENS,controller),ctx.included);
+          }
         }
       }
       catch(error){
@@ -454,8 +521,8 @@ async function generateReply(engine:Engine,job:Job){
         // A question in it means the writer broke its rule: dropped whole (test round 2026-10-13: cutting the question out of "so wat
         // game u playing lately? i been on gta" left "i been on gta", a random topic). A filler of 1–2 words adds nothing ("sleep
         // well"). Then the echo opener goes and the checks run.
-        const locked=lockThought(prewritten);
-        if(questionSentences(prewritten).length||!locked||locked.split(/\s+/).filter(Boolean).length<3){job.status='cancelled';job.error='Nothing to add: her second thought had a question or added nothing';save(engine,job);return;}
+        const locked=thoughtWorthSending(prewritten);
+        if(!locked){job.status='cancelled';job.error='Nothing to add: her second thought had a question or added nothing';save(engine,job);return;}
         job.content=locked;job.replySource='model';
         let issue=draftProblem(engine,job,conv.id,creatorId,profile);
         if(!issue&&voiceOn){const off=await voiceCheck(engine,job,fanText,controller,voiceOn);if(off)issue=`voice or grounding: ${off}`;}
@@ -478,7 +545,7 @@ async function generateReply(engine:Engine,job:Job){
           if(!(error instanceof ModelReplyError)||!MALFORMED.includes(error.diagnostics.problem??'')||attempt>=2)throw error;
           job.responseDiagnostics=error.diagnostics;problem='Malformed reply';engine.store.audit('writer_draft_rejected',{jobId:job.id,attempt,reason:problem},creatorId);continue;
         }
-        job.content=applyStyle(parsed.reply,profile,recentHer);job.replySource='model';job.responseDiagnostics=parsed.diagnostics;job.clearedChecks=undefined;job.afterthought=parsed.afterthought||undefined;
+        job.content=applyStyle(parsed.reply,profile,recentHer);job.replySource='model';job.responseDiagnostics=parsed.diagnostics;job.clearedChecks=undefined;job.afterthought=parsed.afterthought&&thoughtWorthSending(parsed.afterthought)?parsed.afterthought:undefined;// FIX1202 C-CB02
         if(!engine.current(job)||controller.signal.aborted)throw new Error('Context changed while writing the reply');
         problem=await judgedProblem(engine,job,conv.id,creatorId,profile,controller);
         // A repeated, copied or greeting bubble is dropped rather than costing the fan a reply.
@@ -601,7 +668,10 @@ async function generateReply(engine:Engine,job:Job){
     const saved=engine.store.get<Job>('job',job.id);
     job.status=saved?.status==='rejected'?'rejected':engine.current(job)&&(!controller.signal.aborted||controller.signal.reason==='timeout')?'failed':'cancelled';
     job.error=controller.signal.reason==='timeout'?'Model request timed out; upstream usage may be charged':controller.signal.aborted?'Canceled; upstream usage may be charged':(error as Error).message;
-    if(job.status==='failed')try{engine.onEvent?.({kind:'reply_failed',conversationId:job.conversationId});}catch{/* never blocks */}
+    // FIX1201b: a failed fan reply is written once more 90 s later (server/reply-retry.ts); the phones hear of it only if that fails too.
+    // A booking that throws tells them now, as before.
+    if(job.status==='failed'){let later=false;try{later=bookRetry(engine,job);}catch{/* told below */}
+      if(!later)try{engine.onEvent?.({kind:'reply_failed',conversationId:job.conversationId});}catch{/* never blocks */}}
     engine.store.audit('pipeline_failed',{jobId:job.id,phase:job.phase,error:job.error,problem:error instanceof BrainError?error.problem:job.responseDiagnostics?.problem},creatorId);
   }finally{
     for(const call of job.calls??[])if(!call.attempts){call.cost=0;call.costStatus='estimated';}

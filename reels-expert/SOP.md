@@ -1,3 +1,4 @@
+> Rules of record (versioned, wins over this file): state/rules_of_record.md, version 2026.11.06+.
 # Reels Expert — Master SOP (living document)
 
 > **Current test design (owner decision 2026-10-18; supersedes the sizes below).** Qualification and Stage A are
@@ -10,8 +11,8 @@
 > inconclusive (never demand more sources or retire an account automatically).
 > Stage A: attention criteria, USR >= 30%, PVR >= 2.5%, 2 of the 3 ECs must qualify; an EC is strong when at least
 > **1 of its 2 RVs** passes Attention (owner 2026-10-18; a Test design setting). The Stage A attention
-> baseline is the Qualification Reels (6). V2 retests, USR/PVR repairs, Stage B and C2 use the same 3 x 2 design
-> (one matched V2; repair cap 18 Reels per candidate).
+> baseline is the Qualification Reels (6). V2 retests, USR repairs, Stage B and C2 use the same 3 x 2 design
+> (one matched V2; repair cap 12 Reels: Stage A 6 + USR repair 6; no PVR repair, a PVR miss = a lesson + the next source).
 > Production: 1 Normal Reel per fresh EC; selected ECs may expand to 3 total variants with Trial Reels (optional, never a
 > quota; Trial and Normal results kept separate; no claim that Trials avoid duplicate detection).
 > Source analysis: Codex Sol 6.1 with WaveSpeed Nemotron speech/music/SFX evidence; Claude is the production executor.
@@ -54,8 +55,8 @@ cost and blockers returned with every job).
 
 Before choosing ECs, check saved Business State/account/Test, first unfinished Macro, latest valid
 result and allowed next action. State the intended stage and creative mode. Qualification/initial A
-use 100% direct copy; B/Production use fresh ECs with the default 70/20/10 reference-led/remix/original
-sourcing mix; C1 changes one same-story Hook/treatment and C2 translates the existing ECs to a Format.
+use 100% direct copy; B/Production also use direct copies only (R-MIX in state/rules_of_record.json: every
+Reel is a direct copy of a source Reel; originals only after positioning is validated); C1 changes one same-story Hook/treatment and C2 translates the existing ECs to a Format.
 Matched retests/repairs follow their declared parent stories and permitted packages. Keep account
 operating mode (Build/Healthy/Repair/Scale), role, Normal/Trial delivery and engine separate.
 An explicitly requested pre-account qualification pack may use planned slots while live Test IDs,
@@ -247,7 +248,7 @@ history. A linked post URL organizes Work; Test scoring still uses its own evide
   (H→S/T/A/Q→P), story, roles, beats, dialogue function and payoff. For the initial package, change
   only model identity, outfit and setting/background; bind approved or QA-passed replacement assets.
   Use the same three declared presentation RV jobs across ECs; keep each source HRT and payoff fixed.
-  Qualification V2 preserves matched stories. Separate USR/PVR repairs may change a declared
+  Qualification V2 preserves matched stories. Separate USR repairs may change a declared
   compatible package; changed story/payoff means a new EC ID. For initial source copies, exclude
   sources that require a role reversal, new premise or different payoff.
 - Script check: the script combines dialogue with visible actions and reactions in order. H opens;

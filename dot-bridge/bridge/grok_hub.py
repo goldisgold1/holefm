@@ -16,6 +16,19 @@ import time
 
 WAIT_S = 8          # v190: hole-mcp fails any call over 25 s and serializes non-read calls; keep each call short
 OPS = ("list_files", "read_file", "write_output", "fetch", "upload_file", "view_image", "run_step", "kling", "kling_upload")
+def _image_job(job):
+    """[Coder 2026-11-05] Vincent: Story/carousel image jobs exempt from the neutral-face check (Reel first frames keep the check)."""
+    p = (job or {}).get("payload") or {}
+    if isinstance(p, str):
+        try:
+            import json as _j
+            p = _j.loads(p)
+        except ValueError:
+            return False
+    return (p.get("workstream") in ("stories", "carousels", "carousel")
+            or bool((p.get("plan") or {}).get("image_job")))
+
+
 FIRST_FRAME_CHECK = ("Refused (owner rule, 2026-10-22): a first frame can only be reported accepted/done after you LOOKED at it "
                      "and recorded variables.expression = \"neutral\" (relaxed face, no smile, no teeth, lips closed or barely "
                      "parted) and variables.face_lighting = \"matches_scene\" (her face has the scene's brightness, color and "
@@ -136,6 +149,24 @@ def hf_kling_gate(args, path=None):
             "videos are made on Higgsfield with your own user-Higgsfield connector, not the Kling MCP. bridge_higgsfield_jobs("
             "job_id) gives the signed input links and the generate_video params (Wan 3.0 <= 15 s, Kling 4.0 longer); then "
             "bridge_higgsfield_attach. No fallback to Kling.")
+
+
+def _prompt_sha_problem(rec, note):
+    """workerprompt-1202 (R-PROMPT-SHA): a row whose prompt the Reel Worker wrote (prompt_check.sha_required) is attached only when the
+    note names the sha the server checked, prompt_sha=<16 hex>. Rows without the flag: unchanged (None)."""
+    pc = (rec or {}).get("prompt_check") or {}
+    if not pc.get("sha_required"):
+        return None
+    if not pc.get("ok") or not pc.get("sha"):
+        return "R-PROMPT-SHA: this row's prompt was not checked by the server; nothing is attached"
+    m = _re.search(r"\bprompt_sha=([0-9a-f]{16})\b", str(note or ""))
+    if not m:
+        return (f"R-PROMPT-SHA: put prompt_sha={pc['sha']} (the row's prompt_check.sha) in the note: it says you rendered the prompt the"
+                " server checked. Nothing is attached")
+    if m.group(1) != pc["sha"]:
+        return (f"R-PROMPT-SHA: prompt_sha={m.group(1)} is not the checked prompt ({pc['sha']}). A render of an unchecked prompt is not"
+                " attached; render the row's params exactly")
+    return None
 
 
 def _hf_append(row, path=None):
@@ -327,6 +358,7 @@ class GrokHub:
                          "prompt": r["prompt"], "plan": p.get("plan"), "deliverables": p.get("deliverables"),
                          "reel_cards": p.get("reel_cards"), "mode": b.mode(job_id), "workstream": p.get("workstream"),
                          "cluster": p.get("cluster"), "marketing_test": p.get("marketing_test"), "account": p.get("account"),
+                         "model_id": p.get("model_id"),   # model-iso-1117: whose job this is
                          "max_spend_usd": (p.get("permissions") or {}).get("max_spend_usd"), "budget_key": job_id,
                          "app_mcp_tools": (p.get("permissions") or {}).get("app_mcp_tools"),
                          "kling_mcp_tools": (p.get("permissions") or {}).get("kling_mcp_tools"),
@@ -361,7 +393,7 @@ class GrokHub:
                 try:
                     item = {k: v for k, v in (item or {}).items() if k != "claim_token"}
                     v = item.get("variables") if isinstance(item.get("variables"), dict) else {}
-                    if item.get("stage") == "first_frame" and item.get("status") in ("accepted", "done") and (
+                    if item.get("stage") == "first_frame" and item.get("status") in ("accepted", "done") and not _image_job(job) and (
                             str(v.get("expression", "")).strip().lower() != "neutral"
                             or str(v.get("face_lighting", "")).strip().lower() != "matches_scene"):
                         raise ValueError(FIRST_FRAME_CHECK)
@@ -447,14 +479,15 @@ class GrokHub:
                    "resolution": r.get("resolution"), "expected_credits": r.get("expected_credits"),
                    "credit_floor": r.get("credit_floor"), "step": r.get("step") or "video", "test_label": r.get("test_label")}
             for k in ("audit_id", "attempt", "pick_no", "variant_id", "outfit_tag", "flags", "backup_model", "model_note",
-                      "image_n", "kind", "purpose", "cta_box", "max_tries", "edit", "wavespeed_model", "provider_order", "fallback"):
+                      "image_n", "kind", "purpose", "cta_box", "max_tries", "edit", "wavespeed_model", "provider_order", "fallback",
+                      "watch", "write", "worker_check"):   # workerprompt-1202: what the Reel Worker watches, writes and why it waits
                 if r.get(k) is not None:
                     row[k] = r.get(k)
             if st == "awaiting_higgsfield_generation" or (r.get("step") == "story_image" and st == "attached"):   # v229: QA redo
                 row.update(links=r.get("links"), links_expire_at=r.get("links_expire_at"), params=r.get("params"),
                            suggested_prompt=r.get("suggested_prompt"), identity_in_job_input=r.get("identity_in_job_input"),
                            how=r.get("how"))
-                for k in ("refs", "prompt", "must_keep", "media"):
+                for k in ("refs", "prompt", "must_keep", "media", "prompt_check"):   # workerprompt-1202: + the sha the attach must name
                     if r.get(k) is not None:
                         row[k] = r.get(k)
             if e:
@@ -493,6 +526,15 @@ class GrokHub:
             return 200, {"ok": True, "idempotent": True, "ledger": done[-1], "next": "already recorded; nothing changed"}
         snap = hf_snapshot() or {}
         rec = (snap.get("records") or {}).get(key)
+        try:   # model-iso-1117: a job only takes rows made for its own model
+            from . import model_iso as _MI
+            _jm = ((self.svc.broker.job(job_id) or {}).get("payload") or {}).get("model_id")
+            _pb = _MI.attach_problem(_jm, (rec or {}).get("for_model"))
+            _go = _MI.flag("hf_attach", _pb, job_id=job_id, ec_id=ec)
+        except Exception:  # noqa: BLE001
+            _go, _pb = True, None
+        if not _go:
+            return 409, {"error": _pb}
         if not rec:
             return 404, {"error": f"no Higgsfield {step} step for {job_id} / {ec}; bridge_higgsfield_jobs lists the prepared rows"}
         led = hf_ledger()
@@ -517,6 +559,17 @@ class GrokHub:
         if model not in allowed:
             return 400, {"error": f"model for step={step} must be one of " + ", ".join(allowed)
                          + ("" if step == "video" else " (the Higgsfield id differs? tell COS: the server config holds the ids)")}
+        _lock = rec.get("engine_lock") if step == "video" and not failed else None
+        if isinstance(_lock, dict) and _lock.get("model"):   # ap1128 E, R-ENGINE-WAN: the server chose this Reel's engine
+            _ok = list(_lock.get("allowed") or [_lock["model"]])
+            if not str(a.get("model") or "").strip():
+                return 400, {"error": f"R-ENGINE-WAN: say which model you rendered this Reel on (model={_lock['model']}, the row's model)",
+                             "rule": "R-ENGINE-WAN", "chosen": _lock["model"]}
+            if model not in _ok:
+                return 409, {"error": f"R-ENGINE-WAN: this Reel was rendered on {model}, but the server chose {_lock['model']} for it. It is"
+                             f" not attached. Render on the row's model. Never switch engine. Render it again on {_lock['model']};"
+                             " another engine needs a person's OK for this Reel first (Vincent or Elle).",
+                             "rule": "R-ENGINE-WAN", "chosen": _lock["model"], "rendered": model, "allowed": _ok}
         base = {"job_id": job_id, "ec_id": ec, "rv_id": rec.get("rv_id"), "account": rec.get("account"),
                 "test_id": rec.get("test_id"), "higgsfield_job_id": hid, "model": model, "credits_used": credits,
                 "planned": {k: rec.get(k) for k in ("model", "duration", "resolution", "expected_credits")},
@@ -573,6 +626,12 @@ class GrokHub:
                     return 409, {"error": f"{ec} Story image is {rec.get('status')}: {rec.get('message')}"}
             elif rec.get("status") != "awaiting_higgsfield_generation":
                 return 409, {"error": f"{ec} first frame is {rec.get('status')}: {rec.get('message')}"}
+            if step == "first_frame":   # workerprompt-1202: the checked prompt is the rendered prompt
+                _bad = _prompt_sha_problem(rec, a.get("note"))
+                if _bad:
+                    return 409, {"error": _bad, "rule": "R-PROMPT-SHA"}
+                if (rec.get("prompt_check") or {}).get("sha"):
+                    base["prompt_sha"] = rec["prompt_check"]["sha"]
             ext = next((x for x in HF_IMG_EXT if (url.split("?")[0] or fil).lower().endswith(x)), ".png")
             safe = _re.sub(r"[^A-Za-z0-9_.-]", "_", ec)[:80]
             args = {"url": url or None, "file": fil or None, "media": "image", "aspect": "9:16",
@@ -609,6 +668,39 @@ class GrokHub:
         if rec.get("status") not in ("awaiting_higgsfield_generation",) and not any(
                 x.get("kind") == "attached" and x.get("job_id") == job_id and x.get("ec_id") == ec for x in led):
             return 409, {"error": f"{ec} is {rec.get('status')}: {rec.get('message')}"}
+        if step == "video":   # R-SOURCE-VIDEO (Vincent 2026-11-07 ~22:55 ICT: "it need to include the source video")
+            # H11-fix (making2-1202): the attach body's own source_video field first; the note text is the fallback for one release
+            sv_field = str(a.get("source_video") or "").strip()
+            m_sv = (_re.fullmatch(r"([A-Za-z0-9_.:-]{6,120})", sv_field) if sv_field
+                    else _re.search(r"source_video=([A-Za-z0-9_.:-]{6,120})", str(a.get("note") or "")))
+            if not m_sv:
+                return 400, {"error": "R-SOURCE-VIDEO (Vincent 2026-11-07: \"it need to include the source video\"): every Reel "
+                             "video is generated WITH the source Reel video (links.source_clip -> media_import_url type video) as "
+                             "video_references, or as the motion video of a motion-control model. Put its Higgsfield media id in the "
+                             "source_video field (or, for one more release, in note as source_video=<media_id>). A render without the source video is never attached: render it "
+                             "again with the source video (a look leak is fixed with motion control, a fresh first frame or the "
+                             "role sentence 'the reference video gives only motion, timing and camera'), never without it."}
+            base["source_video"] = True
+            base["source_video_media_id"] = m_sv.group(1)
+            base["source_video_from"] = "field" if sv_field else "note"   # H11-fix: drop the note fallback once no row says note
+            pc = rec.get("prompt_check") or {}   # R-REF-LEGEND / R-RENDER-CAP (Vincent 2026-11-07 ~23:00-23:15 ICT)
+            if not pc.get("ok") or rec.get("gates") != "gates-20261107":
+                return 409, {"error": "R-REF-LEGEND: this Reel has not passed the server's pre-payment checks (numbered reference "
+                             "legend with SCARLETT IDENTITY in Brand Core words, first frame 75+ with a passed USR audit, paid-render "
+                             "cap); bridge_higgsfield_jobs shows what is missing. Nothing is attached"}
+            m_im = _re.search(r"\bimages=(\d{1,2})\b", str(a.get("note") or ""))
+            if not m_im or int(m_im.group(1)) != int(pc.get("images") or 0):
+                return 400, {"error": f"R-REF-LEGEND: note must carry images=<number of image references you uploaded>; the legend "
+                             f"has {pc.get('images')} (Image 1..{pc.get('images')}) and the two must match"}
+            if int(rec.get("paid_renders") or 0) >= int(rec.get("render_cap") or 2):
+                return 409, {"error": "R-RENDER-CAP: this Reel already used its paid renders; Vincent decides on the card "
+                             "(remake once more / skip the source / park; default park)"}
+            _bad = _prompt_sha_problem(rec, a.get("note"))   # workerprompt-1202: the checked prompt is the rendered prompt
+            if _bad:
+                return 409, {"error": _bad, "rule": "R-PROMPT-SHA"}
+            base["prompt_sha"], base["images"] = pc.get("sha"), int(m_im.group(1))
+        elif step == "variant":
+            base["source_video"] = True   # a variant edits the winning Reel's own video
         g = None
         try:
             with open(USR_GATE, encoding="utf-8") as h:

@@ -44,14 +44,15 @@ METHODOLOGY_TABS = {"iterative": "t.qcbiomk2fgsz", "20k": "t.1lj4fitn2da6"}
 FORBIDDEN = ("publish", "shared_state_write", "real_task_changes", "credential_access")
 
 # Owner (Vincent, 2026-10-18): "if dot sends it, that's the permission to spend". Paid generation is
-# allowed, only through the app MCP / official Kling MCP, within US$30 per task including retries.
+# allowed, only through the app MCP (Reel video: the Higgsfield step; Kling MCP retired 2026-11-07), within US$30 per
+# task including retries.
 MAX_SPEND_USD = 30
 DEFAULT_GENERATION_TOOLS = [
     "generation_studio_draft_create", "generation_native_plan_create", "generation_batch_draft_create",
     "generation_batch_validate_quote", "generation_batch_submit", "generation_batch_status",
     "generation_batch_results", "generation_job_reconcile", "generation_job_qa_record",
     "generation_app_upload_claim", "generation_app_upload_observation_record",
-    "generation_workflow_original_upload", "generation_inbox_item_create", "generation_kling_mcp_status",
+    "generation_workflow_original_upload", "generation_inbox_item_create",
     "generation_wan_app_status", "generation_vault_job_detail", "generation_vault_jobs_saved",
     "studio_catalog_results",
     # Connector v46: automatic paid generation (US$30 per budget_key, live WaveSpeed balance, no top-ups).
@@ -60,10 +61,9 @@ DEFAULT_GENERATION_TOOLS = [
     # Owner 2026-10-20: read context for the job (skills, test, accounts, schedule); reads only.
     "holefm_skills", "holefm_skill_read", "marketing_test_detail", "marketing_operating_state", "marketing_accounts",
     "marketing_reel_schedule"]
-# Official Kling MCP (https://kling.ai/mcp); everything except logout.
-DEFAULT_KLING_TOOLS = ["who_am_i", "query_membership_and_credits", "query_tasks", "file_upload", "motion_library_list",
-                       "text_to_image", "image_to_image", "text_to_video", "image_to_video", "omni_ref_video",
-                       "motion_control"]
+# Official Kling MCP: RETIRED (Vincent 2026-11-07 "we left Kling along time ago", "Yes, fix all"). No job gets Kling tools;
+# Reel video runs on Higgsfield through the Higgsfield step ("Kling 4.0" there is only the model name kling4_0).
+DEFAULT_KLING_TOOLS: list = []
 
 JOB_ID = re.compile(r"^job-[0-9]{8}-[a-z0-9-]{4,48}$")
 
@@ -197,6 +197,9 @@ def _check_methodology(workstream, plan):
             raise ContractError("methodology", f"the 9-EC rotation is retired: tests use the configured design "
                                                f"({n_ecs} distinct source ECs x {n_rvs} RVs); pass ecs and rvs")
         ecs, rvs = plan.get("ecs") or [], plan.get("rvs") or []
+        if not isinstance(ecs, list) or not isinstance(rvs, list):   # coder 1203: a count here crashed the bridge (500 = "did not answer")
+            raise ContractError("methodology", "plan.ecs and plan.rvs are LISTS of ids (ecs: the source EC ids, rvs: the RV ids,"
+                                               " e.g. [\"RV1\", \"RV2\"]), not counts")
         if plan.get("preparation") is True and 1 <= len(ecs) <= PREP_MAX_ECS and len(set(ecs)) == len(ecs) \
                 and len(rvs) == n_rvs and len(set(rvs)) == n_rvs:
             pass                  # preparation: any number of ECs (1-12), each with the configured RVs
@@ -269,6 +272,27 @@ VPS_ONLY_PC = "vps-worker"                   # owner 2026-10-26: Claude/Codex jo
 SELF_RUN_PC = "dot"                            # dot's own jobs run on no PC
 
 
+# R-SOURCE-VIDEO (Vincent 2026-11-07 ~22:55 ICT: "it need to include the source video" / "Why doesnt some video it send to
+# higgsfield doesnt include the source video"; PC Claude): a job never asks for a Reel render without the source video.
+_NO_SRC_VIDEO = re.compile(r"(without (?:the |a |any )?(?:source[- ]?(?:video|clip|reel)|(?:source )?video ref)"
+                           r"|\bno source[- ]?video ref|\bimage refs? only\b|reference videos? empty"
+                           r"|(?:drop|remove|omit|skip)(?:s|ped|ping)? (?:the )?source[- ]?(?:video|clip))", re.I)
+_NO_SRC_NEG = re.compile(r"\b(never|not|no|don'?t|do not|must not|cannot)\b[^.;\n]{0,40}$", re.I)
+
+
+def source_video_refusal(text):
+    """The R-SOURCE-VIDEO refusal text when a brief / plan asks to render a Reel without the source video, else None."""
+    text = text or ""
+    for m in _NO_SRC_VIDEO.finditer(text):
+        if _NO_SRC_NEG.search(text[max(0, m.start() - 60):m.start()]):
+            continue   # "never render without the source video" states the rule
+        return ("R-SOURCE-VIDEO: this job asks for a Reel render without the source video (\"" + m.group(0) + "\"). Vincent "
+                "2026-11-07: \"it need to include the source video\". Every Reel video sends the source Reel as the motion / "
+                "reference video; fix a look leak with motion control, a fresh first frame or the role sentence (the video gives "
+                "only motion, timing and camera), never by dropping the video.")
+    return None
+
+
 def validate(job, known_pcs):
     if job.get("schema") != SCHEMA:
         raise ContractError("schema", "unknown job schema")
@@ -297,6 +321,9 @@ def validate(job, known_pcs):
     brief = job.get("brief") or {}
     if not brief.get("text") or brief.get("sha256") != sha256_text(brief.get("text", "")):
         raise ContractError("brief", "approved brief text and matching sha256 are required")
+    _sv = source_video_refusal(str(brief.get("text") or "") + "\n" + json.dumps(job.get("plan") or {}))
+    if _sv:
+        raise ContractError("R-SOURCE-VIDEO", _sv)
     approval = brief.get("approval") or {}
     if approval.get("system") != "holeos" or not approval.get("record_id"):
         # A Slack message or shared Slack login is not proof of who approved.
@@ -334,6 +361,13 @@ def validate(job, known_pcs):
     _check_preparation(job)
     if not job.get("deliverables"):
         raise ContractError("deliverables", "list the files Claude must return")
+    # coder-1113deliv: a deliverable is a file NAME the worker checks in ./output, never a description
+    # (Nov 12: "C2-PROD-...-RV1 1080p mp4" failed 5 finished, paid Reels at the end check).
+    import re as _re
+    bad = [d for d in job["deliverables"] if not _re.match(r"^[^\s/\\]+\.[A-Za-z0-9]{1,5}$", str(d))]
+    if bad:
+        raise ContractError("deliverables", f"each deliverable must be a file name with an extension and no spaces "
+                                            f"(e.g. C2-PROD-20261027-EC24-RV1-final.mp4), not a description: {bad}")
     return True
 
 

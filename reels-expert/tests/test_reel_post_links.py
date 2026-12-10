@@ -13,6 +13,10 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "core"))
 import reel_post as RP  # noqa: E402
+# ap1129 D4: this test never writes into the LIVE isolation log (state/model_iso_log.jsonl): model_iso points at a temp folder
+import model_iso as _MI_D4  # noqa: E402
+_MI_D4.STATE = Path(tempfile.mkdtemp(prefix="test-model-iso-"))
+_MI_D4.CONFIG, _MI_D4.LOG = _MI_D4.STATE / "model_iso.json", _MI_D4.STATE / "model_iso_log.jsonl"
 
 KEY, JOB, ZID = "AbCdEfGhIjKlMnOpQrStUvWxYz012345", "job-20261021-stagea-nine-c5", "6ac074bc5e8dfee7dca46e28"
 NAME = "EC-T-RV1-final.mp4"
@@ -45,7 +49,13 @@ class Links(unittest.TestCase):
                   mock.patch.object(RP, "BRIDGE_INDEX", self.tmp / "state" / "bridge_links.json"),
                   mock.patch.object(RP, "_accounts", lambda: {"ig_t": {"id": "ig_t", "zernio_account_id": ZID, "ig_handle": "t"}}),
                   mock.patch.object(RP, "_post_gate", lambda c, r: {"mode": "warn", "ok": True, "missing": []}),
-                  mock.patch.object(RP, "_call", self._no_zernio), mock.patch.object(RP, "_probe", self._no_net)]
+                  mock.patch.object(RP, "_call", self._no_zernio), mock.patch.object(RP, "_probe", self._no_net),
+                  # 1115t: these tests are about the video link only. The media-tool sha gate (media_gate) and R-SOURCE-VIDEO
+                  # have their own tests (test_source_video_v1107 and the media gate suite); their fixtures are stubbed to "passes".
+                  mock.patch("media_gate.check_output", lambda *a, **k: None),
+                  mock.patch.object(RP, "media_gate_unset", lambda MG: False, create=True),   # ap1128: the fail-closed switch-file check too
+                  mock.patch.object(RP, "source_video_status", lambda rv: {"job_id": JOB, "source_video": True}),
+                  mock.patch("reel_inspector.inspector_live", lambda *a, **k: False)]
         for x in self.p:
             x.start()
         self.saved_rw = RP._rw
@@ -127,7 +137,8 @@ class Links(unittest.TestCase):
         other = "https://cdn.example.com/x/secret-path/v.mp4"
         self.use(other)
         err = urllib.error.HTTPError(other, 404, "Not Found", {}, io.BytesIO(b""))
-        with mock.patch("urllib.request.urlopen", side_effect=err):
+        # 1115t: L39 now refuses a non-bridge file before the download; this test is about the download error, so lineage passes
+        with mock.patch("urllib.request.urlopen", side_effect=err), mock.patch.object(RP, "_job_lineage", lambda rv: True):
             r = RP._send(self.queue("req-t-0002"))
         self.assertEqual(r["status"], "failed")
         self.assertEqual(r["error"], "video download failed (HTTP 404) from cdn.example.com/x/secret-path/v.mp4")

@@ -13,6 +13,8 @@ import {JOKING,ROLE_TEXT,type BubbleRole,type FlirtTactic,type TalkMove} from '.
 export {ROLE_TEXT,type BubbleRole};
 import {HAGGLE,MEDIA_ONLY,MONEY,TRAIN_SHARE,herTactic,isDrop,labelTurn} from './moves.ts';
 import {liveExamplesOf} from './live-learning.ts';
+// chat-loop-1122: lines people typed in real chats (shifts, chatters after the AI's first sale) count as hers.
+import {humanExamplesOf} from './chat-loop/human-bank.ts';
 
 export type FunnelStep='opener'|'rapport'|'chat'|'tease'|'drop'|'nudge'|'payoff'|'heated'|'haggle'|'objection'|'tip'|'reengage'|'aftercare';
 export const FUNNEL_STEPS:FunnelStep[]=['opener','rapport','chat','tease','drop','nudge','payoff','heated','haggle','objection','tip','reengage','aftercare'];
@@ -194,7 +196,7 @@ function load(store:Store,creatorId:string):Saved|undefined {
 }
 /** Her imported examples, then what the bot learned from her live sales (server/live-learning.ts, owner 2026-10-11): a live
  *  winner carries a small bonus, so it comes before an imported one with the same score. */
-export const playbookOf=(store:Store,creatorId:string):PlayExample[]=>[...(load(store,creatorId)?.examples??[]),...liveExamplesOf(store,creatorId)];
+export const playbookOf=(store:Store,creatorId:string):PlayExample[]=>[...(load(store,creatorId)?.examples??[]),...humanExamplesOf(store,creatorId),...liveExamplesOf(store,creatorId)];
 /** Her selling recipes per step (what each bubble does in the turns that worked). */
 export const recipesFor=(store:Store,creatorId:string):Partial<Record<FunnelStep,Recipe[]>>=>load(store,creatorId)?.recipes??{};
 /** Her shape per step (only steps with enough of her turns). */

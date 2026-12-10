@@ -85,7 +85,7 @@
   "original_core16_sha256": "12cfb31214afc0f1cf9c99543b4034e7c08a11fd85cd5f774be320f902a5f614",
   "core16_unchanged": true,
   "contract_sha256": "785559de447c3bc15e853d565e4fba02e4100b90e8c4b650d73d88c1d636492c",
-  "native_source_manifest_sha256": "af80e8b82ffdf42a06945923f0b2915d8c5b2cf2c4791e608d4e24a238e58f00",
+  "native_source_manifest_sha256": "f3ec599421dcde297293ca88817d7c53eab9ece87e73c15d5292da93385f2e42",
   "fixture_limits": [
     "video bytes/probes/render transport synthetic; no visual/audio quality claimed",
     "original JWT/SSO/grants/nonce/CSRF/immutable decision/native scoring/core release executed",

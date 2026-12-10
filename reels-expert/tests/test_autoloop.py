@@ -37,10 +37,32 @@ class Autoloop(unittest.TestCase):
                   mock.patch.object(A, "EFFECTIVE", d / "eff.json")]
         import funnel_tests as FT
         self.p.append(mock.patch.object(FT, "FILE", d / "ft.json"))
+        self.p.append(mock.patch.object(FT, "_fit_lock", lambda acct, hyp: None))   # fitladder-1123: these test the mechanics, not R-FIT-LADDER
         import net_attribution as NA
         self.p += [mock.patch.object(NA, "run", lambda: {"coverage": {}}), mock.patch.object(NA, "OUT", d / "na.json")]
         import insights_reader as IR
         self.p += [mock.patch.object(IR, "run", lambda: {}), mock.patch.object(IR, "OUT", d / "ir.json")]
+        # 1115t (flaky cause): A.run() ends with auto_verdict.run -> follow_ons -> work_planning.view -> operating_state.build, which reads the
+        # LIVE state (1.9 MB campaigns.json and more) over and over: minutes per run, and the result changes with live data and the clock.
+        # None of these tests checks it, so it is stubbed; the tests now run in seconds and no longer read live state.
+        import auto_verdict as AV
+        self.p.append(mock.patch.object(AV, "run", lambda **kw: {}))
+        self.p.append(mock.patch.object(A, "_prod_zero_cards", lambda live: []))   # same: it builds the live operating state
+        # 1115t (the flaky one): A.plan reads _short_of_reels("camp_2") = the LIVE campaign camp_2 (state/campaigns.json), so the answer
+        # changed whenever live camp_2 changed. Pinned here: the fixture Test has all its Reels (covered).
+        self.short = False
+        self.p.append(mock.patch.object(A, "_short_of_reels", lambda tid: self.short))
+        # 1115t: A.run() adds WAKE_STUCK / WAKE_CAP Chief of Staff tasks from the LIVE wake store (wake_dispatch.from_autoloop); stubbed.
+        import wake_dispatch as WD
+        self.p.append(mock.patch.object(WD, "from_autoloop", lambda *a, **k: []))
+        # ap1128 K: the scope wiring. These fixtures' Tests belong to model M1 and the scope file is empty (= today's defaults),
+        # so every test here proves the plan is unchanged at the default scope. No live road reads, no live shadow / scope files.
+        import autopilot_scope as SC
+        import autopilot_shadow as SH
+        (d / "models.json").write_text('{"models": {"M1": {"id": "M1", "status": "live"}}}')
+        self.p += [mock.patch.object(SC, "STATE", d), mock.patch.object(SH, "STATE", d),
+                   mock.patch.object(A, "_model_of", lambda a: str(a.get("model") or "M1")),
+                   mock.patch.object(A, "_road_groups", lambda st=None: ([], {}))]
         self.today, self.slack = 0.0, []
         for x in self.p:
             x.start()
@@ -144,7 +166,11 @@ class Autoloop(unittest.TestCase):
             self.assertTrue(al["title"].startswith("ALERT FOR ELLE"))
         self.assertEqual("REPLACE", plan("REPLACE_ACCOUNT", "account_qualification")["value"])
         self.assertEqual("exception", plan("POSITIONING_REVIEW")["kind"])
-        self.assertIsNone(plan("FINISH_SAMPLE"), "making Reels is the Producer's work, not the autopilot's")
+        self.assertIsNone(plan("FINISH_SAMPLE"), "a Test with all its Reels posted is only waiting for the read: nothing to plan")
+        self.short = True   # 2026-11-06 rule: a Stage A Test still short of Reels is Producer work (bot task), not a missing read
+        mk = plan("FINISH_SAMPLE")
+        self.assertEqual(("bot", "Producer", "MAKE_REELS"), (mk["kind"], mk["bot"], mk["code"]))
+        self.short = False
         self.assertIsNone(plan("WRITE_LESSON"))
 
     def test_owner_calls_become_numbered_questions_and_resolve(self):
@@ -307,6 +333,7 @@ class AutopilotMode(Autoloop):
 
     def test_waits_for_slack_then_sends(self):
         A.sign({}, by="Vincent"); A.set_mode(True)
+        A.set_slack("https://hooks.slack.com/services/T/B/x")   # 1115t: ctrlfix-1107: with no webhook set nothing queues at all
         self.slack_send = mock.patch.object(A, "_slack_send", lambda t: "Slack not connected"); self.slack_send.start()
         self.raise_q("r1", "Which hook?")
         A.relay(); A.relay()
@@ -460,13 +487,24 @@ class AutopilotOnlyRules(Autoloop):
         self.assertFalse(A.write_effective()["rules"]["R12"] if isinstance(A.write_effective(), dict) else False)
         before = {"bio": "old", "links": [{"id": "l1", "destination_url": "https://a"}]}
         after = {"bio": "old", "links": [{"id": "l1", "destination_url": "https://b"}]}
-        t = FT.start(test_id="ft1", page_id="pg", account_id="acct", before=before, after=after, hypothesis="new link", by="grok")
+        # 1115t: funnelsample-1112 rules - judged only on a Production account (live tests_board_cache decided that, so it is stubbed),
+        # on buyers per link visit with >= 100 visits per side (visits_per_side floor), over full UTC days. The fixture starts 5 days ago
+        # and carries its own paying fans, so the verdict no longer depends on today's date, live accounts or live fans.
+        self.pa = mock.patch.object(FT, "production_accounts", lambda: {"acct": "acct"}); self.pa.start(); self.addCleanup(self.pa.stop)
+        t = FT.start(test_id="ft1", page_id="pg", account_id="acct", before=before, after=after, hypothesis="new link", by="grok",
+                     visits_per_side=100)
         self.assertEqual(["links"], t["change"])
         A.write_effective()
         with self.assertRaises(ValueError) as e:
             A.guard("R12", "grok-growth-6")
         self.assertIn("funnel work stays human", str(e.exception))
-        d = FT._load(); d["tests"][0]["ends_at"] = "2020-01-01T00:00:00Z"; FT._save(d)
+        from datetime import datetime as _dt, timedelta as _td, timezone as _tz
+        _st = _dt.now(_tz.utc) - _td(days=5)
+        d = FT._load(); d["tests"][0].update(started_at=_st.strftime("%Y-%m-%dT%H:%M:%SZ"), ends_at="2020-01-01T00:00:00Z"); FT._save(d)
+        _day = lambda n: (_st + _td(days=n)).strftime("%Y-%m-%d")
+        _fans = [{"account_ids": {"acct": 1.0}, "net": 10, "joined": _day(-1)} for _ in range(3)] + \
+                [{"account_ids": {"acct": 1.0}, "net": 10, "joined": _day(1)}]   # 3 buyers before the change, 1 after
+        self.fm = mock.patch.object(FT, "_fans", lambda: _fans); self.fm.start(); self.addCleanup(self.fm.stop)
         stats = lambda acct, a, b: {"visits": 100, "clicks": 40} if b < "2026" and False else None
         days = {}
         def stats(acct, f, to):  # before: 40% click rate, after: 20%

@@ -5,6 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {Store} from '../server/store.ts';
 import {createApplication} from '../server/app.ts';
 import {INITIAL_CONFIG,type Conversation,type Creator,type Job,type Message} from '../shared/types.ts';
+import {kpis} from '../server/chat-loop/scoreboard.ts';
 
 const CREATOR='u_creator',FAN='u_fan',CHANNEL='dm_channel_1';
 const owner:Creator={id:'local-creator',name:'Luna',platform:'Local',revision:1,config:{...INITIAL_CONFIG,humanChatters:false,vaultAutoSelect:true,replySpeed:'instant',nudgeEnabled:false,pacing:{rapportTurns:1,firstPpvFloor:2,hotTurns:2,coldThreshold:5}}};
@@ -40,9 +41,9 @@ function fakeStacked(){
     messages.push({messageId:id,type:'MESG',customType:ppv?'PPV_IMAGE':'',userId:CREATOR,createdAt:at,text,...(ppv?{data:JSON.stringify({type:'ppv',ppvMessagePublicId:`ppv_mass_${id}`,price:{currency:'usd',unitAmount:ppv.unitAmount,unitAmountGross:ppv.gross,display:`$${(ppv.gross/100).toFixed(2)}`},mediaItems:ppv.assets.map(()=>({mediaType:'image'}))})}:{})});return `ppv_mass_${id}`;};
   return {calls,messages,transactions,mass,massArrives,fetchImpl,fanSays:(text:string)=>messages.push({messageId:nextId++,type:'MESG',customType:'',userId:FAN,createdAt:Date.now(),text}),creatorTypes:(text:string)=>messages.push({messageId:nextId++,type:'MESG',customType:'',userId:CREATOR,createdAt:Date.now(),text})};
 }
-async function fixture(){
+async function fixture(wrap?:(f:typeof fetch)=>typeof fetch){
   const fake=fakeStacked(),store=new Store(':memory:');
-  const {app,engine,sync}=await createApplication(store,{stackedKey:'stk_live_fixture_not_real',stackedFetch:fake.fetchImpl});await app.ready();
+  const {app,engine,sync}=await createApplication(store,{stackedKey:'stk_live_fixture_not_real',stackedFetch:wrap?wrap(fake.fetchImpl):fake.fetchImpl});await app.ready();
   const login=await app.inject({method:'POST',url:'/api/auth/setup',headers:{host:'127.0.0.1'},payload:{password:randomUUID()}}),cookie=String(login.headers['set-cookie']).split(';')[0],csrf=login.json().csrf;
   const request=async(method:string,url:string,payload?:any)=>app.inject({method:method as any,url,headers:{host:'127.0.0.1',cookie,'x-holeai-csrf':csrf},...(payload===undefined?{}:{payload})});
   store.put('creator',owner.id,structuredClone(owner),owner.id);store.put('scripts',owner.id,[],owner.id);store.put('catalog',owner.id,[],owner.id);
@@ -279,5 +280,68 @@ test("her welcome right after the fan joins (before he writes) is not a takeover
       {messageId:100,type:"MESG",customType:"",userId:CREATOR,createdAt:t+1000+180_000,text:"typed 3 minutes later"});
     await f.request("POST","/api/stacked/poll");
     assert.equal(f.conv().takeover,true,"3 minutes after the join it is a person, not a welcome");
+  }finally{await f.close();}
+});
+
+// FIX1201 #2: every Stacked payment row keeps Stacked's own after-fee amount (netCreatorUnitAmount, "creator take-home after
+// platform, agency and affiliate fees"), so her money is counted after the fee and tips count. Rows written before the fix get it
+// from the ledger once: read-only, bounded, never a purchase or a tip of its own, and a failing read never stops the poll.
+const ledgerTx=(id:string,type:string,paid:number,net:number,buyer=FAN)=>({transactionId:id,creatorUserId:CREATOR,type,status:'succeeded',currency:'usd',paidUnitAmount:paid,saleUnitAmount:paid,refundedUnitAmount:0,netCreatorUnitAmount:net,platformFeeUnitAmount:paid-net,agencyFeeUnitAmount:0,affiliateFeeUnitAmount:0,occurredAt:new Date(Date.now()+1000).toISOString(),buyerUserId:buyer});
+
+test('fix1201: a tip from the linked fan keeps its after-fee amount and counts in her money; the tip record keeps what he paid',async()=>{
+  const f=await fixture();try{
+    await linked(f);f.fake.transactions.push(ledgerTx('tip_1','tip',2000,1600));
+    assert.equal((await f.request('POST','/api/stacked/poll')).json().payments,1);
+    const row=f.store.get<any>('stacked_tx','tip_1');assert.equal(row.kind,'tip');assert.equal(row.transaction.netCreatorUnitAmount,1600);assert.equal(row.transaction.buyerUserId,FAN);
+    assert.equal(f.store.get<any>('tip','tip_1').amountUsd,20,'her thank-you still names what he paid');
+    assert.equal(kpis(f.store,owner.id,Date.now()+60_000).tipUsd,16);
+  }finally{await f.close();}
+});
+
+test('fix1201: a matched PPV payment keeps its after-fee amount, and her PPV money is counted after the fee',async()=>{
+  const f=await fixture();try{
+    await linked(f);deliverJob(f,'for you',{stage:'offer',offer:{price:12,media:[{id:'asset_beach'}],ladderIndex:0}});await f.sync.flush();
+    const gross=f.conv().state.offers!.find((o:any)=>o.price===12)!.unitAmountGross!;
+    f.fake.transactions.push(ledgerTx('tx_net','ppv_message',gross,1000));
+    assert.equal((await f.request('POST','/api/stacked/poll')).json().payments,1);
+    assert.equal(f.store.get<any>('stacked_tx','tx_net').transaction.netCreatorUnitAmount,1000);
+    assert.equal(kpis(f.store,owner.id,Date.now()+60_000).ppvUsd,10,'$10 after the fee, not the $12 list price');
+  }finally{await f.close();}
+});
+
+test('fix1201: rows written before the fix get their money from the ledger once; a failing read never stops the poll and waits 6 h',async()=>{
+  let down=false;const ledgerReads:string[]=[];
+  const f=await fixture(inner=>(async(url:any,init:any)=>{if(String(url).includes('startTime='))ledgerReads.push(String(url));
+    return down&&String(url).includes('startTime=')?new Response('{"error":"down"}',{status:503,headers:{'content-type':'application/json'}}):inner(url,init);}) as typeof fetch);
+  try{
+    await linked(f);
+    f.store.put('stacked_tx','old_ppv',{status:'applied',offerId:'o-old',confidence:'exact'},owner.id);   // the shape written before the fix
+    f.store.put('stacked_tx','old_tip',{status:'unmatched_tip',kind:'tip'},owner.id);
+    f.fake.transactions.push(ledgerTx('old_ppv','ppv_message',1350,1000),ledgerTx('old_tip','tip',500,400,'u_stranger'));
+    down=true;assert.equal((await f.request('POST','/api/stacked/poll')).statusCode,200,'the poll carries on');
+    assert.equal(f.store.get<any>('stacked_tx','old_ppv').transaction,undefined);
+    assert.ok(f.store.all<any>('audit').some(a=>a.action==='stacked_money_backfill_failed'));
+    down=false;const reads=()=>f.fake.calls.filter(c=>c.path==='/transactions').length;let before=reads();
+    await f.request('POST','/api/stacked/poll');assert.equal(reads()-before,2,'no new ledger read within 6 h of a failed one');
+    f.store.put('meta',`stacked_money_backfill:${owner.id}`,{failedAt:Date.now()-7*3_600_000},owner.id);
+    await f.request('POST','/api/stacked/poll');
+    const ppvRow=f.store.get<any>('stacked_tx','old_ppv'),tipRow=f.store.get<any>('stacked_tx','old_tip');
+    assert.equal(ppvRow.transaction.netCreatorUnitAmount,1000);assert.equal(ppvRow.status,'applied');assert.equal(ppvRow.offerId,'o-old');
+    assert.equal(tipRow.transaction.netCreatorUnitAmount,400);assert.equal(tipRow.status,'unmatched_tip');
+    assert.ok(ledgerReads.some(u=>u.includes('type=ppv_message'))&&ledgerReads.some(u=>u.includes('type=tip')),'reads only the two payment types it fills');
+    assert.equal(f.store.all('tip').length,0,'no tip record made');assert.equal(f.store.all('purchase').length,0,'no purchase made');
+    before=reads();await f.request('POST','/api/stacked/poll');assert.equal(reads()-before,2,'done once: only the two usual reads');
+  }finally{await f.close();}
+});
+
+test('fix1201: the ledger read only adds what a row lacks; who paid, as the row already holds it, is never overwritten',async()=>{
+  const f=await fixture();try{
+    await linked(f);
+    f.store.put('stacked_tx','old_unm',{status:'unmatched',transactionId:'old_unm',transaction:{buyerUserId:'u_stranger',paidUnitAmount:1000,currency:'usd',occurredAt:new Date(Date.now()-86_400_000).toISOString()}},owner.id);
+    const t:any=ledgerTx('old_unm','ppv_message',1000,800);delete t.buyerUserId;f.fake.transactions.push(t);   // the ledger no longer names him
+    await f.request('POST','/api/stacked/poll');
+    const row=f.store.get<any>('stacked_tx','old_unm');
+    assert.equal(row.transaction.netCreatorUnitAmount,800);assert.equal(row.transaction.buyerUserId,'u_stranger','who paid is kept');assert.equal(row.status,'unmatched');
+    assert.equal(kpis(f.store,owner.id,Date.now()+60_000).noChat.usd,8,'still counted, after the fee');
   }finally{await f.close();}
 });

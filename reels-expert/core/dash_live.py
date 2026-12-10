@@ -293,7 +293,30 @@ def _bridge():
     return sqlite3.connect(f"file:{QUEUE}?mode=ro", uri=True, timeout=5)
 
 
+_BR = {"at": 0.0, "v": None}
+_BR_LOCK = __import__("threading").Lock()
+BRIDGE_TTL_S = 20
+
+
 def src_bridge(since_epoch: float | None = None):
+    """[PC Claude 2026-11-07, dashboard speed] One shared bridge read every BRIDGE_TTL_S seconds (single flight); each caller
+    gets its own copy. With since_epoch (the Live log) it reads fresh as before."""
+    import copy
+    if since_epoch is not None:
+        return _src_bridge_uncached(since_epoch)
+    if _BR["v"] is not None and time.time() - _BR["at"] < BRIDGE_TTL_S:
+        return copy.deepcopy(_BR["v"])
+    with _BR_LOCK:
+        if _BR["v"] is None or time.time() - _BR["at"] >= BRIDGE_TTL_S:
+            v = _src_bridge_uncached(None)
+            if not v.get("error") or _BR["v"] is None:
+                _BR.update(at=time.time(), v=v)
+            else:
+                _BR["at"] = time.time() - BRIDGE_TTL_S + 5   # a failed read keeps the last good one, retried in 5 s
+        return copy.deepcopy(_BR["v"])
+
+
+def _src_bridge_uncached(since_epoch: float | None = None):
     out = {"jobs": [], "pcs": [], "counts": {}, "lifetime": {}, "failures_7d": {}, "spent_today_usd": None, "error": None}
     try:
         db = _bridge()
@@ -752,36 +775,16 @@ def panel_accounts(tracking, err):
 
 
 def panel_bots(tasks_view, st, posts, research, accounts_panel):
-    """Inferred from grok-<bot>-... request ids on board cards, raised questions and posts (no heartbeat exists yet)."""
-    last = {b: None for b in BOTS}
-    routines: dict = {}
-
-    def see(rid, at):
-        m = re.match(r"grok-(chief|strategist|producer|publisher|analyst|growth)-([a-z0-9]+)", str(rid or ""))
-        if m and at:
-            b, r = m.group(1), m.group(2)
-            if not last[b] or at > last[b]:
-                last[b] = at
-            k = f"{b}:{r}"
-            if not routines.get(k) or at > routines[k]:
-                routines[k] = at
-    for t in (tasks_view or {}).get("all_tasks") or []:
-        for h in t.get("history") or []:
-            see(h.get("request_id"), h.get("at"))
-    for it in (_read_json(STATE / "autopilot_inbox.json", {"items": []}) or {}).get("items") or []:
-        rid = str(it.get("request_id") or "").split(":", 1)[-1]
-        see(rid, it.get("at"))
-    for p in posts:
-        see(p.get("request_id"), p.get("at") or p.get("sent_at"))
+    """lights3-1202 C-LH24 (Dec 2 bot drill BOT-3): each bot's light is its last real answer in the wake store (core/bot_beats);
+    silent = a delivered wake with no answer in bot_beats.SILENT_MIN minutes. It no longer guesses from old grok-<bot>-... ids."""
+    import bot_beats as BB
     rows = []
-    for b in BOTS:
-        age = _age_h(last[b])
-        c = GREY if age is None else (G if age < 26 else Y if age < 48 else R)
-        if b == "growth" and age is None:
-            c = GREY
-        rows.append({"bot": b, "colour": c, "last_write": last[b], "age_h": age,
-                     "routines": {k.split(":", 1)[1]: v for k, v in routines.items() if k.startswith(b + ":")}})
-    return {"bots": rows, "note": "Inferred from the bots' grok-<bot>-... request ids; a heartbeat file does not exist yet.",
+    for b, r in BB.read(state=STATE).items():
+        lw = r.get("last_answer")
+        rows.append({"bot": b, "label": r["label"], "colour": r["colour"], "state": r["state"], "why": r["why"], "last_write": lw,
+                     "age_h": _age_h(lw), "last_wake": r.get("last_wake"), "silent_since": r.get("silent_since"), "routines": {}})
+    return {"bots": rows, "note": (f"Each bot's last real answer in the wake store (wake_ack); silent = a delivered wake with no answer "
+                                   f"in {BB.SILENT_MIN} min."),
             "research": {k: (research or {}).get(k) for k in ("totals", "updated_at")} if research else None}
 
 
@@ -955,8 +958,7 @@ def _all() -> dict:
 def _bot_row(name, bots, extra_colour=None, extra_reason=None):
     b = next((x for x in bots["bots"] if x["bot"] == name), {})
     c = _worst(b.get("colour"), extra_colour) if extra_colour else b.get("colour", GREY)
-    age = b.get("age_h")
-    reason = ("last write " + (f"{age:.0f} h ago" if age is not None else "never seen (no grok request id yet)"))
+    reason = b.get("why") or "not read"   # lights3-1202 C-LH24: the bot's last real answer (core/bot_beats)
     if extra_reason:
         reason = extra_reason + "; " + reason
     return c, reason, b.get("last_write")
@@ -1062,7 +1064,8 @@ def http_get(name: str, q: dict) -> tuple[dict, int]:
     return {"data": fn(), **meta, "sources": sources}, 200
 
 
-INGEST_KEYS = {"pacing", "next_switch_at", "users", "runs", "alerts_today", "no_device", "reads_due", "pc"}
+# phone-1122: "phone" = {"seen": bool} from a read-only adb devices on the PC (no serial / address); phone_seen_at is stamped here
+INGEST_KEYS = {"pacing", "next_switch_at", "users", "runs", "alerts_today", "no_device", "reads_due", "pc", "phone"}
 _FORBIDDEN = re.compile(r"screens?|lines|last_addr|addr|ip|screenshot|text", re.I)
 
 
@@ -1098,6 +1101,10 @@ def ingest(token: str, body: bytes) -> tuple[dict, int]:
         return {"error": "unknown fields: " + ", ".join(sorted(set(d) - INGEST_KEYS)) if isinstance(d, dict) else "object expected"}, 400
     clean = _clean_ingest(d)
     clean["received_at"] = _iso(_now())
+    if isinstance(clean.get("phone"), dict):   # phone-1122: last time the PC saw the phone (core/phone_watch)
+        clean["phone"] = {"seen": clean["phone"].get("seen") is True}
+        prev_seen = (_read_json(INGEST, None) or {}).get("phone_seen_at")
+        clean["phone_seen_at"] = clean["received_at"] if clean["phone"]["seen"] else prev_seen
     tmp = INGEST.with_suffix(".tmp")
     with builtins.open(tmp, "w", encoding="utf-8") as fh:
         fh.write(json.dumps(clean, indent=1))

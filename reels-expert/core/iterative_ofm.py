@@ -159,13 +159,13 @@ PARENT_FIELDS = {"icp", "position", "brand_core", "face", "relationship_role"}
 MUST_STAY_FIXED = {
     "account_qualification": ["ICP", "Position", "Brand Core", "account deadline", "posting conditions"],
     "stage_a": ["ICP", "Position", "Brand Core", "account role", "declared matrix", "equal-age read"],
-    "stage_b": ["ICP", "Position", "Brand Core", "Strategy Cluster", "Format"],
+    "stage_b": ["ICP", "Position", "Brand Core", "Vertical", "Format"],
     "c1": ["Situation", "Trigger", "Central Action", "Viewer Question", "Payoff", "Format"],
-    "c2": ["matched Execution Concept stories", "ICP", "Position", "Brand Core", "Strategy Cluster"],
-    "usr_repair": ["ICP", "Position", "Brand Core", "Strategy Cluster", "Format", "Attention result",
+    "c2": ["matched Execution Concept stories", "ICP", "Position", "Brand Core", "Vertical"],
+    "usr_repair": ["ICP", "Position", "Brand Core", "Vertical", "Format", "Attention result",
                    "source ECs (story, dialogue meaning, timing)", "Language / voice", "Music / audio", "CTA"],
-    "pvr_repair": ["ICP", "Position", "Brand Core", "Strategy Cluster", "Format", "Attention", "US signal"],
-    "production": ["Stage A-passing Cluster × Format", "winning Reel DNA", "locked parent recipe"],
+    "pvr_repair": ["ICP", "Position", "Brand Core", "Vertical", "Format", "Attention", "US signal"],
+    "production": ["Stage A-passing Vertical × Format", "winning Reel DNA", "locked parent recipe"],
 }
 
 
@@ -901,7 +901,7 @@ def _evaluate(payload: dict) -> dict:
         if not protected:
             return _result(
                 stage, "UNSCORED", None, "RESTORE_A_PASS_PRODUCTION_SOURCE",
-                "Production needs a protected Stage A-passing Cluster × Format; a stage label alone cannot transfer an old PASS.",
+                "Production needs a protected Stage A-passing Vertical × Format; a stage label alone cannot transfer an old PASS.",
                 protected=False,
                 missing=["protected Stage A-passing Production pair"],
                 prohibited_actions=["TRANSFER_OLD_PASS", "PRODUCE_WITHOUT_A_PASS"],
@@ -1198,7 +1198,7 @@ def _evaluate(payload: dict) -> dict:
                 action = "OWNER_REVIEW_REQUIRED" if failed_clusters >= 2 else "PARK_CANDIDATE"
                 return _result(stage, "OWNER_REVIEW_REQUIRED" if action == "OWNER_REVIEW_REQUIRED" else "BELOW_TARGET",
                                None, action,
-                               "PVR stayed below target (no PVR repair). POS-02 review opens when 2 distinct clusters pass attention + organic US 30%+ with 3,000+ reach and stay under PVR 2.5%.",
+                               "PVR stayed below target (no PVR repair). POS-02 review opens when 2 distinct verticals pass attention + organic US 30%+ with 3,000+ reach and stay under PVR 2.5%.",
                                first_failed_kpi="PVR", measurements=measured, repair_budget=repair_budget,
                                protected=protected)
             reason = "Attention and USR passed; PVR is the first failed KPI (PVR miss: the lesson + the next source, no PVR repair)."
@@ -1232,7 +1232,7 @@ def _evaluate(payload: dict) -> dict:
                        measurements=measured, repair_budget=repair_budget)
     if stage == "stage_b":
         return _result(stage, "PASS", "B_PASS", "PRODUCE_FRESH_ECS",
-                       "Fresh EC supply held the confirmed Cluster x Format recipe.",
+                       "Fresh EC supply held the confirmed Vertical x Format recipe.",
                        measurements=measured, repair_budget=repair_budget, protected=protected)
     if stage == "usr_repair":
         return _result(stage, "PASS", "A_PASS", "PRODUCE_FRESH_ECS",

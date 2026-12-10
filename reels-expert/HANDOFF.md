@@ -62,7 +62,7 @@ cloud drive instead — but the VPS `pull`/`deploy` keeps everything (including 
 your own infra.
 
 ## Security
-- `.env` + `secrets/openclaw_nerve_vps` are **real credentials**. Hand the zip over privately; never commit them.
+- `.env` + `secrets/<YOUR_SSH_KEY>` are **real credentials**. Hand the zip over privately; never commit them.
 - To cut access later: rotate the keys (WaveSpeed/Gemini dashboards, `kling login`, BotFather re-issues the
   Telegram token) and re-deploy.
 

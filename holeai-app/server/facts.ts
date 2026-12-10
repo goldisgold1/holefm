@@ -5,6 +5,7 @@
 // herself. The team sees a tickbox list in each fan's chat (and can tick, untick, switch a fact off for him or add one);
 // the Persona card shows how many fans each fact was told to, by fan type.
 import {randomUUID} from 'node:crypto';
+import {modelExtras} from './model-stack.ts';// V4 models: reasoning off (2026-11-29)
 import type {Engine} from './engine.ts';
 import type {AIConfig,Conversation,Creator} from '../shared/types.ts';
 import {dayOf,herClock,lifeOf,toldOf} from './life.ts';
@@ -105,7 +106,7 @@ export async function readSaid(engine:Engine,creator:Creator,conv:Pick<Conversat
     // A background call in the AI call queue: after every waiting reply (60 s cap so a hung request frees its slot).
     const result=await engine.ai.run({lane:'background'},async()=>{
       const response=await engine.transport('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:AbortSignal.timeout(60_000),headers:{Authorization:`Bearer ${provider.key}`,'Content-Type':'application/json','X-OpenRouter-Title':'hole.fm'},
-        body:JSON.stringify({model:brain.model,max_tokens:220,temperature:0,provider:{data_collection:'deny',require_parameters:true,...(brain.providerOnly?.length?{only:brain.providerOnly}:{})},
+        body:JSON.stringify({...modelExtras(brain.model),model:brain.model,max_tokens:220,temperature:0,provider:{data_collection:'deny',require_parameters:true,...(brain.providerOnly?.length?{only:brain.providerOnly}:{})},
           response_format:{type:'json_schema',json_schema:{name:'her_said',strict:true,schema:{type:'object',properties:{said:{type:'array',items:{type:'object',properties:{text:{type:'string'},factId:{type:'string'}},required:['text','factId'],additionalProperties:false}}},required:['said'],additionalProperties:false}}},
           messages:[{role:'system',content:SAID_RULES},{role:'user',content:JSON.stringify({known,bubbles})}]})});
       return response.ok?await response.json():undefined;

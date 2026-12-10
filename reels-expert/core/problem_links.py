@@ -29,8 +29,12 @@ import problems as PB  # noqa: E402
 SELF_DB = {"ceo": Path("/opt/transcendence/data/workspaces/620d8cd2-359f-413b-8de2-de7be90f492d/transcendence-os.sqlite"),
            "coo": Path("/opt/transcendence/data/workspaces/d17972e0-422d-4bf9-ab6b-c429a5749143/transcendence-os.sqlite")}
 # Elle's own Self has no calendar linked (her calendar cache is empty); her address shows only inside Vincent's Self. Not guessed.
-CALENDAR = {"ceo": "goldenbusiness2608@gmail.com", "coo": None}
+CALENDAR = {"ceo": "you@example.com", "coo": None}
 RID = "v230-pb-"
+# R-ONE-SCHEDULER (Vincent 2026-11-07 ~23:50 ICT "Yes please remove any legacy shit"): problems owned by Vincent (ceo) or Elle
+# (coo) live ONLY in HoleBot Decisions and the Morning Report. No Weekly card / Self to-do / Calendar event is made for them
+# any more. A problem already linked to a board card (auto_triage intake of an existing card) keeps its solve <-> card sync.
+DECISIONS_ONLY = ("ceo", "coo")
 
 
 def _today() -> str:
@@ -114,6 +118,9 @@ def sync(dry: bool = False) -> dict:
                 continue
             if want == "open" and not card:
                 if p["status"] == "solved":
+                    continue
+                if p.get("owner") in DECISIONS_ONLY:   # R-ONE-SCHEDULER: Decisions only, no card
+                    out.setdefault("decisions_only", []).append(p["id"])
                     continue
                 out["created"].append(p["id"])
                 if dry:

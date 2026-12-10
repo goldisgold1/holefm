@@ -24,7 +24,7 @@
   "maximum_original_bytes": 536870912,
   "maximum_originals": 32,
   "maximum_total_bytes": 1073741824,
-  "native_authoring_frozen_manifest_sha256": "404ce7db9a21cd13e44f3d35b9ea25b7747fcecfaa459a7910fc137a69483f3d",
+  "native_authoring_frozen_manifest_sha256": "270a1663ca4d75874570bb05148f62f3d83bca32092d3f559f5c73f73a7e87bc",
   "new_grants_credentials_routes_or_schema": false,
   "original_fields": [
     "native_asset_id",

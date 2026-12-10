@@ -1,3 +1,4 @@
+> Rules of record (versioned, wins over this file): state/rules_of_record.md, version 2026.11.06+.
 # Reels Expert — Shared Operating Manual
 
 > **Current test design (owner decision 2026-10-18; supersedes the sizes below).** Qualification and Stage A are
@@ -10,8 +11,8 @@
 > inconclusive (never demand more sources or retire an account automatically).
 > Stage A: attention criteria, USR >= 30%, PVR >= 2.5%, 2 of the 3 ECs must qualify; an EC is strong when at least
 > **1 of its 2 RVs** passes Attention (owner 2026-10-18; a Test design setting). The Stage A attention
-> baseline is the Qualification Reels (6). V2 retests, USR/PVR repairs, Stage B and C2 use the same 3 x 2 design
-> (one matched V2; repair cap 18 Reels per candidate).
+> baseline is the Qualification Reels (6). V2 retests, USR repairs, Stage B and C2 use the same 3 x 2 design
+> (one matched V2; repair cap 12 Reels: Stage A 6 + USR repair 6; no PVR repair, a PVR miss = a lesson + the next source).
 > Production: 1 Normal Reel per fresh EC; selected ECs may expand to 3 total variants with Trial Reels (optional, never a
 > quota; Trial and Normal results kept separate; no claim that Trials avoid duplicate detection).
 > Source analysis: Codex Sol 6.1 with WaveSpeed Nemotron speech/music/SFX evidence; Claude is the production executor.
@@ -37,8 +38,8 @@ current-batch adapters until their input and approval contracts are generalized.
 
 Before choosing ECs, check saved Business State/account/Test, first unfinished Macro, latest valid
 result and allowed next action. State the intended stage and creative mode. Qualification/initial A
-use 100% direct copy; B/Production use fresh ECs with the default 70/20/10 reference-led/remix/original
-sourcing mix; C1 changes one same-story Hook/treatment and C2 translates the existing ECs to a Format.
+use 100% direct copy; B/Production also use direct copies only (R-MIX in state/rules_of_record.json: every
+Reel is a direct copy of a source Reel; originals only after positioning is validated); C1 changes one same-story Hook/treatment and C2 translates the existing ECs to a Format.
 Matched retests/repairs follow their declared parent stories and permitted packages. Keep account
 operating mode (Build/Healthy/Repair/Scale), role, Normal/Trial delivery and engine separate.
 An explicitly requested pre-account qualification pack may use planned slots while live Test IDs,
@@ -131,10 +132,13 @@ parent_refine; `python -m core.operating_state --review` prints the evidence). B
 page whose Marketing account is the account (core/bridge_admin.py `pages_by_account`) is its bio page and clears its
 "Set up the bio link page" task; oopsie.bio page IDs still count. Bridge stats (`bridge_admin.account_stats`) feed the Funnel (funnel_scan: page visits ->
 link_clicks, button clicks -> card_clicks, US clicks and countries) and each test's own window (`bridge` on the test row:
-first publish to final read, or today while it runs). The ICP & Position page (sidebar, Grow) holds the ICP-01, POS-01 and BC-01 cards
-(core/parent_cards.py, state/parent_cards.json, imported from the doc tabs "Scarlett POS-01 & ICp 01" and "Brand Core") in
-the playbook's Step 16-18 fields: edit before the lock; after it ICP-01 takes logged refinements only, a Position or
-Brand Core change is a new version. Polaris (core/polaris.py, `GET /api/polaris?window=14|30|all`): subscribers, first
+first publish to final read, or today while it runs). The ICP & Position page (sidebar, Grow) holds the ICP-01 and POS-01 cards
+(core/parent_cards.py, state/parent_cards.json, imported from the doc tab "Scarlett POS-01 & ICp 01") in
+the playbook's Step 16-18 fields: edit before the lock; after it ICP-01 takes logged refinements only, a Position
+change is a new version. Brand Core is no longer a layer (Vincent 2026-11-22: "lets remove the brandcore from our
+systems"): never draft or propose one. Allowed positioning values (face/body; personas per R-PERSONA-OPEN) come from
+the one codebook, state/positioning_codebook.json (rendered to state/playbooks/codebook.md), rule R-POSITIONING-CODEBOOK
+in state/rules_of_record.json. Polaris (core/polaris.py, `GET /api/polaris?window=14|30|all`): subscribers, first
 buyers and NET per 1M views from HoleAI's `/api/internal/marketing-stats` (Stacked link analytics + first buyers by link
 code) over Zernio views of the Reels published in the window; MATURING until mature; refreshed hourly by read_sync.
 Today's "What we're testing" is `testing_map` (in-progress tests by stage).
@@ -358,7 +362,7 @@ Typed uplift or guardrail summaries never create a PASS.
   that is not an A PASS. Batch USR <30% with 2+ strong ECs → one USR repair. Attention + USR pass with PVR
   <2.5% is an A PASS the owner records (owner 2026-10-20); PVR is fixed in Production with the curiosity package.
 - **Stage B:** after A PASS, build fresh ECs in the passing pair. Carry forward evidence-backed HRT
-  cues, not the old plot. Use the 70/20/10 sourcing mix for fresh ECs; daily Production can use one
+  cues, not the old plot. Fresh ECs are direct copies too (R-MIX); daily Production can use one
   Reel per fresh EC. Formal B is optional.
 - **Script check:** treat the script as dialogue plus ordered visible actions and reactions. Hook (H)
   gives a reason to watch; Situation/Trigger/Action/Viewer Question (S/T/A/Q) carry the middle;
@@ -387,7 +391,7 @@ Count distinct completed A/B or associated repair Test IDs once when Attention p
 USR <30%. Invalid/incomplete windows and repeated reads do not count. Switching Clusters does not
 reset the count, and a declared two-window limit cannot rise mid-test. At the limit mark the account
 BROKEN for this line and replace it; preserve history. Each candidate receives at most one full
-6-Reel USR repair (repair cap 18 Reels per account × cluster), with its own Test ID and fresh sample; a PVR miss
+6-Reel USR repair (repair cap 12 Reels per account × cluster), with its own Test ID and fresh sample; a PVR miss
 after an A PASS is fixed in Production with the curiosity package.
 
 Formal Repair applies only to a previously qualified account with account-wide decline. Prepare a
@@ -497,7 +501,7 @@ Hook → Retention → Reward (H→S/T/A/Q→P), premise, roles, major beats, mo
 function and payoff. For the initial Qualification/Stage A package, change only model identity, outfit
 and setting/background. Use the same three declared presentation RV jobs across ECs; RVs
 must not rewrite the source HRT or payoff. Qualification V2 preserves matched stories. Separate
-USR/PVR repairs may change a declared compatible package; a changed story needs a new EC ID. Replace both outfit and background with approved or QA-passed
+USR repairs may change a declared compatible package; a changed story needs a new EC ID. Replace both outfit and background with approved or QA-passed
 assets before storyboard work. Keep each EC's resolved package fixed across its three RVs. Exclude a
 source when fitting it would require a role reversal, new premise or different payoff.
 The operator approves the source-linked EC before production-asset selection. After that approval,

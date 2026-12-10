@@ -100,7 +100,7 @@ def ingredient_bank(cluster_id: str) -> dict:
     data = CI.dataset()
     cluster = next((c for c in data.get("clusters", []) if str(c.get("id")) == str(cluster_id)), None)
     if not cluster:
-        raise ValueError(f"unknown Strategy Cluster {cluster_id}")
+        raise ValueError(f"unknown vertical {cluster_id}")
     buckets = {k: [] for k in DNA_FIELDS}
     buckets.update({"mechanisms": [], "formats": [], "props": [], "environments": [], "dialogue": [],
                     "open_loop_structures": [], "visual_execution_patterns": [],
@@ -152,7 +152,7 @@ def ingredient_bank(cluster_id: str) -> dict:
 
 
 def owned_ec_bank(cluster_id: str) -> dict:
-    """Return owned ECs with mature positive evidence for this Strategy Cluster."""
+    """Return owned ECs with mature positive evidence for this vertical."""
     rows = []
     for card in S.get_episode_cards():
         if _id(card.get("strategy_cluster")) != str(cluster_id):
@@ -514,7 +514,7 @@ def generation_brief(cluster_id: str, business_state: dict | None = None) -> dic
     if stage in EARLY_DIRECT_COPY_STAGES:
         allowed_modes = [DIRECT_COPY_MODE]
         requirements.extend([
-            "select a fully reviewed market episode that already fits the locked Strategy Cluster",
+            "select a fully reviewed market episode that already fits the locked vertical",
             "preserve premise, roles, beats, motion, timing, framing, dialogue function and payoff",
             "declare identity, outfit, background and USR/Position adaptations",
             "keep the resolved production package fixed across the EC's three Reel Variants",
@@ -681,7 +681,7 @@ def validate_card(card: dict, existing: list[dict] | None = None,
     cluster_id = _id(card.get("strategy_cluster"))
     parts = _cluster_parts(cluster_id) if cluster_id else None
     if cluster_id and not parts:
-        constraint_errors.append(f"unknown or malformed Strategy Cluster {cluster_id}")
+        constraint_errors.append(f"unknown or malformed vertical {cluster_id}")
     if parts:
         expected_context, expected_tension = parts
         if _comparable(card.get("context")) != _comparable(expected_context):
@@ -699,7 +699,7 @@ def validate_card(card: dict, existing: list[dict] | None = None,
         active_brand = _id(business_state.get("active_brand_core"))
         constraints = card.get("constraints") or {}
         if expected_cluster and cluster_id != expected_cluster:
-            constraint_errors.append(f"Strategy Cluster must match active {expected_cluster}")
+            constraint_errors.append(f"Vertical must match active {expected_cluster}")
         if expected_format and _id(card.get("format")) != expected_format:
             constraint_errors.append(f"Format must match active {expected_format}")
         if active_icp and _id(constraints.get("icp_id")) not in {"", active_icp}:

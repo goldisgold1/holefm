@@ -18,7 +18,47 @@ export function storedListOverride(config:AIConfig,lists:string[]){
 }
 export function effectiveConfig(config:AIConfig,lists:string[]):AIConfig {
   const o=storedListOverride(config,lists)?.[1];
-  return o?{...config,...(o.chatStyle?{chatStyle:o.chatStyle}:{}),...(typeof o.aggroMult==='number'?{aggroMult:o.aggroMult}:{})}:config;
+  const base=o?{...config,...(o.chatStyle?{chatStyle:o.chatStyle}:{}),...(typeof o.aggroMult==='number'?{aggroMult:o.aggroMult}:{})}:config;
+  return typeDials(config,lists,base);
+}
+/** PKG4 1130: dials per fan type. A list the team mapped to a type (Selling -> list types: whale, regular, gfe, transactional...) picks
+ *  up the override stored under `type:<that type>`; any list override may also carry the extra selling dials (pacing, reply speed,
+ *  second thoughts, question at the end). With none of these set the page config comes back untouched (the very same object). */
+const EXTRA_DIALS=['pacing','replySpeed','texting','askEnd'] as const;
+type Ov=Record<string,unknown>&{chatStyle?:AIConfig['chatStyle'];aggroMult?:number;pacing?:AIConfig['pacing'];replySpeed?:AIConfig['replySpeed'];texting?:AIConfig['texting'];askEnd?:number};
+function typeDials(config:AIConfig,lists:string[],base:AIConfig):AIConfig {
+  const lo=config.listOverrides as Record<string,Ov>|undefined;if(!lo)return base;
+  const entries:{o:Ov;typed:boolean}[]=[];
+  for(const id of lists){const own=lo[id];if(own&&EXTRA_DIALS.some(k=>own[k]!==undefined))entries.push({o:own,typed:false});
+    const t=config.listTypes?.[id],typed=t?lo[`type:${t}`]:undefined;if(typed)entries.push({o:typed,typed:true});}
+  if(!entries.length)return base;
+  let out:AIConfig={...base};const set=new Set<string>();
+  for(const {o,typed} of entries){
+    if(typed&&o.chatStyle&&!set.has('chatStyle')&&base.chatStyle===config.chatStyle){out.chatStyle=o.chatStyle;set.add('chatStyle');}
+    if(typed&&typeof o.aggroMult==='number'&&!set.has('aggroMult')&&base.aggroMult===config.aggroMult){out.aggroMult=o.aggroMult;set.add('aggroMult');}
+    if(o.pacing){const p:Record<string,number|null>={...(out.pacing as Record<string,number|null>|undefined)};for(const [k,v] of Object.entries(o.pacing))if(v!=null&&!set.has(`pacing.${k}`)){p[k]=v;set.add(`pacing.${k}`);}out.pacing=p;}
+    if(o.replySpeed&&!set.has('replySpeed')){out.replySpeed=o.replySpeed;set.add('replySpeed');}
+    if(o.texting?.secondThoughts!==undefined&&!set.has('secondThoughts')){out.texting={...(out.texting??{}),secondThoughts:o.texting.secondThoughts};set.add('secondThoughts');}
+    if(typeof o.askEnd==='number'&&!set.has('askEnd')){(out as Record<string,unknown>).askEnd=o.askEnd;set.add('askEnd');}
+  }
+  return out;
+}
+/** PKG4 1130: dial trials (server/chat-loop/dial-trials.ts) running now, set by that module; empty unless its switch is on. */
+export interface DialTrial {id:string;creatorId:string;dial:string;fanType:string;value:number;from:number;share:number;startedAt:number;status:'running'|'adopted'|'rolled_back'|'stopped';endedAt?:number}
+let runningTrials:DialTrial[]=[];
+export function setDialTrials(t:DialTrial[]){runningTrials=t;}
+/** The same bucket as prompt trials (prompts.ts bucketOf): a fan stays in or out of a trial for good. */
+export function trialBucket(seed:string,id:string){let h=2166136261;for(const c of `${seed}:${id}`){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return ((h>>>0)%10000)/10000;}
+/** Her config for this fan: the page, his lists' overrides, then a running dial trial when he is in its arm. */
+export function effectiveFor(config:AIConfig,conv:Conversation):AIConfig {
+  const base=effectiveConfig(config,conv.fan.lists);if(!runningTrials.length||!conv.platform||conv.playground)return base;
+  const r=readFan(normalizeState(structuredClone(conv.state)),conv.fan,base);
+  for(const t of runningTrials){
+    if(t.creatorId!==conv.creatorId||t.status!=='running'||!(t.fanType===`tier:${r.tier}`||t.fanType===`style:${r.style}`)||trialBucket(fanSeed(conv),t.id)>=t.share)continue;
+    if(t.dial==='askEnd')return {...base,askEnd:t.value} as AIConfig;// FIX1202 C-CB03: the question-at-the-end dial on trial
+    return t.dial==='aggroMult'?{...base,aggroMult:t.value}:{...base,pacing:{...(base.pacing??{}),[t.dial.split('.')[1]]:t.value}};
+  }
+  return base;
 }
 export function pacing(c:AIConfig){return Object.fromEntries(Object.entries(ENGINE_DEFAULTS.pacingDefaults).map(([k,v])=>[k,(c.pacing as Record<string,number|null>|undefined)?.[k]??v])) as typeof ENGINE_DEFAULTS.pacingDefaults;}
 export function fanHour(at:number,timezone:string):number|undefined{try{const parts=new Intl.DateTimeFormat('en-GB',{timeZone:timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(at));return Number(parts.find(x=>x.type==='hour')?.value)+Number(parts.find(x=>x.type==='minute')?.value)/60;}catch{return undefined;}}
@@ -104,8 +144,11 @@ const scriptRunning=(p?:ScriptProgress)=>!!p&&!p.endedAt&&!!(p.lastSentAt||p.don
  * script aimed at All Members sold to nobody, since no fan record carries that list): All Members is every subscriber (a test fan
  * too), Following Only every free follower.
  */
-export const onList=(fan:Pick<Conversation['fan'],'lists'|'subscriber'>,id:string)=>id==='system:all-members'?fan.subscriber!==false:id==='system:following-only'?fan.subscriber===false:fan.lists.includes(id);
-export const onAnyList=(fan:Pick<Conversation['fan'],'lists'|'subscriber'>,ids:string[])=>ids.some(id=>onList(fan,id));
+/** CHATLEARN PKG2 1130: Stacked shows money from him (his total spend on her page, read with his member status). A fan whose
+ *  membership ended but who still buys is a paying fan, not a test fan: Stacked has no free followers (Vincent Nov 29). */
+export const paidFan=(fan:{spentUsd?:number})=>(fan.spentUsd??0)>0;
+export const onList=(fan:Pick<Conversation['fan'],'lists'|'subscriber'|'spentUsd'>,id:string)=>id==='system:all-members'?fan.subscriber!==false||paidFan(fan):id==='system:following-only'?fan.subscriber===false:fan.lists.includes(id);
+export const onAnyList=(fan:Pick<Conversation['fan'],'lists'|'subscriber'|'spentUsd'>,ids:string[])=>ids.some(id=>onList(fan,id));
 function scriptHoursOpen(script:Script,conv:Conversation,now:number){
   if(!script.rules.timeWindow.enabled)return true;
   const hour=fanHour(now,conv.fan.timezone);return hour!==undefined&&script.rules.timeWindow.presets.some(id=>WINDOWS[id]&&inWindow(hour,...WINDOWS[id]));
@@ -122,9 +165,9 @@ function scriptAudienceEligible(script:Script,conv:Conversation,now:number){
  * he does not already have) whose next step is not due yet (custom delay, or outside its time window). Between two of its
  * steps the vault ladder drops at most one extra item; this returns the script once that extra drop was made, so she waits.
  */
-function scriptHoldsLadder(scripts:Script[],conv:Conversation,s:ReturnType<typeof normalizeState>,config:AIConfig,now:number):Script|undefined {
+function scriptHoldsLadder(scripts:Script[],conv:Conversation,s:ReturnType<typeof normalizeState>,config:AIConfig,now:number,catalog?:Media[]):Script|undefined {
   return scripts.find(script=>{
-    if(!scriptInProgress(script,conv,s,config))return false;
+    if(!scriptInProgress(script,conv,s,config,catalog))return false;
     const progress=s.progress[script.id]!;
     if(scriptCursor(script,progress).pending)return false;
     const delayed=script.rules.customDelays.enabled&&!!progress.lastSentAt&&now<progress.lastSentAt+script.rules.customDelays.seconds*1000;
@@ -137,12 +180,14 @@ function scriptHoldsLadder(scripts:Script[],conv:Conversation,s:ReturnType<typeo
  * A script he is in: started, not stalled, with a step left that he does not already have. Scripts rotate one at a time (owner
  * rule 2026-10-11): the next one starts only once this one is finished or stalled (he disappeared for 8+ hours, server/ledger.ts).
  */
-function scriptInProgress(script:Script,conv:Conversation,s:ReturnType<typeof normalizeState>,config:AIConfig){
+function scriptInProgress(script:Script,conv:Conversation,s:ReturnType<typeof normalizeState>,config:AIConfig,catalog?:Media[]){
   if(script.accountId!==conv.creatorId||!script.active||!script.aiMode)return false;
   if(script.rules.fanLists.length&&!onAnyList(conv.fan,script.rules.fanLists))return false;
   const progress=s.progress[script.id];
   if(!scriptRunning(progress))return false;
-  return scriptRemaining(script,progress).some(t=>!hasStepMedia(t,s.seenMediaIds)||(t.creatorTags.length&&!!config.vaultAutoSelect));
+  const rem=scriptRemaining(script,progress);
+  if(catalog&&!scriptMediaResolves(rem,catalog,conv,config))return false;
+  return rem.some(t=>!hasStepMedia(t,s.seenMediaIds)||(t.creatorTags.length&&!!config.vaultAutoSelect));
 }
 function catalogAudienceEligible(item:Media,scripts:Script[],conv:Conversation,now:number){
   const referenced=scripts.filter(script=>script.templates.some(t=>t.media.some(m=>m.id===item.id)));
@@ -152,14 +197,21 @@ function requestText(conv:Conversation,latestFanText?:string){return latestFanTe
 function mediaWords(item:Media){return new Set(contentWords([item.name,item.description,...(item.tags??[])].filter(Boolean).join(' ')));}
 function excludedMedia(item:Media,excluded:string[]){const words=mediaWords(item);return excluded.some(term=>words.has(term));}
 /** Template attachments resolved against the catalog overlay; creator content tags travel only for permission checks. */
-function templateMedia(template:Template,catalog:Media[]){return template.media.map(m=>{const entry=catalog.find(item=>item.id===m.id);return {...m,...entry,tags:[...new Set([...(m.tags??[]),...template.creatorTags,...(entry?.tags??[])])]};});}
+function templateMedia(template:Template,catalog:Media[],strictPlatform=false){return template.media.flatMap(m=>{const entry=catalog.find(item=>item.id===m.id);if(strictPlatform&&!entry)return [];return [{...m,...entry,tags:[...new Set([...(m.tags??[]),...template.creatorTags,...(entry?.tags??[])])]}];});}
+/** Whether a script's remaining templates resolve media on the conversation's platform (prevents cross-platform scripts from hijacking). */
+function scriptMediaResolves(templates:Template[],catalog:Media[],conv:Conversation,config:AIConfig){
+  if(!conv.platform)return true;
+  const mediaSteps=templates.filter(t=>t.media.length>0);
+  if(!mediaSteps.length)return templates.some(t=>t.creatorTags.length>0&&!!config.vaultAutoSelect);
+  return mediaSteps.some(t=>templateMedia(t,catalog,true).length>0);
+}
 function displacedOpener(scripts:Script[],conv:Conversation,config:AIConfig,catalog:Media[],now:number){
   return scripts.find(script=>{
     if(!scriptAudienceEligible(script,conv,now)||!script.templates.some(t=>t.media.length))return false;
     const progress=conv.state.progress[script.id],opener=script.templates[0];
     if(progress&&(progress.lastSentAt||progress.pendingPaid||progress.pendingTemplateId||progress.done?.length||progress.index!==0))return false;
     if(!opener||opener.price!==0)return false;
-    if(opener.media.length&&!approved(templateMedia(opener,catalog),config).some(m=>!conv.state.seenMediaIds.includes(m.id)))return false;
+    if(opener.media.length&&!approved(templateMedia(opener,catalog,!!conv.platform),config).some(m=>!conv.state.seenMediaIds.includes(m.id)))return false;
     return true;
   })?.id;
 }
@@ -203,7 +255,7 @@ export function sellableLeft(conv:Conversation,config:AIConfig,scripts:Script[],
     if(script.accountId!==conv.creatorId||!script.active||!script.aiMode)continue;
     if(script.rules.fanLists.length&&!onAnyList(conv.fan,script.rules.fanLists))continue;
     for(const t of scriptRemaining(script,s.progress[script.id]).filter(t=>t.price>=ENGINE_DEFAULTS.ppvPriceFloor)){
-      if(approved(templateMedia(t,catalog),config).some(usable))return true;
+      if(approved(templateMedia(t,catalog,!!conv.platform),config).some(usable))return true;
       if(t.creatorTags.length&&config.vaultAutoSelect){const tags=new Set(t.creatorTags.flatMap(contentWords));if(vault.some(m=>[...mediaWords(m)].some(w=>tags.has(w))))return true;}
     }
   }
@@ -233,7 +285,9 @@ export function spendAnchor(conv:Conversation,config:AIConfig,steps:NonNullable<
   const prices=steps.filter(x=>x.kind==='ppv'&&(x.priceUsd??0)>=ENGINE_DEFAULTS.ppvPriceFloor).map(x=>x.priceUsd!);
   const anchor=Math.max(0,...prices.slice(0,-1).filter(p=>p<=spent/10));
   // A whale (spend over $200, or a team Whales list) starts at least at the second step (docs/CHATTING-FRAMEWORK.md).
-  return prices.length>=3&&readFan(conv.state,conv.fan,config).tier==='whale'?Math.max(anchor,prices[1]):anchor;
+  const base=prices.length>=3&&readFan(conv.state,conv.fan,config).tier==='whale'?Math.max(anchor,prices[1]):anchor;
+  if(base===0&&(conv.fan as any).statedIncomeTier==='high'&&prices.length>=2)return prices[1];
+  return base;
 }
 /**
  * Script steps left without a price take her Funnel steps, for this fan (owner 2026-10-12: Script Center → Free off, no
@@ -383,7 +437,7 @@ const MEETUP_ALL=new RegExp(MEETUP.source,'g');
 /** An indirect invite: a place or an outing, then "up for it?", "u down?", "come with me". */
 const PLACE_INVITE=/\b(?:tacos?|coffee|drinks?|dinner|lunch|bar|restaurant|club|beach|park|movies?|margaritas?|spot)\b[^.?!]{0,60}[.?!]?\s*[^.?!]{0,30}\b(?:up for it|u down|you down|wanna (?:go|come)|come with|join me|with me)\b/;
 function selectAction(creator:Creator,conv:Conversation,scripts:Script[],catalog:Media[],now:number,manualScriptId?:string,latestFanText?:string):Decision {
-  const config=effectiveConfig(creator.config,conv.fan.lists),p=pacing(config),s=normalizeState(structuredClone(conv.state));
+  const config=effectiveFor(creator.config,conv),p=pacing(config),s=normalizeState(structuredClone(conv.state));
   const manual=!!manualScriptId,twoLayer=s.signalMode==='two_layer',b=twoLayer?s.brain:undefined;
   const reasons:string[]=[];
   const handoff=(label:string,why:string,extra:Partial<Decision>={}):Decision=>({stage:'handoff',reasons:[...reasons,why],handoff:label,beat:'handoff',...extra});
@@ -523,9 +577,13 @@ function selectAction(creator:Creator,conv:Conversation,scripts:Script[],catalog
   // Scripts first, in order (one at a time): the first script he qualifies for opens with its own free step; while one is
   // ahead of him no vault freebie competes (its pair would not come next). Policy walk 2026-10-11: a later script started at
   // hello while the first one's freebie waited, and nothing was sold.
-  const runningScript=scripts.find(sc=>scriptInProgress(sc,conv,s,config));
-  const firstScript=runningScript??scripts.find(sc=>scriptAudienceEligible(sc,conv,now)&&sc.aiMode&&!s.progress[sc.id]?.endedAt&&scriptRemaining(sc,s.progress[sc.id]).some(t=>t.price>0||t.media.length));
-  const scriptFreebie=opening&&!s.freebie&&!!firstScript&&!s.progress[firstScript.id]?.lastSentAt&&firstScript.templates[0]?.price===0&&!!firstScript.templates[0]?.media.length;
+  const runningScript=scripts.find(sc=>scriptInProgress(sc,conv,s,config,catalog));
+  const firstScript=runningScript??scripts.find(sc=>{
+    if(!scriptAudienceEligible(sc,conv,now)||!sc.aiMode||s.progress[sc.id]?.endedAt)return false;
+    const rem=scriptRemaining(sc,s.progress[sc.id]);
+    return rem.some(t=>t.price>0||t.media.length)&&scriptMediaResolves(rem,catalog,conv,config);
+  });
+  const scriptFreebie=opening&&!s.freebie&&!!firstScript&&!s.progress[firstScript.id]?.lastSentAt&&firstScript.templates[0]?.price===0&&!!firstScript.templates[0]?.media.length&&(!conv.platform||templateMedia(firstScript.templates[0],catalog,true).length>0);
   const vaultFreebie=opening&&!s.freebie&&!firstScript?freebieFor(conv,config,catalog,scripts,now,Math.min(3,(s.sessionHeat??0)+1)):undefined;
   const freebieWaits=!!(scriptFreebie||vaultFreebie);
   // A fan who is not warm gets her free one only after rapport and her own flirt (owner 2026-10-12: "it shifted to teasing when it was
@@ -681,7 +739,7 @@ function selectAction(creator:Creator,conv:Conversation,scripts:Script[],catalog
       if(scriptCursor(script,s.progress[script.id]).pending)continue;
       const candidates=scriptRemaining(script,s.progress[script.id]).filter(t=>t.price>=ENGINE_DEFAULTS.ppvPriceFloor);
       for(const template of candidates){
-        const media=approved(templateMedia(template,catalog),config).filter(m=>m.approved!==false&&usable(m));
+        const media=approved(templateMedia(template,catalog,!!conv.platform),config).filter(m=>m.approved!==false&&usable(m));
         const hit=media.length?matchRequestedMedia(media.map(m=>({...m,approved:true})),config,conv,[],now,text,{ceiling,allowSeen:reoffer}):undefined;
         if(!hit)continue;
         if(template.price>=500&&config.humanChatters)return handoff('High-value offer','Requested item is a $500+ script step');
@@ -733,7 +791,7 @@ function selectAction(creator:Creator,conv:Conversation,scripts:Script[],catalog
       offer:{price,media:[pick],ladderIndex:ignoredOffer.ladderIndex,origin:'downsell',listPrice:list},negotiation:{kind:'downsell',price,listPrice:list}};
   }
   // 7. Script Center in saved order (first eligible wins), one script at a time: while he is in one, the others wait their turn.
-  const current=manual?undefined:scripts.find(script=>scriptInProgress(script,conv,s,config));
+  const current=manual?undefined:scripts.find(script=>scriptInProgress(script,conv,s,config,catalog));
   let openerWaits:Script|undefined;
   // He is asking for it (owner QA 2026-10-12: "I was the eager fan constantly showing buying signals; the AI played hard to get and
   // never sent the first PPV": a script's 15-min delay between steps held it for 8 of his turns). The delay spaces steps that come
@@ -761,6 +819,7 @@ function selectAction(creator:Creator,conv:Conversation,scripts:Script[],catalog
     // Owner rule 2026-10-11: he was gone 8+ active hours mid-script, so it stalled and ended for him; nothing from it is re-sent
     // ("he will know it's a refill").
     if(!manual&&progress?.endedAt){reject('stalled: he was gone 8+ hours mid-script, so it ended for him; nothing is re-sent');continue;}
+    if(!manual&&!scriptMediaResolves(scriptRemaining(script,progress),catalog,conv,config)){reject('no media for this platform');continue;}
     if(current&&current.id!==script.id){reject(`waits its turn: he is in ${current.name} (one script at a time)`);continue;}
     if(openerWaits&&openerWaits.id!==script.id){reject(`waits its turn: ${openerWaits.name} opens first (scripts in order)`);continue;}
     if(cursor.pending){reject('awaiting confirmed unlock');continue;}
@@ -771,7 +830,7 @@ function selectAction(creator:Creator,conv:Conversation,scripts:Script[],catalog
     const stepMedia=(template:Template)=>{
       // Her own steps go out on pacing whatever the chat's heat (owner 2026-10-12: "doesnt it follow the scripts and initiate"):
       // she picked the items and the order, and she warms him up toward them herself. The heat rule stays for what the AI picks.
-      const own=approved(templateMedia(template,catalog),config).filter(m=>!isService(m)&&(!s.seenMediaIds.includes(m.id)||reoffer.has(m.id)));
+      const own=approved(templateMedia(template,catalog,!!conv.platform),config).filter(m=>!isService(m)&&(!s.seenMediaIds.includes(m.id)||reoffer.has(m.id)));
       if(own.length||!template.creatorTags.length||!config.vaultAutoSelect)return {media:own};
       const tags=new Set(template.creatorTags.flatMap(contentWords));
       const pick=approved(catalog,config).filter(m=>m.approved===true&&usable(m)&&catalogAudienceEligible(m,scripts,conv,now)&&!excludedMedia(m,excluded)).find(m=>[...mediaWords(m)].some(w=>tags.has(w)));
@@ -795,7 +854,7 @@ function selectAction(creator:Creator,conv:Conversation,scripts:Script[],catalog
     if(!manual&&s.cold>0&&template.media.length){reject('quiet branch: no new media offer');continue;}
     if(template.price>0&&!manual&&!paidReady){reject('paid pacing gate not reached');continue;}
     if(template.price>0&&template.price<ENGINE_DEFAULTS.ppvPriceFloor){reject('below paid price floor');continue;}
-    if(templateMedia(template,catalog).some(isService)){reject('Operator fulfillment required');continue;}
+    if(templateMedia(template,catalog,!!conv.platform).some(isService)){reject('Operator fulfillment required');continue;}
     if(step.tagged)reasons.push(`${script.name}: content tags chose ${step.tagged.name??step.tagged.id}`);
     if(template.price>0&&!media.length){reject('no new approved media for paid template');continue;}
     if(template.media.length&&!media.length){reject('media is disallowed or already sent');continue;}
@@ -821,8 +880,8 @@ function selectAction(creator:Creator,conv:Conversation,scripts:Script[],catalog
   // 8. Vault auto-select along the PPV ladder. Scripts have priority (owner rule 2026-10-11): while his script's next step is
   // not due yet, the ladder drops at most one extra item after that script's last step, then she keeps building until it is.
   // After a script's freebie, its own next step is the first PPV (freebies work in pairs): no extra vault drop before it.
-  const pairScript=!s.firstOfferSent&&s.freebie?.scriptId?scripts.find(sc=>sc.id===s.freebie!.scriptId&&scriptInProgress(sc,conv,s,config)):undefined;
-  const held=paidReady&&config.vaultAutoSelect?pairScript??scriptHoldsLadder(scripts,conv,s,config,now):undefined;
+  const pairScript=!s.firstOfferSent&&s.freebie?.scriptId?scripts.find(sc=>sc.id===s.freebie!.scriptId&&scriptInProgress(sc,conv,s,config,catalog)):undefined;
+  const held=paidReady&&config.vaultAutoSelect?pairScript??scriptHoldsLadder(scripts,conv,s,config,now,catalog):undefined;
   if(pairScript&&paidReady)reasons.push(`${pairScript.name}: her free step opened it; its next step is the first PPV`);
   if(held===pairScript&&held){const p=s.progress[held.id],wait=held.rules.customDelays.enabled&&p?.lastSentAt?Math.ceil((p.lastSentAt+held.rules.customDelays.seconds*1000-now)/60000):0;
     reasons.push(wait>0?`${held.name}: its paid step waits on the script's ${Math.round(held.rules.customDelays.seconds/60)}-min delay between steps (about ${wait} min more): keep it hot until then`:`${held.name}: its paid step comes next`);}
@@ -889,7 +948,7 @@ function selectAction(creator:Creator,conv:Conversation,scripts:Script[],catalog
 function upcomingStep(creator:Creator,conv:Conversation,scripts:Script[],catalog:Media[],now:number,decision:Decision):Decision['upcoming'] {
   if(decision.offer||decision.handoff||decision.blocked||decision.serviceRequest||decision.serviceUnavailable)return undefined;
   if(!['tease','heated','offer_ready','chat'].includes(decision.stage)||decision.beat!=='build')return undefined;
-  const cfg=effectiveConfig(creator.config,conv.fan.lists),p=pacing(cfg),peek=structuredClone(conv);
+  const cfg=effectiveFor(creator.config,conv),p=pacing(cfg),peek=structuredClone(conv);
   const s=normalizeState(peek.state);
   if(s.pendingOfferId||s.cold>0||s.signalMode!=='two_layer'||!s.brain)return undefined;
   // As if the gate were open: past the floor, and he has flirted enough for the Director (and a GFE fan's slower pace).
@@ -917,8 +976,8 @@ function voiceNoteFor(config:AIConfig,conv:Conversation,s:ReturnType<typeof norm
 }
 export function decide(creator:Creator,conv:Conversation,saved:Script[],catalog:Media[],now:number,manualScriptId?:string,latestFanText?:string):Decision {
   // Steps left to her Funnel steps get this fan's price first, so every rule below sees a real price.
-  const scripts=pricedScripts(saved,conv,effectiveConfig(creator.config,conv.fan.lists));
-  const picked=selectAction(creator,conv,scripts,catalog,now,manualScriptId,latestFanText),config=effectiveConfig(creator.config,conv.fan.lists),p=pacing(config),s=normalizeState(structuredClone(conv.state));
+  const scripts=pricedScripts(saved,conv,effectiveFor(creator.config,conv));
+  const picked=selectAction(creator,conv,scripts,catalog,now,manualScriptId,latestFanText),config=effectiveFor(creator.config,conv),p=pacing(config),s=normalizeState(structuredClone(conv.state));
   // Not buying right now (server/director.ts salesTries): shown in the Why panel; past his cap nothing is built toward.
   if(!picked.notBuying&&s.signalMode==='two_layer'){const read=readFan(s,conv.fan,config),nb=salesTries(s,read,config,s.brain);if(nb)picked.notBuying=notBuyingView(nb,read);}
   // He asks for something free or for proof she is real right now: the writer says a playful no (a drop this turn still goes).

@@ -135,7 +135,7 @@ def jobs(rows=None) -> list:
         except ValueError:
             continue
         cl = str(p.get("cluster") or "")
-        if p.get("workstream") not in WORKSTREAMS or st not in STATUS or not re.match(r"^N?C\d+ ", cl):
+        if p.get("workstream") not in WORKSTREAMS or st not in STATUS or not re.match(r"^(?:V-\d+|N?C\d+)(?:\s|$)", cl, re.I):
             continue
         try:
             r = json.loads(res) if res else {}
@@ -226,7 +226,7 @@ def holds(names=None) -> list:
         if q:
             out.append({"ref": tid, "scope": "waiting", "name": names.get(tid) or "a test", "by": "Vincent", "since_ict": _ict(l.get("lifted_at")),
                         "words": plain(l.get("lift_words"), names)[:300], "waiting_on": plain(q.get("title"), names)[:200], "problem_ref": q.get("id"),
-                        "account": (camps.get(tid) or {}).get("profile_id"), "cluster": (re.search(r"\b(N?C\d+)\b", names.get(tid) or "") or [None, None])[1]})
+                        "account": (camps.get(tid) or {}).get("profile_id"), "cluster": (re.search(r"\b(V-\d+|N?C\d+)\b", names.get(tid) or "") or [None, None])[1]})
     return out
 
 

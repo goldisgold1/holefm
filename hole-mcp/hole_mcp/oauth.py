@@ -48,6 +48,13 @@ class OAuthError(Fault):
     pass
 
 
+class _Refused(Exception):
+    """L42: why a refresh was refused, for the audit row the health check alerts on. Never leaves the broker."""
+    def __init__(self,reason,grant_id=None):
+        super().__init__(reason)
+        self.reason,self.grant_id=reason,grant_id
+
+
 class ExistingSSO:
     """Read-only validation of an existing signed-in browser/session and account.
 
@@ -147,6 +154,9 @@ class OAuthStore:
             if not {"grants","codes","refresh_tokens","oauth_audit"}<=tables:
                 self.db.close()
                 raise RuntimeError("OAuth grant schema has not been provisioned after approval")
+        # 2026-11-06 (L42, Vincent: "we need login to never sign out"): when each refresh token was rotated, so a reply lost
+        # in transit can be recovered (OAuthBroker._recoverable). Only hashes and times; no token value is ever stored.
+        self.db.execute("CREATE TABLE IF NOT EXISTS refresh_rotations(hash TEXT PRIMARY KEY,at REAL NOT NULL)")
 
     @contextmanager
     def transaction(self):
@@ -372,6 +382,21 @@ class OAuthBroker:
         if params.get("client_id") in (self.config.get("extra_clients") or {}):params={**params,"resource":params.get("resource") or self.config["resource"]}
         if set(params)-allowed or params.get("client_id") not in self.clients() or params.get("resource")!=self.config["resource"]:
             raise OAuthError("invalid_request","Exact client and resource are required")
+        try:
+            return self._token(params)
+        except _Refused as refused:
+            # L42 (c): the refusal itself rolled back; only this audit row is kept, and the hole.fm health check alerts on
+            # refused refreshes of the bot clients within minutes.
+            try:
+                with self.store.transaction() as db:
+                    db.execute("INSERT INTO oauth_audit VALUES(?,?,?,?)",(self.clock(),None,refused.grant_id,
+                               "refresh_refused:"+str(params.get("client_id"))+":"+refused.reason))
+            except Exception:
+                pass
+            logging.getLogger("hole_mcp.oauth").warning(json.dumps({"event":"oauth_refresh_refused","client":params.get("client_id"),"reason":refused.reason}))
+            raise OAuthError("invalid_grant","The refresh token is invalid or already rotated") from None
+
+    def _token(self,params):
         with self.store.transaction() as db:
             if params.get("grant_type")=="authorization_code":
                 row=db.execute("SELECT * FROM codes WHERE hash=?",(sha(params.get("code","")),)).fetchone()
@@ -384,17 +409,62 @@ class OAuthBroker:
                     raise OAuthError("invalid_grant","The authorization binding changed")
                 db.execute("UPDATE codes SET used=1 WHERE hash=?",(row["hash"],))
             elif params.get("grant_type")=="refresh_token":
-                row=db.execute("SELECT * FROM refresh_tokens WHERE hash=?",(sha(params.get("refresh_token","")),)).fetchone()
-                if not row or row["used"] or row["expires"]<=self.clock():
-                    raise OAuthError("invalid_grant","The refresh token is invalid or already rotated")
+                # 2026-11-06 (L42): a refresh whose reply was lost (server busy, connection dropped) left the client holding the
+                # rotated token and never the successor, and the next refresh was refused: the HoleBot bots were signed out.
+                # Now a rotated token is still exchanged while its successor was never redeemed (see _recoverable); the
+                # unredeemed successor is retired (used=2) and a fresh pair issued. A redeemed successor still refuses (theft guard).
+                row=db.execute("SELECT rowid AS rid,* FROM refresh_tokens WHERE hash=?",(sha(params.get("refresh_token","")),)).fetchone()
+                if not row or row["expires"]<=self.clock():
+                    raise _Refused("unknown_token" if not row else "expired",row["grant_id"] if row else None)
                 grant=db.execute("SELECT * FROM grants WHERE id=?",(row["grant_id"],)).fetchone()
-                live=self._valid_grant(grant)
-                if params["client_id"]!=grant["client_id"]:
-                    raise OAuthError("invalid_grant","The client binding changed")
-                db.execute("UPDATE refresh_tokens SET used=1 WHERE hash=?",(row["hash"],))
+                if grant is not None and params["client_id"]!=grant["client_id"]:
+                    raise _Refused("client_binding_changed",row["grant_id"])
+                try:
+                    live=self._valid_grant(grant)
+                except OAuthError:
+                    raise _Refused("grant_inactive",row["grant_id"]) from None
+                now=self.clock()
+                if row["used"]:
+                    tip=self._recoverable(db,row,grant,now)
+                    db.execute("UPDATE refresh_tokens SET used=2 WHERE hash=?",(tip["hash"],))
+                    db.execute("INSERT OR REPLACE INTO refresh_rotations VALUES(?,?)",(tip["hash"],now))
+                    db.execute("INSERT INTO oauth_audit VALUES(?,?,?,?)",(now,grant["subject"],grant["id"],"refresh_recovered:"+grant["client_id"]))
+                    logging.getLogger("hole_mcp.oauth").warning(json.dumps({"event":"oauth_refresh_recovered","client":grant["client_id"]}))
+                else:
+                    db.execute("UPDATE refresh_tokens SET used=1 WHERE hash=?",(row["hash"],))
+                    db.execute("INSERT OR REPLACE INTO refresh_rotations VALUES(?,?)",(row["hash"],now))
             else:
                 raise OAuthError("unsupported_grant_type","Only authorization_code and refresh_token are supported")
             return self._issue(db,grant,live)
+
+    # L42: how long a rotated refresh token stays exchangeable while its successor is unredeemed. The server-side bot clients
+    # (HoleBot, headless Claude Code) refresh only when they next work, so they get days; every other client a short grace.
+    RECOVERY_CLIENTS=("holefm-openbot","holefm-claude-code")
+    RECOVERY_WINDOW_BOTS=7*86400
+    RECOVERY_GRACE=120
+    RECOVERY_CAP_PER_DAY=24
+
+    def _recoverable(self,db,row,grant,now):
+        """The unredeemed tip of this token's chain, or _Refused. Chains are per grant in insert (rowid) order: every refresh
+        marks one token and inserts its successor in the same transaction."""
+        client=grant["client_id"]
+        trusted=client in (self.config.get("refresh_recovery_clients") or self.RECOVERY_CLIENTS)
+        rotated=db.execute("SELECT at FROM refresh_rotations WHERE hash=?",(row["hash"],)).fetchone()
+        if rotated is None and not trusted:
+            raise _Refused("rotated",grant["id"])
+        if rotated is not None and now-rotated["at"]>(self.RECOVERY_WINDOW_BOTS if trusted else self.RECOVERY_GRACE):
+            raise _Refused("rotated_long_ago",grant["id"])
+        for nxt in db.execute("SELECT hash,used FROM refresh_tokens WHERE grant_id=? AND rowid>? ORDER BY rowid",(grant["id"],row["rid"])):
+            if nxt["used"]==2:
+                continue                              # retired by an earlier recovery, never redeemed
+            if nxt["used"]:
+                raise _Refused("successor_redeemed",grant["id"])   # the chain moved on: possible replay of a stolen token
+            recent=db.execute("SELECT count(*) FROM oauth_audit WHERE grant_id=? AND event LIKE 'refresh_recovered:%' AND at>?",
+                              (grant["id"],now-86400)).fetchone()[0]
+            if recent>=self.RECOVERY_CAP_PER_DAY:
+                raise _Refused("recovery_cap",grant["id"])
+            return nxt
+        raise _Refused("no_successor",grant["id"])
 
     def active(self,claims):
         with self.store.lock:

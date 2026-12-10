@@ -16,6 +16,11 @@ Reel scans and the Reel clusters, no hook text.
 - Store: state/carousel_sources.json (0644, no secrets). Read by the Strategist in ops_summary view=wakes -> carousels.sources
   (core/carousel_plan.summary), by the carousel_cluster_research_due wake (first data re-wakes the Strategist once) and by the CLI.
 
+fix1201 batchB (owner Dec 1 2026, "the same plan as Reels"): while competitor scraping is off (state/upstream.json
+switches.market_scrape, read through core/scrape_plan) no watchlist creator is read on the 84 h cadence: each is read once after a
+market round starts (a round with a target list: those only) and a creator a person pressed Refresh now on (Sourcing) once per press.
+Queued post links (a person or a bot asked) run as before. The timer still wakes every 5 minutes: a tick with nothing asked is a no-op.
+
 Run by reels-carousel-sources.timer (root) every 5 minutes:
     python -m core.carousel_sources tick            # due watchlist creators (3 per run) + queued manual links
     python -m core.carousel_sources show [--all]    # what the Strategist reads (--all = every post)
@@ -200,8 +205,8 @@ def _node(x: dict) -> dict | None:
                 "likes": _int(x.get("like_count")), "comments": _int(x.get("comment_count")),
                 "views": next((_int(x.get(k)) for k in ("view_count", "ig_play_count", "play_count") if _int(x.get(k))), None),
                 "posted_ts": _int(x.get("taken_at")), "creator": _owner(x),
-                "caption": ((cap.get("text") if isinstance(cap, dict) else cap) or "")[:200] if cap else "",
-                "pinned": bool(x.get("timeline_pinned_user_ids"))}
+                "caption": ((cap.get("text") if isinstance(cap, dict) else cap) or "")[:1000] if cap else "",
+                "pinned": bool(x.get("timeline_pinned_user_ids")), "media": _slides_v1(x, mt)}   # carsrc-20261108
     if x.get("shortcode") and x.get("__typename") in ("GraphSidecar", "GraphImage", "XDTGraphSidecar", "XDTGraphImage"):
         side = "Sidecar" in x["__typename"]
         kids = ((x.get("edge_sidecar_to_children") or {}).get("edges") or []) if side else []
@@ -209,9 +214,55 @@ def _node(x: dict) -> dict | None:
         return {"code": str(x["shortcode"]), "kind": "carousel" if side else "photo", "slides": (len(kids) or None) if side else 1,
                 "likes": _int(x.get("edge_liked_by")) or _int(x.get("edge_media_preview_like")),
                 "comments": _int(x.get("edge_media_to_comment")) or _int(x.get("edge_media_preview_comment")),
-                "views": None, "posted_ts": _int(x.get("taken_at_timestamp")), "creator": _owner(x), "caption": cap[:200],
-                "pinned": bool(x.get("pinned_for_users"))}
+                "views": None, "posted_ts": _int(x.get("taken_at_timestamp")), "creator": _owner(x), "caption": cap[:1000],
+                "pinned": bool(x.get("pinned_for_users")), "media": _slides_gql(x, side)}   # carsrc-20261108
     return None
+
+
+# carsrc-20261108 (Vincent 2026-11-08, R-CAROUSEL-SOURCING): every slide's image link (a big ~1080 px one + a small one for the
+# page) from the same page JSON; core/carousel_sourcing.py downloads them while the links are fresh (no extra Instagram page load)
+def _oe(url) -> int | None:
+    m = re.search(r"[?&]oe=([0-9A-Fa-f]{6,10})(?:&|$)", str(url or ""))
+    try:
+        return int(m.group(1), 16) if m else None
+    except ValueError:
+        return None
+
+
+def _pick(cands) -> tuple:
+    cands = [c for c in (cands or []) if isinstance(c, dict) and c.get("url")]
+    if not cands:
+        return None, None, None, None
+    big = [c for c in cands if (c.get("width") or 0) <= 1440] or cands
+    b = max(big, key=lambda c: c.get("width") or 0)
+    small = [c for c in cands if 300 <= (c.get("width") or 0) <= 640]
+    s = min(small, key=lambda c: abs((c.get("width") or 0) - 480)) if small else b
+    return b["url"], s["url"], b.get("width"), b.get("height")
+
+
+def _slides_v1(x: dict, mt) -> list:
+    kids = x.get("carousel_media") if mt == 8 and isinstance(x.get("carousel_media"), list) else [x]
+    out = []
+    for i, c in enumerate(k for k in kids if isinstance(k, dict)):
+        u, t, w, h = _pick((c.get("image_versions2") or {}).get("candidates"))
+        if u:
+            out.append({"n": i + 1, "u": u, "t": t, "w": w or _int(c.get("original_width")), "h": h or _int(c.get("original_height")),
+                        "video": _int(c.get("media_type")) == 2})
+    return out
+
+
+def _slides_gql(x: dict, side: bool) -> list:
+    kids = [e.get("node") or {} for e in ((x.get("edge_sidecar_to_children") or {}).get("edges") or [])] if side else [x]
+    out = []
+    for i, k in enumerate(kids):
+        res = [{"url": r.get("src"), "width": r.get("config_width"), "height": r.get("config_height")} for r in k.get("display_resources") or []]
+        if not res and k.get("display_url"):
+            res = [{"url": k["display_url"], "width": (k.get("dimensions") or {}).get("width"),
+                    "height": (k.get("dimensions") or {}).get("height")}]
+        u, t, w, h = _pick(res)
+        if u:
+            out.append({"n": i + 1, "u": u, "t": t, "w": w, "h": h, "video": bool(k.get("is_video"))})
+    return out
 
 
 def extract(objs, handle: str | None = None, code: str | None = None) -> dict:
@@ -240,6 +291,8 @@ def extract(objs, handle: str | None = None, code: str | None = None) -> dict:
                 for k, v in p.items():
                     if prev.get(k) in (None, "", 0) and v not in (None, ""):
                         prev[k] = v
+                if len(p.get("media") or []) > len(prev.get("media") or []):   # carsrc-20261108: the fuller slide list wins
+                    prev["media"] = p["media"]
             else:
                 out[p["code"]] = p
     return out
@@ -255,6 +308,10 @@ def merge(d: dict, found: dict, origin: str, now: datetime, by: str | None = Non
                "likes": p.get("likes"), "comments": p.get("comments"), "creator": p.get("creator"), "caption": p.get("caption") or "",
                "posted_at": _iso(datetime.fromtimestamp(p["posted_ts"], UTC)) if p.get("posted_ts") else None,
                "pinned": bool(p.get("pinned")), "metrics_at": nowi, "last_seen_at": nowi}
+        med = p.get("media") or []                      # carsrc-20261108: slide links (kept until a read brings new ones)
+        exp = [e for e in (_oe(s.get("u")) for s in med) if e]
+        row["slide_media"] = {"slides": med, "complete": len(med) >= int(p.get("slides") or 1), "expires_ts": min(exp) if exp else None,
+                              "read_at": nowi} if med else None
         if cur:
             hist = (cur.get("history") or [])[-5:] + [{"at": nowi, **{k: row[k] for k in ("likes", "comments", "views")}}]
             cur.update({k: v for k, v in row.items() if v is not None or k in ("views",)}, history=hist)
@@ -287,6 +344,23 @@ def rescore(d: dict) -> None:
         r["x"] = round(r["likes"] / m, 2) if m and isinstance(r.get("likes"), int) else None
 
 
+def merge_external(found: dict, origin: str, handle: str | None = None, now: datetime | None = None) -> dict:
+    """carsrc-20261108: carousels / photo posts another scraper already read in its OWN page load (core/sourcing.py opens the same
+    profile grid for the Sourcing-page creators), merged here so no extra Instagram page is opened. The handle counts as scraped."""
+    now = now or _now()
+    h = norm_handle(handle) if handle else None
+    found = {k: v for k, v in (found or {}).items() if not h or not v.get("creator") or v.get("creator") == h}
+    with _locked() as d:
+        n = merge(d, found, origin, now) if found else {"new": 0, "updated": 0}
+        if h:
+            row = d["handles"].get(h) or {}
+            row.update(last_try_at=_iso(now), last_scrape_at=_iso(now), status="done" if found else "empty", via=origin,
+                       last_result={"carousels": sum(1 for p in found.values() if p["kind"] == "carousel"),
+                                    "photos": sum(1 for p in found.values() if p["kind"] == "photo"), **n})
+            d["handles"][h] = row
+    return n
+
+
 # ------------------------------------------------------------------ watchlist + manual requests
 def watchlist() -> list[str]:
     ws = _read(WORKSPACE, {}) or {}
@@ -315,7 +389,24 @@ def research_soon(now: datetime | None = None) -> str | None:
     return None
 
 
+def _feedback() -> dict:
+    try:
+        import sc_feedback as SCF
+        return SCF.load_weights(STATE)
+    except Exception:  # noqa: BLE001
+        return {"story": {"idea_types": {}, "creators": {}}, "carousel": {"creators": {}}}
+
+
+def _creator_w(fb: dict, handle) -> float:
+    try:
+        import sc_feedback as SCF
+        return SCF.carousel_creator_weight(fb, handle)
+    except Exception:  # noqa: BLE001
+        return 1.0
+
+
 def due_handles(d: dict, now: datetime) -> list[str]:
+    fb = _feedback()
     rows = []
     for h in watchlist():
         row = d["handles"].get(h) or {}
@@ -323,8 +414,31 @@ def due_handles(d: dict, now: datetime) -> list[str]:
         if now.timestamp() - _ts(row.get("last_try_at")) < RETRY_EMPTY_H * 3600 and row.get("status") in ("empty", "error"):
             continue                                   # an empty / failed read retries after RETRY_EMPTY_H, not 84 h
         if now.timestamp() - last >= RESCRAPE_H * 3600:
-            rows.append((last, h))
-    return [h for _, h in sorted(rows)]
+            rows.append((last, -_creator_w(fb, h), h))
+    return [h for _, _, h in sorted(rows)]
+
+
+def _plan(now: datetime) -> dict:
+    """fix1201 batchB: core/scrape_plan.read on this store's state folder. Unreadable = off, no round, no ask."""
+    try:
+        import scrape_plan as SP
+        return SP.read(STATE, now)
+    except Exception:  # noqa: BLE001
+        return {"on": False, "round": None, "asked": {}}
+
+
+def planned_handles(d: dict, now: datetime, plan: dict) -> list[str]:
+    """fix1201 batchB: the watchlist creators to read while competitor scraping is off. A person's Refresh now first (once per press,
+    whatever the cadence), then, after a market round started, each due creator not tried since it started (targets: those only)."""
+    asked = plan.get("asked") or {}
+    tried = lambda h: _ts((d["handles"].get(h) or {}).get("last_try_at"))   # noqa: E731
+    out = sorted((h for h in watchlist() if asked.get(h, 0) > tried(h)), key=lambda h: asked[h])
+    rnd = plan.get("round")
+    if rnd:
+        for h in due_handles(d, now):
+            if h not in out and (rnd.get("targets") is None or h in rnd["targets"]) and tried(h) < rnd["at"]:
+                out.append(h)
+    return out
 
 
 def add_manual(link, by: str, words: str = "", now: datetime | None = None, d: dict | None = None) -> str:
@@ -402,7 +516,13 @@ def tick(log=print, only_handle: str | None = None, now: datetime | None = None,
             if r["status"] == "running" and now.timestamp() - _ts(r.get("started_at")) > 3600:
                 r.update(status="queued", note="requeued after a stale run")
         links = [r for r in d["requests"] if r["status"] == "queued"][:MAX_LINKS_PER_RUN]
-        handles = [norm_handle(only_handle)] if only_handle else due_handles(d, now)[:MAX_HANDLES_PER_RUN]
+        if only_handle:
+            handles = [norm_handle(only_handle)]
+        else:   # fix1201 batchB: scraping off = a market round's one pass or a person's Refresh now, never the 84 h cadence
+            plan = _plan(now)
+            handles = (due_handles(d, now) if plan["on"] else planned_handles(d, now, plan))[:MAX_HANDLES_PER_RUN]
+            if not plan["on"]:
+                out["plan"] = "competitor scraping is off: creators are read after a market round or a person's Refresh now"
         sc = dict(d["scraper"])
     if not links and not [h for h in handles if h]:
         out["idle"] = True
@@ -483,13 +603,16 @@ def tick(log=print, only_handle: str | None = None, now: datetime | None = None,
             for x in d["requests"]:
                 if x["status"] == "running":
                     x.update(status="queued", note="paused: scraper stopped")
-            if reason == "rate_limited":
+            import burner_pool as BP
+            if BP.any_usable():
+                log(f"{reason}: the next run uses the next burner")
+            elif reason == "rate_limited":
                 log("Instagram asked to slow down: cooling down 3 h (no person needed)")
                 d["scraper"]["cooldown_until"] = _iso(_now() + timedelta(hours=3))
             else:
                 log(f"STOPPED: {reason} - the burner needs a person; not logging in")
                 d["scraper"]["blocked"] = {"reason": reason, "at": (d["scraper"].get("blocked") or {}).get("at") or _iso(),
-                                           "checked_at": _iso(), "action": "Elle: sign the AdsPower burner (k1gufgmd) back in to "
+                                           "checked_at": _iso(), "action": "Elle: sign the AdsPower burners back in to "
                                            "Instagram; the scraper never logs in. Queued links and creators run after that."}
     with _locked() as d:
         d["scraper"].update(last_run_at=_iso(), last_run=out.get("stopped") or f"{len(out['ran'])} creator(s), {len(out['links'])} link(s)")
@@ -508,9 +631,14 @@ def summary(now: datetime | None = None, top: int = 12, d: dict | None = None) -
     now = now or _now()
     d = d if d is not None else load()
     posts = list(d["posts"].values())
+    fb = _feedback()
     cutoff = (now - timedelta(days=TOP_DAYS)).isoformat()
     recent = [r for r in posts if (r.get("posted_at") or "") >= cutoff[:19]]
-    rank = sorted(recent, key=lambda r: (-(r.get("x") or 0), -(r.get("likes") or 0)))
+    rank = sorted(recent, key=lambda r: (-(_creator_w(fb, r.get("creator")) * (r.get("x") or 0)),
+                                         -(_creator_w(fb, r.get("creator")) * (r.get("likes") or 0))))
+    fb_creators = (fb.get("carousel") or {}).get("creators") or {}
+    top_creators = [{"creator": h, "weight": v.get("weight", 1.0), "own_n": v.get("own_n", 0), "market_n": v.get("market_n", 0)}
+                    for h, v in sorted(fb_creators.items(), key=lambda kv: (-float(kv[1].get("weight", 1.0)), -int(kv[1].get("own_n", 0)), kv[0]))[:10]]
     manual = [r for r in posts if "manual" in (r.get("origins") or [])]
     wl = watchlist()
     done = [h for h in wl if (d["handles"].get(h) or {}).get("last_scrape_at")]
@@ -522,6 +650,7 @@ def summary(now: datetime | None = None, top: int = 12, d: dict | None = None) -
             "scraper": ("blocked: " + sc["blocked"]["reason"]) if sc.get("blocked") else ("cooling down" if sc.get("cooldown_until")
                        and now.timestamp() < _ts(sc["cooldown_until"]) else "ok"),
             "top": [_row(r) for r in rank[:top]],
+            "top_creators": top_creators,
             "manual": [_row(r) for r in sorted(manual, key=lambda r: r.get("first_seen_at") or "")[-3:]],
             "manual_queue": [{k: r.get(k) for k in ("link", "by", "status", "result")} for r in (d.get("requests") or [])[-3:]],
             "rank": f"x = likes / the creator's median likes (photo + carousel posts); last {TOP_DAYS} days; views only when Instagram shows them",

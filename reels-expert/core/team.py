@@ -27,9 +27,9 @@ AI = "ai"
 # member with id "ceo"), "ops" = the member with id "coo" (else the lead), "ai" = AI tools.
 TASK_TYPES = {
     "decide": ("Test calls: Qualify / V2 / Replace, Pass / Fail, removed Reels", "lead"),
-    "stage-a": ("Choose the Cluster for an account's Stage A (then Codex sets it up)", "lead"),
+    "stage-a": ("Choose the vertical for an account's Stage A (then Codex sets it up)", "lead"),
     "goal:kr": ("A monthly key result behind pace", "lead"),
-    "prod-review": ("Review Production performance (account × Cluster × Format, when the monitoring policy triggers)", "lead"),
+    "prod-review": ("Review Production performance (account × vertical × Format, when the monitoring policy triggers)", "lead"),
     "route": ("Bio (bridge) page or tracking link for an account", "ops"),
     "bio-link": ("Put the bridge link in an account's Instagram bio (no real visits yet)", "ops"),
     "fill": ("Fill Insights stats at 72 hours (organic US, profile visits, 3-second watch)", "ops"),
@@ -74,7 +74,7 @@ SEED_OWNER = {
          "areas": [
              {"title": "Strategy and decisions", "items": [
                  "Set the month's OKRs and choose the bottleneck (Goals page).",
-                 "Decide ICP, Position, Brand Core and Clusters from evidence (ICP & Position page).",
+                 "Decide ICP, Position, Brand Core and verticals from evidence (ICP & Position page).",
                  "Approve sources, creative direction and any change to a test plan.",
                  "Make the calls on tests: Qualify / V2 / Replace, Pass / Fail, Mark failed, Discard (Tests and Accounts pages)."]},
              {"title": "Product and systems", "items": [
@@ -115,15 +115,15 @@ SEED_OWNER = {
     "decisions": {
         "confirmed": [
             "Stories cadence: 3 a day per account (CEO, 2026-10-14).",
-            "Each Stage A account tests a different Cluster: ECs × RVs per the Test design (now 3 distinct ECs × 2 RVs = 6 Reels), its own Test ID.",
-            "Account 2 (@scarlett.rose.i) Stage A: Cluster C2 with the approved ECs Parking, Mailbox and Fence.",
+            "Each Stage A account tests a different vertical: ECs × RVs per the Test design (now 3 distinct ECs × 2 RVs = 6 Reels), its own Test ID.",
+            "Account 2 (@scarlett.rose.i) Stage A: vertical C2 with the approved ECs Parking, Mailbox and Fence.",
         ],
         "in_progress": [
             "COO: create 3 new accounts and prepare their qualification content (3 created does not mean 3 qualify).",
             "CEO: keep building the in-house chatbot alongside OFM operations.",
         ],
         "open": [
-            "Account 5 (@scarlett.isz.rose) Stage A Cluster: C1 or C7.",
+            "Account 5 (@scarlett.isz.rose) Stage A vertical: C1 or C7.",
             "Formal titles, equity, compensation and reporting lines.",
             "Who owns customer service, sales and chatbot supervision.",
         ],

@@ -46,11 +46,19 @@ def _read() -> dict:
         return {}
 
 
-def record(profile_id: str, day: str, *, by: str, **values) -> dict:
-    """Save one account-day. Numbers only; missing stays missing (never 0 for an unknown)."""
+LINK_WORDS = ("no link",)   # fix1201 4b: a day whose Stories carried no link sticker (Zernio cannot add one): taps stay missing
+
+
+def record(profile_id: str, day: str, *, by: str, link: str | None = None, **values) -> dict:
+    """Save one account-day. Numbers only; missing stays missing (never 0 for an unknown). link="no link" (fix1201 4b, Vincent Dec 1
+    2026): the day's Stories had no link sticker, so link taps cannot exist; link_taps is then never written."""
     day = date.fromisoformat(str(day)[:10]).isoformat()
     if not profile_id:
         raise ValueError("profile_id required")
+    if link is not None and link not in LINK_WORDS:
+        raise ValueError("link is one of: " + ", ".join(LINK_WORDS))
+    if link is not None:
+        values.pop("link_taps", None)
     clean = {}
     for k in FIELDS:
         v = values.get(k)
@@ -65,7 +73,7 @@ def record(profile_id: str, day: str, *, by: str, **values) -> dict:
     data = _read()
     acct = data.setdefault(profile_id, {})
     old = acct.get(day)
-    row = {**clean, "by": str(by)[:80], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    row = {**clean, **({"link": link} if link else {}), "by": str(by)[:80], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     if old:
         row["history"] = (old.pop("history", []) + [old])[-10:]
     acct[day] = row

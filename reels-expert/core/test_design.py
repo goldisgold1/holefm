@@ -20,6 +20,17 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+# coder 2026-11-12 (taskwrite-speed): parse-once state reads inside the MCP gateway/workers (core/read_cache.py).
+# Lives here because the modules on the build path are pinned; this one is not. Never blocks an import.
+try:
+    try:
+        from . import read_cache as _read_cache
+    except ImportError:
+        import read_cache as _read_cache
+    _read_cache.install()
+except Exception:
+    pass
+
 ROOT = Path(__file__).resolve().parent.parent
 PATH = ROOT / "state" / "test_design.json"
 

@@ -18,11 +18,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 
 
+def _resolve_identity_dir(identity_dir: str) -> Path:
+    """Respect models.current() (e.g. M2 -> /var/lib/story-images/refs/M2/) when checking a non-M1 model."""
+    d = Path(identity_dir) if identity_dir else Path("/var/lib/story-images/refs")
+    try:
+        import models as _MD
+        cur = _MD.current()
+        if cur and cur != "M1":
+            m_dir = Path("/var/lib/story-images/refs") / cur
+            if m_dir.is_dir() and cur not in d.parts:
+                return m_dir
+    except Exception:
+        pass
+    return d
+
+
 def _list_identity_images(identity_dir: str) -> list[Path]:
-    d = Path(identity_dir)
+    d = _resolve_identity_dir(identity_dir)
     if not d.exists():
         return []
-    return [p for p in d.iterdir() if p.suffix.lower() in IMG_EXT]
+    return [p for p in d.iterdir() if p.is_file() and p.suffix.lower() in IMG_EXT]
 
 
 # ---- backend detection ----

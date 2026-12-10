@@ -12,8 +12,8 @@ from .dispatch import AuthorizerDispatch,SelfDispatch,GatewayService
 
 FIELDS={'enabled','approved_tools','native_hub_rw_approved','task_only_safety_rebuild_approved','profile'}
 TASK_ONLY_PROFILE='task_share_assign_only_v1'
-TASK_ONLY_SOURCE_SHA256='43001cd619c2cc62533c268ab12f3a81cea11f276d3076cfba8e4a7edd6a4abc'
-TASK_ONLY_BUNDLE_SHA256='0260eeb35f3a31a92a6939ce3cfca0115828d36f116cd561d939007d6909f33a'
+TASK_ONLY_SOURCE_SHA256='35e3bfa5bb7fd22cfc0c29b734a6021aa64ce3df3880dc554ac5703294db4192'
+TASK_ONLY_BUNDLE_SHA256='f7b52b8eae45cf375e97b41415727a769b1d14aeb9735ce93f6cea167ce6270a'
 def options(config,role):
     if role not in {'gateway','authorize','self'}:raise ValueError('Only existing Company gateway/authorize/Self roles')
     value=config.get('company_task_runtime',{})

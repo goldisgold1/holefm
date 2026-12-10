@@ -39,7 +39,7 @@ FILES = {
 }
 # Folders whose JSON files may be read and written (one level deep).
 FOLDERS = {
-    "cluster_intelligence": "Strategy Clusters: clusters and their Reels",
+    "cluster_intelligence": "Verticals: verticals and their Reels",
     "research": "Market research evidence per creator",
     "my_reels": "Published Reels per account (Zernio)",
 }

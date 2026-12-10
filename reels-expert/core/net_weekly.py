@@ -1,7 +1,7 @@
 """v240 S4: NET back into the weekly plan (task_v240 section 4, Vincent 2026-10-29 14:30 ICT).
 
 Weekly, before the Monday 08:30 ICT Chief of Staff review (reels-net-weekly.timer, Mon 07:45 ICT), from the hourly NET trace
-(state/net_attribution.json, core/net_attribution.py: real Stacked transactions -> account -> Test) this computes
+(ap1128, owner D3: state/stacked_net.json via stacked_net.as_attribution: Stacked signups -> account -> Test) this computes
   - NET per account and per cluster (traced to account and cluster only; never shown per Reel),
   - NET per 1M views per account x cluster (views = the Test's read Reel views),
   - a recommended reallocation INSIDE the rules: every Production cluster keeps 2 Reels per account per week (rule) and an account
@@ -66,7 +66,9 @@ def _handles() -> dict:
 
 
 def build(na: dict | None = None, camps: list | None = None, now: datetime | None = None, c: dict | None = None) -> dict:
-    na = na if na is not None else _load(STATE / "net_attribution.json", {})
+    if na is None:
+        import stacked_net as SN
+        na = SN.as_attribution(_load(STATE / "stacked_net.json", {}))
     camps = camps if camps is not None else _camps()
     c = c or cfg()
     now = now or datetime.now(timezone.utc)
@@ -101,7 +103,7 @@ def build(na: dict | None = None, camps: list | None = None, now: datetime | Non
     meth = cov.get("by_method") or {}
     missing = []
     if not na.get("at"):
-        missing.append("no NET trace yet (state/net_attribution.json missing): the hourly autoloop step did not run")
+        missing.append("no NET trace yet (state/stacked_net.json missing): the hourly Stacked read (reels-stacked-net.timer) did not run")
     if total and traced / total < c["min_traced_share"]:
         missing.append(f"only ${traced:,.2f} of ${total:,.2f} NET ({traced / total:.0%}) is traced to an account; "
                        f"{meth.get('none', 0)} fan(s) have no signal (joined before any tracking link or no bio-page clicks that day)")
@@ -124,8 +126,11 @@ def build(na: dict | None = None, camps: list | None = None, now: datetime | Non
         sc = sn["coverage"]
         flags = [w for w in sn.get("weeks") or [] if w.get("flag")]
         last = [w for w in sn.get("weeks") or [] if w.get("week_of") == (now.astimezone(ICT).date() - timedelta(days=now.astimezone(ICT).weekday() + 7)).isoformat()]
-        if (sc.get("traced_account_pct") or 0) < 80:
-            missing.insert(0, f"Stacked per-fan read: {sc.get('traced_account_pct')}% of ${sc.get('net_total'):,.2f} NET is traced to ONE account "
+        sl = sn.get("coverage_since_links") or {}   # L04 2026-11-06: judge since the first account link (Sept sales predate every link)
+        if (sl.get("traced_account_pct") if sl else sc.get("traced_account_pct") or 0) < 80:
+            missing.insert(0, f"Stacked per-fan read: {sl.get('traced_account_pct') if sl else sc.get('traced_account_pct')}% of "
+                              f"${(sl.get('net') if sl else sc.get('net_total')) or 0:,.2f} NET "
+                              f"{'since the first account link' if sl else '(all time)'} is traced to ONE account "
                               f"({sc.get('traced_link_pct')}% reaches a Stacked link). Under 80%: "
                               + ("; ".join(f"{m['link']} ({m['owner']})" for m in sn.get("mapping_problems") or []) or "fans with no signal")
                               + (f". CEO card {(sn.get('card') or {}).get('id')}" if (sn.get("card") or {}).get("id") else ""))
@@ -138,7 +143,7 @@ def build(na: dict | None = None, camps: list | None = None, now: datetime | Non
             "week_of": (now.astimezone(ICT).date() - timedelta(days=now.astimezone(ICT).weekday())).isoformat(),
             "source": {"net_attribution_at": na.get("at"), "net_total": round(total, 2), "net_traced": round(traced, 2),
                        "fans": cov.get("fans"), "by_method": meth, "real_revenue": bool(total),
-                       "what": "Stacked transactions (NET) read by the Stacked read helper; traced by link code or bio-page clicks"},
+                       "what": "Stacked transactions (NET) read by the Stacked read helper; traced per fan by Stacked signups (stacked_net, owner D3)"},
             "by_account": [{"account": k, "net": round(v, 2)} for k, v in sorted(accounts.items(), key=lambda kv: -kv[1])],
             "by_cluster": cl_rows, "by_account_cluster": rows, "recommendation": reco, "beyond_rule": beyond,
             "missing": missing, "config": c,

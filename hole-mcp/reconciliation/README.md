@@ -23,7 +23,7 @@ the four reviewed files. `native/core/` and `fixture_workspace/` are local sourc
 and synthetic verification copies, never app-tree installation instructions.
 
 The new explicit Marketing dictionary is `reviewed-marketing-pins.json`, SHA-256
-`0ffbce06178ef5407f95745822f7b1909fb0a856ab796b002c7cabcf0f8389a9`.
+`1b5b568da1b5a4b002fc71a2f91bb11028b69b561d849f0a265e430635bd86ce`.
 It changes only `core/business_view.py` from the old personal pinset. This is an
 explicit semantic review of known bytes; no live scan regenerates trusted pins.
 The original frozen personal/binding/transport candidates and archives are intact.

@@ -35,7 +35,7 @@ test('spend tier: new, time waster after the first PPV and the follow-up try, re
 test('a likely whale spends fast without thinking twice: 2 full-price PPVs within 24h, each opened within 15 min, never haggled',()=>{
   const w=whalesOf({}),fast=[bought(0,3*M),bought(5*H,8*M)];
   assert.equal(fastSpender(fast,w).fast,true);
-  assert.equal(fanTier(state({purchases:2,offers:fast}),{}).tier,'whale');
+  assert.equal(fanTier(state({purchases:2,offers:fast}),{}).tier,'regular','G04 R-WHALE: a likely whale is tiered by what he bought');
   assert.equal(fanTier(state({purchases:2,offers:fast}),{}).likely,true);
   assert.equal(fastSpender([bought(0,3*M),bought(30*H,3*M)],w).fast,false,'not within 24 hours');
   assert.equal(fastSpender([bought(0,3*M),bought(H,40*M)],w).fast,false,'one took him 40 minutes');

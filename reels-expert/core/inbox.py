@@ -25,7 +25,7 @@ import re
 import sys
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -39,7 +39,8 @@ PERSON = {"Vincent": "ceo", "Elle": "coo"}
 NAME = {"ceo": "Vincent", "coo": "Elle"}
 BOARD_OWNERS = {"ceo": ("ceo", "you"), "coo": ("coo",)}
 NEEDS = {"ceo": re.compile(r"^\s*(needs vincent\b|\[owner:\s*vincent\])", re.I), "coo": re.compile(r"^\s*(needs elle\b|\[owner:\s*elle\])", re.I)}
-FILES = ("problems.json", "work_planning.json", "autoloop.json", "auto_triage.json", "inbox_reads.json", "accounts.json")
+FILES = ("problems.json", "work_planning.json", "autoloop.json", "auto_triage.json", "inbox_reads.json", "accounts.json",
+         "inbox_recheck.json", "supply_need.json", "goals.json")   # v250 R-DECISION-TYPE: the re-check reads these too
 TTL = 20
 SEV = {"critical": 0, "high": 1, "normal": 2, "low": 3}
 RID = "v235-inbox-"
@@ -222,6 +223,64 @@ def _deadline(due) -> dict:
 
 _RID = re.compile(r"\s*\(?\brequest[_ ]id[: ]+[\w.:-]+\)?\.?", re.I)
 
+# ctrlfix-1107 (Vincent 2026-11-07 "Yes, fix all"; R-DEFAULTS): every item shown to Vincent or Elle ends with ONE line
+# "Default: <what happens if nobody answers> by YYYY-MM-DD" (the item's own default when it has one). An item whose rewrite
+# card was cancelled / closed is shown again as it is, with that default, instead of staying hidden. Day-plan block cards
+# (manual:dayplan-*) live on the Daily Planner, never in the Inbox.
+_DEF_RX = re.compile(r"Default:\s*([^\n]+)", re.I)
+_BY_RX = re.compile(r"\bby\s+(\d{4}-\d\d-\d\d|(mon|tue|wed|thu|fri|sat|sun)\w*\.?\s+\w+\s+\d{1,2})", re.I)
+
+
+def _default_date(due) -> str:
+    today = _now().astimezone(ICT).date()
+    d = _ts(due)
+    dd = d.astimezone(ICT).date() if d else None
+    return max(dd, today + timedelta(days=2)).isoformat() if dd else (today + timedelta(days=2)).isoformat()
+
+
+def default_line(src: dict, kind: str) -> str:
+    """The item's 'Default: ... by date' line: its own written default, else the R-DEFAULTS fallback for its kind."""
+    due = src.get("due") or src.get("scheduled_date")
+    for txt in (src.get("default"), src.get("details"), src.get("recommendation")):
+        m = _DEF_RX.search(str(txt or ""))
+        if m:
+            line = "Default: " + m.group(1).strip()[:300]
+            if not _BY_RX.search(line):
+                line = line.rstrip(". ") + f" by {_default_date(due)}"
+            return line
+    by = _default_date(due)
+    if kind in ("blocker", "lock", "physical"):
+        return f"Default: it stays open and comes back each day; the COS checks in with you about it by {by}"
+    if kind == "task":
+        return f"Default: it rolls to the next day; after 2 days the COS gets one card about it, by {by}"
+    return f"Default: keep as is, nothing changes (R-DEFAULTS), by {by}"
+
+
+def _with_default(it: dict, src: dict) -> dict:
+    it["default"] = default_line(src, it.get("kind") or "")
+    if "default:" not in str(it.get("what_happened") or "").lower():
+        it["what_happened"] = (str(it.get("what_happened") or "").rstrip() + "\n" + it["default"]).strip()
+    if it.get("kind") not in ("task", "blocker") and not it.get("options"):
+        it["options"] = [{"label": "Apply the default", "changes": it["default"], "recommended": True}]
+    return it
+
+
+def _rw_closed(key: str, via: str, cards: dict, routes: dict) -> bool:
+    """True when this item's rewrite card (v234 / v235 route card to its raiser) was cancelled or closed without a rewrite."""
+    cid = routes.get(("v234-rw-" if via == "problem" else "v235-rw-") + str(key))
+    return bool(cid) and (cards.get(cid) or {}).get("status") in ("done", "cancelled")
+
+
+def _old_sent(key: str, cards: dict, routes: dict) -> bool:
+    """elle-1125: True while the ask's old-ask route card (core/elle_decide.route_old, key elle-old-<id>) is open: the ask went
+    back to the bot that raised it and is off the person's list until that card closes."""
+    cid = routes.get(f"elle-old-{key}")
+    return bool(cid) and (cards.get(cid) or {}).get("status") not in ("done", "cancelled")
+
+
+def _dayplan(t: dict) -> bool:
+    return str(t.get("source_key") or "").startswith("manual:dayplan-")
+
 
 def _problem_item(p: dict, role: str, names: dict, reg: dict, board_ids: set, today_ids: set, reads: dict) -> dict:
     import needs_you as NY
@@ -284,16 +343,91 @@ def _card_item(t: dict, role: str, names: dict, reg: dict, reads: dict) -> dict:
             "options": opts, "recommendation": "", "what_changes": opts[0]["changes"], "bot": bot, "severity": "normal",
             "asked_ict": _ict(created), "age_h": round(age, 1) if age is not None else None, "deadline": _deadline(due),
             "link": _link(t.get("links") or {}, reg, names, created), "sources": ["board card"] + (["in progress"] if t.get("status") == "in_progress" else []),
-            "status": t.get("status"), "answer_via": "card", "card_owner": t.get("owner"), "history": [
+            "status": t.get("status"), "answer_via": "card", "card_owner": t.get("owner"), "scheduled_date": due, "history": [
                 {"at_ict": _ict(h.get("at"), "%b %-d %H:%M ICT"), "line": NY.plain(str(h.get("reason") or h.get("action") or "")[:200], names)}
                 for h in (t.get("history") or [])[-3:]],
             "state": "seen" if t["id"] in reads else "new", "_sort": (due or "9999", 2)}
+
+
+# ------------------------------------------------------------------------------------------------ high level vs small (2026-11-07)
+# Vincent 2026-11-07 (PC Claude chat): "the CEO inbox and coo inbox are for high levlel decisions , so the question show up as boxes
+# and simple boxes and answer box instead of a long ass questions for us to answer in chat its messy".
+# HIGH = what only the owner decides: money / spend / price, goals + OKRs, creators + sources, accounts + channels (IG, FB, Snapchat,
+# Telegram, whales), cluster scale / kill / new, ICP / POS / brand / model, rules + caps, switching an automation on or off, trials,
+# approving a plan or a signature; plus anything critical and every hands-on blocker (the machine waits on it).
+# SMALL = bot housekeeping (wake caps, coalescing, retries, caches, rewrites), details inside a running test (repairs, looks, first
+# frames, captions) and board to-dos that already sit on the Daily Planner. Small items stay listed (collapsed) under the boxes on the
+# Decisions page and can still be answered there; the COS (Rosie for Elle) handles them. Nothing is answered automatically.
+_LOW = re.compile(r"\b(wake caps?|daily wake|coalesc\w*|retr(y|ies)|re-?run|cache|schema|rewrite|data fix|look approach|looks?|"
+                  r"first frames?|usr|repairs?|captions?|subtitles?|thumbnails?|playbooks?|skills?)\b", re.I)
+_HIGH = re.compile(r"(\$|\b(money|spend|budget|prices?|pricing|net|okrs?|goals?|targets?|creators?|handles?|sources?|accounts?|IG\d+|FB\d*|"
+                   r"facebook|snapchat|telegram|whales?|clusters?|scale|kill|icp|pos|brand core|model|rules?|R\d{1,2}|caps?|approve|"
+                   r"signatures?|enable|turn on|turn off|switch on|switch off|pause|trials?|posting|hire|plans?)\b)", re.I)
+
+
+def level(item: dict, role: str | None = None) -> tuple[str, str]:
+    """('high' | 'low', why) for one Inbox item. One rule, used by the Decisions page and by summary_line (the COS).
+    v250 (Vincent 2026-11-08 "Fix", R-DECISION-TYPE): big only when the question's decision TYPE is on that person's list
+    (core/decision_type.py) or it is a blocker / critical; a question whose facts changed (answered, or sent back and not
+    re-confirmed) is small with that reason. The title-keyword regexes below are only the last fallback (no type at all)."""
+    if item.get("group") == "tasks":
+        return "low", "a to-do on the Daily Planner, not a decision"
+    if item.get("severity") == "critical":
+        return "high", "critical"
+    ck = item.get("checked") or {}
+    if ck.get("state") in ("answered", "changed"):
+        return "low", str(ck.get("why") or "facts changed since it was asked")
+    if item.get("group") == "blockers":
+        return "high", "a hands-on blocker: the machine waits on it"
+    rec = str(item.get("recommendation") or "")   # ask-quality-1113 R-ASK-HIGH: "keep as it is" needs no answer from a person
+    try:
+        import inbox_hygiene as _IH
+        if rec and _IH.STATUS_QUO.search(rec) and not _IH.SPENDS.search(rec):
+            return "low", "its recommendation keeps things as they are: the bot does that, no ask"
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import decision_type as DT
+        by_type = DT.level(item.get("decision_type"), role or item.get("role"))
+    except Exception:  # noqa: BLE001
+        by_type = None
+    if by_type:
+        return by_type
+    title = str(item.get("title") or "")
+    if _LOW.search(title):
+        return "low", "bot housekeeping or a detail inside a test"
+    if _HIGH.search(title + " " + str(item.get("what_happened") or "")[:240]):
+        return "high", "an owner decision"
+    return "low", "an operational detail the COS can decide"
 
 
 def _board_tasks() -> list:
     d = _load("work_planning.json", {}) or {}
     ts = d.get("tasks") or []
     return list(ts.values()) if isinstance(ts, dict) else [t for t in ts if isinstance(t, dict)]
+
+
+def _typed(it: dict, p: dict, role: str, rctx: dict | None) -> None:
+    """v250 R-DECISION-TYPE (Vincent 2026-11-08 "Fix"): the item's decision type (core/decision_type.py) and, for questions
+    (problems / bot questions), its re-check against current data (core/inbox_hygiene.recheck, read-only)."""
+    try:
+        import decision_type as DT
+        it["decision_type"], it["type_source"] = DT.infer(p, role)
+    except Exception:  # noqa: BLE001
+        it["decision_type"], it["type_source"] = None, "none"
+    it["role"] = role
+    if rctx is None:
+        return
+    try:
+        import inbox_hygiene as IH
+        r = IH.recheck(dict(p, owner=p.get("owner") or role), rctx)
+    except Exception as exc:  # noqa: BLE001
+        r = {"state": "fresh", "why": f"re-check failed: {type(exc).__name__}", "action": None}
+    text = {"answered": "facts changed: answered by a change (closes at the next check)",
+            "changed": "facts changed: sent back to its raiser", "confirmed": "facts changed: re-confirmed"}.get(r["state"], "re-checked just now")
+    if r["state"] == "confirmed" and r.get("by"):
+        text = f"facts changed: re-confirmed by {r['by']}"
+    it["checked"] = {"at": _iso(_now()), "state": r["state"], "why": r["why"], "text": text}
 
 
 def collect(role: str, names: dict | None = None) -> dict:
@@ -311,18 +445,50 @@ def collect(role: str, names: dict | None = None) -> dict:
     reads = (_reads().get(role) or {})
     open_board = {t["id"]: t for t in tasks if t.get("status") not in ("done", "cancelled")}
     linked_cards = {(p.get("links") or {}).get("weekly_task_id") for p in ps} - {None}
-    items, rewrite = [], []
+    items, rewrite, stale = [], [], []
+    rctx: dict = {}   # v250: re-check inputs, read once per build
+    all_cards = {t.get("id"): t for t in tasks}                       # ctrlfix-1107
+    routes = tri.get("route_cards") or {}
 
     # (b)+(c) problems routed to this person (open + parked; parked ones sit on the daily decision card)
     for p in ps:
         if p.get("owner") != role or p.get("status") not in ("open", "parked"):
             continue
-        miss = NY.missing(p)
-        if miss:
+        if _old_sent(p["id"], all_cards, routes):   # elle-1125: 7+ days old, sent back to its raiser
             rewrite.append({"key": p["id"], "title": NY.plain(p.get("title"), names)[:200], "raiser": _bot_name(p.get("raised_by")),
-                            "missing": miss, "reason": f"Needs rewrite: missing {', '.join(miss)}", "via": "problem"})
+                            "missing": [], "reason": "Sent back to its raiser: unanswered 7+ days", "via": "old ask"})
             continue
-        items.append(_problem_item(p, role, names, reg, set(open_board), today_ids, reads))
+        miss = NY.missing(p)
+        # ap1129 OWNER1 Fix A: a card that blocks the machine (needs_you.machine_blocker) is never hidden for a format reason: it
+        # stays on the rewrite list (its raiser still gets the rewrite card) AND it is shown here, first, as a blocker.
+        blk = (getattr(NY, "machine_blocker", None) or (lambda _p: None))(p) if miss else None
+        if miss and not _rw_closed(p["id"], "problem", all_cards, routes):
+            rewrite.append({"key": p["id"], "title": NY.plain(p.get("title"), names)[:200], "raiser": _bot_name(p.get("raised_by")),
+                            "missing": miss, "reason": f"Needs rewrite: missing {', '.join(miss)}", "via": "problem",
+                            **({"shown": blk} if blk else {})})
+            if not blk:
+                continue
+        # ap1129 CARHOOKS: a blocker whose condition the live records disprove (needs_you.blocker_live) is not shown; counted stale with
+        # its evidence. Unknown / no check / any error = shown. The record and its rewrite card are not touched.
+        try:
+            if blk or NY.is_blocker(p) or NY.machine_blocker(p):
+                lv = NY.blocker_live(p)
+                if lv.get("state") == "stale":
+                    stale.append(NY.stale_row(p, lv, names))
+                    continue
+        except Exception:  # noqa: BLE001  older needs_you loaded / reading failed = shown
+            pass
+        _few = len([o for o in (p.get("asks_for") or []) if str(o).strip()]) < 2
+        it = _problem_item(dict(p, kind="blocker") if blk and _few else p, role, names, reg, set(open_board), today_ids, reads)
+        if blk:
+            it["group"] = "blockers"
+            it["sources"].append(f"blocks the machine ({blk}): shown while its text goes back for a rewrite")
+            it["missing"] = miss
+        _typed(it, p, role, rctx)
+        if miss and not blk:   # ctrlfix-1107: its rewrite card was closed, so it is shown as it is (with its default) instead of hidden
+            it["sources"].append("rewrite card closed: shown as it is, with its default")
+            it["missing"] = miss
+        items.append(_with_default(it, p))
 
     # (b) open autoloop questions not yet on the Problems list (v230 rule: Vincent's unless it is a lock)
     known = {str((p.get("links") or {}).get("exception_n")) for p in ps} | {str(p.get("key") or "")[3:] for p in ps if str(p.get("key") or "").startswith("ex:")}
@@ -338,27 +504,68 @@ def collect(role: str, names: dict | None = None) -> dict:
                             "reason": f"Needs rewrite: missing {', '.join(miss)}", "via": "bot question"})
             continue
         it = _problem_item(dict(p, history=[]), role, names, reg, set(), set(), reads)
+        _typed(it, p, role, rctx)
         it.update(answer_via="exception", sources=["bot question (not on the Problems list yet)"])
-        items.append(it)
+        items.append(_with_default(it, p))
 
     # (a) board cards owned by / needing this person, minus the ones a problem already carries and the daily decision card itself
     for t in open_board.values():
-        if t["id"] in linked_cards or t["id"] in dc_cards:
+        if t["id"] in linked_cards or t["id"] in dc_cards or _dayplan(t):   # ctrlfix-1107: day-plan blocks live on the planner
             continue
         if not (t.get("owner") in BOARD_OWNERS[role] or NEEDS[role].search(str(t.get("title") or ""))):
             continue
         if role == "ceo" and NEEDS["coo"].search(str(t.get("title") or "")):
             continue
+        if _old_sent(t["id"], all_cards, routes):   # elle-1125: 7+ days old, sent back to its raiser
+            rewrite.append({"key": t["id"], "title": NY.plain(t.get("title"), names)[:200], "raiser": _card_raiser(t), "missing": [],
+                            "reason": "Sent back to its raiser: unanswered 7+ days", "via": "old ask"})
+            continue
         miss = NY.missing({"details": t.get("details"), "kind": "physical"})   # hands-on work: checked like a blocker
-        if miss:
+        if miss and not _rw_closed(t["id"], "board card", all_cards, routes):
             rewrite.append({"key": t["id"], "title": NY.plain(t.get("title"), names)[:200], "raiser": _card_raiser(t), "missing": miss,
                             "reason": f"Needs rewrite: missing {', '.join(miss)}", "via": "board card"})
             continue
-        items.append(_card_item(t, role, names, reg, reads))
+        it = _card_item(t, role, names, reg, reads)
+        if "HELD BY" in str(t.get("details") or ""):   # ap1129 OWNER1: his hold on this card (on / lifted) for the owner check
+            try:
+                import today_view as _TV
+                it["hold"] = _TV.hold_of(t.get("details"))
+            except Exception:  # noqa: BLE001
+                pass
+        _typed(it, {"title": t.get("title"), "details": t.get("details")}, role, None)
+        if miss:   # ctrlfix-1107
+            it["sources"].append("rewrite card closed: shown as it is, with its default")
+        items.append(_with_default(it, t))
+
+    # (d) studio-1112-sa (Vincent 2026-11-12): every Stage A pick that is still the Strategist's or the system's ->
+    # "Approve next Stage A test: ..." for Vincent. Approve / Swap = the Tests board's pick:<pid> (core/tests_board.pick).
+    if role == "ceo":
+        try:
+            import sys as _sys
+            import models as _M
+            import tests_board as _TB
+            dash = bool(getattr(_sys.modules.get("__main__"), "_push_tests", None))   # only the dashboard builds boards
+            boards = {}
+            for mid, m in (_M.load().get("models") or {}).items():
+                if m.get("status") in ("live", "launching"):
+                    if dash:
+                        _TB.cached(mid)
+                    b = _TB.peek(mid)
+                    if b:
+                        boards[m.get("name") or mid] = b
+            for it in _TB.decision_items(boards):
+                it["state"] = "seen" if it["key"] in reads else "new"
+                d = it.pop("default")
+                it["default"] = d
+                it["what_happened"] = it["what_happened"] + "\n" + d
+                items.append(it)
+        except Exception:  # noqa: BLE001
+            pass
 
     items.sort(key=lambda x: ({"blockers": 0, "decisions": 1, "tasks": 2}[x["group"]], x["_sort"]))
     for x in items:
         x.pop("_sort", None)
+        x["level"], x["level_why"] = level(x, role)
 
     # answered today (ICT) by this person: problems answered + board cards closed from the Inbox
     day0 = datetime.now(ICT).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
@@ -382,23 +589,55 @@ def collect(role: str, names: dict | None = None) -> dict:
            and (NY.is_blocker(p) or p.get("severity") in ("high", "critical")) and (_now() - (_ts(p.get("created_at")) or _now())).total_seconds() > 24 * 3600]
     last = max((a.get("at_utc") or "" for a in answered), default="") or max(
         (str((p.get("answer") or {}).get("at_utc") or "") for p in ps if p.get("owner") == role), default="")
-    return {"items": items, "rewrite": rewrite, "answered": answered[:12], "escalated": len(esc), "escalated_from": NAME[other],
+    return {"items": items, "rewrite": rewrite, "stale": stale, "answered": answered[:12], "escalated": len(esc), "escalated_from": NAME[other],
             "last_answer_ict": _ict(last) if last else None}
+
+
+def on_planner(item: dict, role: str, today: str | None = None) -> bool:
+    """decisions-only-1111: True for a to-do the Daily Planner already shows (same rule as day_planner.attached: the person's own
+    card with a day from 7 days ago up to today). Such a card is not a decision and leaves the Decisions page."""
+    if item.get("group") != "tasks" or item.get("card_owner") != role:
+        return False
+    sd = str(item.get("scheduled_date") or "")[:10]
+    d = date.fromisoformat(today) if today else _now().astimezone(ICT).date()
+    return bool(sd) and (d - timedelta(days=7)).isoformat() <= sd <= d.isoformat()
+
+
+def owner_filter(items: list, person: str, hidden: list | None = None) -> list:
+    """ap1129 OWNER1: the items this person owns now (core/autopilot_scope.keep: the step's owner from the rules of record and
+    the autopilot scope; his own active hold stays, a lifted hold is not his). Read only: nothing is answered, closed or rewritten.
+    A check that cannot run keeps every item."""
+    try:
+        import autopilot_scope as _AS
+        return _AS.keep(person, items, text_fn=lambda i: str(i.get("title") or ""), hold_fn=lambda i: i.get("hold"), hidden=hidden)
+    except Exception:  # noqa: BLE001
+        return list(items or [])
 
 
 def build(role: str) -> dict:
     now = _now()
     t0 = time.time()
     c = collect(role)
+    not_yours: list = []
+    c["items"] = owner_filter(c["items"], NAME[role], not_yours)   # ap1129 OWNER1: Inbox page, Decide tab and Today cards read this
+    todos = [x for x in c["items"] if on_planner(x, role)]   # decisions-only-1111
+    c["items"] = [x for x in c["items"] if not on_planner(x, role)]
+    for x in c["items"]:
+        if x["group"] == "tasks":
+            x["level_why"] = "a to-do with no day on your Daily Planner"
     groups = {g: [x for x in c["items"] if x["group"] == g] for g in ("blockers", "decisions", "tasks")}
     unread = len(c["items"])
     return {"schema": "inbox.v1", "role": role, "person": NAME[role], "built_at": _iso(now), "built_ict": _ict(now, "%H:%M ICT"),
             "items": c["items"], "counts": {**{g: len(v) for g, v in groups.items()}, "unanswered": unread,
-                                            "new": sum(1 for x in c["items"] if x["state"] == "new"), "answered_today": len(c["answered"])},
-            "answered_today": c["answered"], "sent_back_n": len(c["rewrite"]),
+                                            "new": sum(1 for x in c["items"] if x["state"] == "new"), "answered_today": len(c["answered"]),
+                                            "big": sum(1 for x in c["items"] if x.get("level") == "high"),
+                                            "small": sum(1 for x in c["items"] if x.get("level") == "low")},
+            "answered_today": c["answered"], "sent_back_n": len(c["rewrite"]), "todos_on_planner": len(todos),
+            "not_yours_n": len(not_yours), "not_yours": not_yours[:40],   # ap1129 OWNER1
+            "stale_n": len(c.get("stale") or []), "stale": (c.get("stale") or [])[:20],   # ap1129 CARHOOKS
             "escalation": ({"count": c["escalated"], "text": f"{c['escalated']} item{'s' if c['escalated'] != 1 else ''} escalated from {c['escalated_from']}"}
                            if c["escalated"] else None),
-            "empty_text": None if c["items"] else "Nothing needs you", "last_answer_ict": c["last_answer_ict"],
+            "empty_text": None if c["items"] else "No decision needs you", "last_answer_ict": c["last_answer_ict"],
             "build_ms": int((time.time() - t0) * 1000)}
 
 
@@ -443,6 +682,39 @@ def invalidate(role: str | None = None) -> None:
             _cache.pop(r, None)
 
 
+def rolled(role: str, now: datetime | None = None) -> list:
+    """ctrlfix-1107: Inbox items waiting 2+ days: due date 2+ days past, or 72 h+ old (a date moved forward day after day still
+    counts: that is a rolled item)."""
+    now = now or _now()
+    today = now.astimezone(ICT).date()
+    out = []
+    for x in collect(role, names={})["items"]:
+        d = _ts((x.get("deadline") or {}).get("date"))
+        late = (today - d.astimezone(ICT).date()).days if d else None
+        if (late is not None and late >= 2) or (x.get("age_h") or 0) >= 72:
+            out.append(x)
+    return out
+
+
+def rolled_card(role: str, live: bool = True, now: datetime | None = None) -> dict | None:
+    """ONE COS card per person per day listing every Inbox item waiting 2+ days, each with its default (R-CHECKIN / R-DEFAULTS)."""
+    now = now or _now()
+    rows = rolled(role, now)
+    if not rows:
+        return None
+    day = now.astimezone(ICT).date()
+    by = (day + timedelta(days=2)).isoformat()
+    who = NAME[role]
+    lines = [f"- {x['title'][:140]} ({x['key']}; waiting {round((x.get('age_h') or 0) / 24)} d). {x.get('default') or ''}" for x in rows[:20]]
+    body = (f"Vincent 2026-11-07 'Yes, fix all' (R-CHECKIN / R-DEFAULTS). {who}'s Inbox has {len(rows)} item(s) waiting 2+ days. "
+            f"Ask {who} once which to do, drop or hand over; anything past its date gets its own default applied inside the rules "
+            f"and noted on the item.\n" + "\n".join(lines)
+            + f"\nDefault: you apply each item's own default and note it, by {by}.")
+    import auto_verdict as AV
+    return AV._card("custom", "chief", f"{who}'s Inbox: {len(rows)} item(s) waiting 2+ days"[:200], body, "",
+                    f"inbox-rolled-{role}-{day.isoformat()}", live, links_ok=False, notice=True)
+
+
 def rewrite_route_tasks_board(bot_of) -> list:
     """Route-card specs (auto_triage step_route_tasks, the v230 path) for board cards that reach the Inbox without what happened."""
     out = []
@@ -461,7 +733,9 @@ def rewrite_route_tasks_board(bot_of) -> list:
 def summary_line(role: str) -> dict:
     """Tiny counts for ops_summary (agents): unanswered / blockers / sent back for rewrite. No item text."""
     c = collect(role, names={})
-    return {"unanswered": len(c["items"]), "blockers": sum(1 for x in c["items"] if x["group"] == "blockers"), "sent_back": len(c["rewrite"])}
+    return {"unanswered": len(c["items"]), "blockers": sum(1 for x in c["items"] if x["group"] == "blockers"), "sent_back": len(c["rewrite"]),
+            "big_decisions": sum(1 for x in c["items"] if x.get("level") == "high"),
+            "small_for_cos": sum(1 for x in c["items"] if x.get("level") == "low")}
 
 
 if __name__ == "__main__":

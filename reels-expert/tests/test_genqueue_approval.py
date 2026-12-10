@@ -33,6 +33,16 @@ class GenerationQueueApprovalTests(unittest.TestCase):
             "instructions": "Keep the source performance.",
         })
 
+    def _save_creative_version(self, item):
+        """1115t: linked EC production now needs the EC's saved creative version (ec_packet + its digest) on the queue item,
+        with every production field equal to what reel_workspace.queue_fields makes from it (as queue_variant does)."""
+        from core import reel_workspace as RW
+        content = {"format": item.get("format"), "dna": item.get("reel_dna") or {},
+                   "workspace": {"source_url": item.get("ref_url")}, "variants": [{"id": item.get("reel_variant_id")}]}
+        packet = {"ec_id": item["execution_concept_id"], "rv_id": item["reel_variant_id"], "test_id": item["test_id"],
+                  "creative": content, "creative_revision": 1, "creative_digest": RW.creative_digest(content)}
+        return state.update_gen_item(item["id"], {**RW.queue_fields(content, packet), "intent": "direct_copy"})
+
     @staticmethod
     def _storyboard_package(engine: str = "wan3") -> dict:
         package = {
@@ -207,10 +217,11 @@ class GenerationQueueApprovalTests(unittest.TestCase):
         item = self._item()
         genqueue.edit_item(item["id"], {"test_id": "camp_0099", "ofm_stage": "stage_a",
                                          "execution_concept_id": "EC-01", "reel_variant_id": "RV-01"})
+        self._save_creative_version(state.get_gen_queue()[0])
         plan = genqueue.create_plan([item["id"]])
         self.assertEqual("camp_0099", plan["jobs"][0]["iterative_context"]["test_id"])
         self.assertEqual("INVALID", plan["jobs"][0]["iterative_context"]["gate"]["gate_status"])
-        genqueue.edit_item(item["id"], {"reel_variant_id": "RV-02"})
+        genqueue.edit_item(item["id"], {"format_id": "F2"})   # 1115t: an RV change now fails earlier (saved-version check)
         with self.assertRaisesRegex(ValueError, "queue inputs changed"):
             genqueue.approve_plan(plan["id"], plan["digest"])
 
@@ -221,6 +232,7 @@ class GenerationQueueApprovalTests(unittest.TestCase):
             "brand_core_id": "BC-01", "strategy_cluster": {"id": "C5"},
             "format_id": "F1", "execution_concept_id": "EC-01", "reel_variant_id": "RV-01",
         })
+        self._save_creative_version(state.get_gen_queue()[0])
         manifest = genqueue.create_plan([item["id"]])["jobs"][0]["lineage_manifest"]
         self.assertEqual("ready_to_bind", manifest["status"])
         self.assertEqual([], manifest["missing"])

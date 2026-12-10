@@ -16,7 +16,7 @@ export class TelegramBot {
   constructor(private token:()=>string,private fetchImpl:TelegramFetch=(u,i)=>fetch(u,i),private base='https://api.telegram.org'){}
   private async call<T>(method:string,params:Record<string,unknown>|FormData):Promise<T>{
     const form=params instanceof FormData;
-    const res=await this.fetchImpl(`${this.base}/bot${this.token()}/${method}`,{method:'POST',...(form?{body:params}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(params)})});
+    const res=await this.fetchImpl(`${this.base}/bot${this.token()}/${method}`,{method:'POST',...(form?{signal:AbortSignal.timeout(15000)}:{}),...(form?{body:params}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(params)})});
     const data:any=await res.json().catch(()=>({}));
     // The error text never includes the URL (it carries the token).
     if(!data?.ok)throw new TelegramError(res.status,`Telegram ${method}: ${String(data?.description??res.status).slice(0,200)}`,data?.parameters?.retry_after);

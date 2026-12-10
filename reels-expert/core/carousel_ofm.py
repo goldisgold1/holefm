@@ -12,6 +12,7 @@ computed here instead of being typed in.  Aggregate metrics still work.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from statistics import median
 from typing import Any
 
@@ -21,7 +22,7 @@ STAGES = {"baseline", "stage_a", "stage_b", "c1", "c2", "production"}
 RULES = {"posts": 9, "read_age_days": 7, "combined_reach": 3000,
          "attention_ratio": 1.5, "usr": 30.0, "pvr": 2.5,
          "read_age_window_days": 1, "usr_min_post_reach": 100}
-MUST_STAY_FIXED = ["Position", "Brand Core", "offer", "qualified account",
+MUST_STAY_FIXED = ["Position", "model look (USR look store)", "offer", "qualified account",   # F19: the brandcore layer is removed (Vincent Nov 22)
                    "Strategy Cluster", "Carousel Format", "Reel production"]
 # Guide section 5 "SCORE + NEXT TEST": diagnostic only, missing counts = N/A, never a gate.
 KPI_TARGETS = {"nf_share_pct": (">=", 60.0), "sends_per_1k": (">", 5.0), "saves_per_1k": (">", 10.0),
@@ -35,10 +36,22 @@ NEXT_PACKAGE = {
     "USR": {"version": "V3", "kind": "US package (may combine)", "change": ["S", "L", "O", "M"],
             "keep": ["account", "SC", "F", "story meaning"],
             "example": "same story in a US diner, matching outfit, English captions"},
-    "PVR": {"version": "V4", "kind": "personality / curiosity / CTA package", "change": ["A", "O", "L", "H", "Q", "P", "CTA"],
-            "keep": ["successful US cues", "account", "SC", "F"],
-            "example": "keep US cues; frame her choice, teasing captions and a profile CTA"},
 }
+# F19 (release4-1202), R-REPAIR "No PVR repair": a PVR miss is a lesson + the next source, never a V4 package.
+PVR_LESSON = {"version": None, "kind": "lesson + next source (R-REPAIR: no PVR repair)", "change": [], "keep": [],
+              "example": "write the lesson; the next card uses the next source"}
+
+
+def next_package(kpi: str | None) -> dict | None:
+    """The next version for the first failed KPI; PVR (and anything without a package) gets the lesson path."""
+    if not kpi:
+        return None
+    return deepcopy(NEXT_PACKAGE.get(kpi) or PVR_LESSON)
+
+
+# F19: Stage A and a USR repair are ONE post (R-CAROUSEL-FLOW, Vincent Nov 8 "we only relies on 1 carousels"); a Production
+# window is 6 posts (R-CAROUSEL-PROD). No stage given = the old cap (10 = 9 posts + one replacement).
+POST_WINDOW = {"stage_a": 1, "usr_repair": 1, "production": 6}
 SLIDE_MAP = ["cover", "context", "escalation", "pattern_break", "payoff", "cta (optional)"]
 
 
@@ -68,7 +81,7 @@ def _result(stage: str, gate_status: str, next_action: str, reason: str,
         "schema_version": SCHEMA_VERSION, "evidence_domain": "carousel", "stage": stage,
         "gate_status": gate_status, "evidence_result": evidence_result,
         "next_action": next_action, "first_failed_kpi": first_failed_kpi,
-        "next_package": NEXT_PACKAGE.get(first_failed_kpi) if gate_status == "BELOW_TARGET" else None,
+        "next_package": next_package(first_failed_kpi) if gate_status == "BELOW_TARGET" else None,
         "reason": reason, "missing": missing or [], "measurements": measurements or {},
         "required": dict(RULES), "kpi_targets": dict(KPI_TARGETS), "must_stay_fixed": list(MUST_STAY_FIXED),
         "protected_reel_production": True, "reel_cluster_pass_eligible": False,
@@ -339,7 +352,7 @@ def normalize_post(row: dict) -> dict:
 
 def apply_post(metrics: dict | None, row: dict | None = None, *, remove_id: str | None = None,
                baseline_posts: list | None = None, primary_kpi: str | None = None,
-               package_kpi: str | None = None) -> dict:
+               package_kpi: str | None = None, stage: str | None = None) -> dict:
     """Return a copy of a carousel Test's ofm_metrics with one post upserted (by id) or removed, and optionally the
     frozen baseline posts (preceding 9 comparable carousels), the declared primary KPI and the repaired KPI set."""
     out = dict(metrics or {})
@@ -354,7 +367,11 @@ def apply_post(metrics: dict | None, row: dict | None = None, *, remove_id: str 
         if old:
             posts[posts.index(old)] = {**old, **new}
         else:
-            if len(posts) >= 10:
+            win = POST_WINDOW.get(str(stage or "").strip().lower().replace("-", "_")) if stage else None
+            if win is not None and len(posts) >= win:
+                raise ValueError("a carousel Test is one post (R-CAROUSEL-FLOW); a Production window is 6 posts (R-CAROUSEL-PROD):"
+                                 f" this {stage} Test already has {len(posts)}")
+            if win is None and len(posts) >= 10:
                 raise ValueError("a carousel batch has 9 posts (10 at most with a replacement)")
             posts.append(new)
     out["posts"] = posts

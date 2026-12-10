@@ -9,13 +9,29 @@ history, evidence and revision checks stay intact. Manual tasks (source_key manu
 usage: python -m dashboard.wp_autoclose [--dry]   (run from the reels-expert root; a timer runs it every 15 minutes)"""
 import re
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+
+_NOQUEUE_KEY = re.compile(r"^manual:v\d+-noqueue-[0-9a-f]+-(\d{4}-\d{2}-\d{2})$")
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 for p in (str(ROOT / "core"), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
+
+
+def _test_moved_on(test_id: str) -> bool:
+    try:
+        import next_test as NT
+        import state as S
+        c = S.get_campaign(test_id) or {}
+        if not c:
+            return False
+        if c.get("first_published_at") or (c.get("qualification_read") or {}).get("rows") or c.get("mcp_read_receipts"):
+            return True
+        return int(NT.sample_coverage(c).get("published") or 0) > 0
+    except Exception:
+        return False
 
 
 def _decide(t: dict, monday: str):
@@ -29,7 +45,9 @@ def _decide(t: dict, monday: str):
     if key.startswith("rule:goal:") and m and m.group(1) < monday:
         return "cancelled", f"The week of {m.group(1)} has ended; this week's goal has its own task. Closed automatically."
     if key.startswith("test:"):
-        return "done", "The Test has moved on (its Reels are posted or read). Closed automatically."
+        # [Coder 2026-11-08, COS go] a Test card also goes ineligible when another source task links to the same Test, so
+        # close it only when the Test really has posted Reels or a read (camp_0017 was closed at 0 of 6 posted). Unknown = leave open.
+        return ("done", "The Test has moved on (its Reels are posted or read). Closed automatically.") if _test_moved_on(key[5:]) else None
     return "done", "Its condition has cleared (the data shows the work is done). Closed automatically."
 
 
@@ -37,15 +55,23 @@ def run(dry: bool = False) -> list[dict]:
     import state as S
     import work_planning as WP
     today = date.today()
+    today_ict = datetime.now(timezone(timedelta(hours=7))).date().isoformat()
     monday = (today - timedelta(days=today.weekday())).isoformat()
     rows = WP.view(include_all=True).get("all_tasks") or []
     out = []
     for t in rows:
-        if t.get("status") in ("done", "cancelled") or str(t.get("source_key") or "").startswith("manual:"):
+        if t.get("status") in ("done", "cancelled"):
             continue
-        if t.get("source_eligible", True) is not False:
+        skey = str(t.get("source_key") or "")
+        m_nq = _NOQUEUE_KEY.match(skey)
+        if m_nq and m_nq.group(1) < today_ict:
+            d = ("cancelled", f"The 24 h empty-queue window for {m_nq.group(1)} has passed (superseded by live daily stop_alarms checks). Closed automatically.")
+        elif skey.startswith("manual:"):
             continue
-        d = _decide(t, monday)
+        elif t.get("source_eligible", True) is not False:
+            continue
+        else:
+            d = _decide(t, monday)
         if not d:
             continue
         status, why = d

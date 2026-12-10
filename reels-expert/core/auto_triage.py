@@ -214,6 +214,8 @@ def step_cards(dry: bool, rep: dict, WP) -> list:
         title = str(t.get("title") or "")
         if title.upper().startswith("NO ACTION") or RITUAL.match(title):
             continue
+        if str(t.get("source_key") or "").startswith("manual:dayplan-"):
+            continue   # ctrlfix-1107 (Vincent 2026-11-07 "Yes, fix all"): day-plan blocks are the plan, not Problems (they came back as COS rewrites)
         if not str(t.get("source_key") or "").startswith("manual:") and t.get("kind") not in ("account_setup", "custom"):
             continue   # Test / goal work cards: the Test pages carry them, not an owner decision
         route = next(((o, why) for rx, o, why in ROUTES if rx.search(title)), None)
@@ -345,7 +347,10 @@ def _backdate(pid, at):
     with PB._Locked():
         d = PB._read()
         p = PB._find(d, pid)
-        if p and not p.get("source_at"):
+        t = PB._ts(at) if at else None
+        if t and (t.year < 2000 or (p and PB._ts(p.get("created_at")) and t < PB._ts(p["created_at"]))):
+            t = None   # coder 2026-11-06: epoch / missing / older-than-problem source time -> fall back to the problem own created_at
+        if p and not p.get("source_at") and t:
             p["source_at"] = PB._ts(at).strftime("%Y-%m-%dT%H:%M:%SZ") if PB._ts(at) else None
             PB._write(d)
 
@@ -399,6 +404,9 @@ def step_expiry(s: dict, dry: bool, rep: dict, WP) -> None:
         if owner_act or (p.get("due") and p["due"] > _today()):
             continue
         start = p.get("source_at") or p["created_at"]
+        _s, _c = _ts(start), _ts(p["created_at"])
+        if not _s or _s.year < 2000 or (_c and _s < _c):   # coder 2026-11-06: bad source_at (epoch / before the problem) -> use created_at
+            start = p["created_at"]
         rc = (s.setdefault("rechecks", {})).get(p["id"])
         if not rc and _age_h(start) >= 72:
             bot = _bot(p.get("raised_by")) or "chief"
@@ -427,6 +435,9 @@ def step_expiry(s: dict, dry: bool, rep: dict, WP) -> None:
 
 def step_decision_cards(s: dict, dry: bool, rep: dict, WP) -> None:
     """6 one daily decision card per owner (open + parked decisions); yesterday's auto card rolls into today's."""
+    # R-ONE-SCHEDULER (Vincent 2026-11-07 ~23:50 ICT "Yes please remove any legacy shit"): OFF. Decisions live only in HoleBot
+    # Decisions and the Morning Report; the Day Planner is the only automatic writer to Vincent's and Elle's calendar / Self list.
+    return
     today = _today()
     dc = s.setdefault("decision_cards", {})
     ps = PB._read()["problems"]
@@ -516,6 +527,32 @@ def run(dry: bool = False) -> dict:
         rep["route_tasks"] += NY.rewrite_route_tasks(PB._read()["problems"], IH.bot_of(_bot))
         import inbox as IB   # v235 Inbox: a board card that reaches Vincent / Elle without "what happened" goes back to its raiser too
         rep["route_tasks"] += IB.rewrite_route_tasks_board(IH.bot_of(_bot))
+        try:   # elle-1125 (Vincent Nov 25): an Elle ask older than 7 days -> the bot that raised it (route card, step_route_tasks);
+            #     a funnel-test ask is never Elle's -> Vincent (the A3 owner path). Logged once each in elle_old.
+            import elle_decide as ED
+
+            def _to_vincent(x):
+                if x.get("via") == "problem":
+                    PB.update(x["key"], action="reassign", owner="ceo", by=ACTOR, note="elle-1125: a funnel-test ask is Vincent's")
+                else:
+                    for p in PB.find_by(weekly_task_id=x["key"]):
+                        if p.get("status") in ("open", "parked") and p.get("owner") != "ceo":
+                            PB.update(p["id"], action="reassign", owner="ceo", by=ACTOR, note="elle-1125: a funnel-test ask is Vincent's")
+                    _apply(WP, "update", task_id=x["key"], patch={"owner": "ceo"}, request_id=f"{RID}route-{x['key']}-ceo-elle",
+                           reason="elle-1125: a funnel-test ask is Vincent's, not Elle's (Vincent 2026-11-25)")
+                PB.audit("route", x["key"], "ELLE-FUNNEL", "a funnel-test ask is Vincent's", ACTOR, {"owner": "coo"}, {"owner": "ceo"},
+                         note=str(x.get("title") or "")[:160])
+            _eo = ED.route_old(s, IB.collect("coo", names={})["items"], IH.bot_of(_bot), _to_vincent, dry, errors=rep["errors"])
+            rep["route_tasks"] += _eo
+            rep["elle_old"] = [x["key"] for x in _eo]
+        except Exception as exc:  # noqa: BLE001
+            rep["errors"].append(f"elle_old: {type(exc).__name__}: {str(exc)[:200]}")
+        rep["route_tasks"] += IH.stale_route_tasks(IH.bot_of(_bot), dry)   # v250 R-DECISION-TYPE: facts changed -> its raiser
+        _dr = IH.run_defaults(dry, bot_of=IH.bot_of(_bot))   # ask-quality-1113 R-DEFAULT-RUNS: a default past its date runs (first)
+        rep["defaults_closed"] = [x for x in _dr if x.get("closed")]
+        rep["route_tasks"] += [x for x in _dr if x.get("key")]
+        _done = {x.get("closed") for x in _dr} | {x["key"].split("-", 2)[-1] for x in _dr if x.get("key")}
+        rep["route_tasks"] += [c for c in IH.small_route_tasks(dry) if not any(i and c["key"].endswith("-" + i) for i in _done)]   # small-self-1113 R-SMALL-SELF
     except Exception as exc:  # noqa: BLE001
         rep["errors"].append(f"rewrite: {type(exc).__name__}: {str(exc)[:200]}")
     try:

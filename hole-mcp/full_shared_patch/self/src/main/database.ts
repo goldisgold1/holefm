@@ -110,12 +110,15 @@ import type {
   RewardClaimResult,
   RewardEvent,
   RewardMarketSummary,
+  HudSeasonInput,
+  HudSeasonState,
   SafeConsequenceResult,
   WeekGameResult
 } from '../shared/contracts.js'
 import { defaultPreset } from '../shared/default-preset.js'
 import { areaLevelState } from '../shared/area-mastery.js'
 import { rewardFinancialLockState } from '../shared/reward-financial-lock.js'
+import { SEASON_BAND_HALF_WIDTH, SEASON_HISTORY_KEY, SEASON_PACE_SLACK_KG, SEASON_PROTEIN_G_PER_KG_LEAN, SEASON_SETTING_KEY, SEASON_WEIGH_IN_DAYS, addDays as seasonAddDays, daysBetween as seasonDaysBetween, seasonGoal, seasonPlan, type SeasonHistoryRow, type SeasonKind, type SeasonRecord } from '../shared/season.js'
 import { AREA_XP_REPAIR_KEY, buildAreaXpRepair, type AreaXpRepair } from './area-xp-repair.js'
 import { identityEvidenceLogsInWindow } from '../shared/identity-evidence.js'
 import { isProtectedActivityApp } from '../shared/protected-activity.js'
@@ -159,7 +162,8 @@ import {
 } from '../shared/engines.js'
 import { getWorkspaceTemplate } from '../shared/workspace-templates.js'
 import { EXECUTION_WEEK_ANCHOR_SETTING, addDateKeyDays, dateValueKey, executionWeekBounds, executionWeekState, localDateKey } from '../shared/dates.js'
-import { buildHudGoalProgress, calculateHudInputGoalCompletion } from '../shared/hud.js'
+import { buildFloorsToday } from '../shared/hud-game.js'
+import { buildHudGoalProgress, calculateHudInputGoalCompletion, hudDateKey } from '../shared/hud.js'
 import {
   HUD_PREFERENCES_STORAGE_KEY,
   hudAgendaWindow
@@ -170,6 +174,8 @@ import {
   PRODUCTIVITY_IDENTITY_TITLE
 } from '../shared/productivity-identity.js'
 
+const FLOOR_DRAIN = 5
+const FLOOR_REFILL = 2
 const ENTITY_TABLES: Record<AppEntity, string> = {
   domains: 'domain_definitions',
   metrics: 'metric_definitions',
@@ -873,7 +879,25 @@ const DEFAULT_LEVELING_SETTINGS: LevelingSettings = {
     input_goal_completion: { label: 'Input Goal completion', enabled: true, xp: 200, coins: 20, limit: 1, limitWindow: 'lifetime' },
     outcome_goal_completion: { label: 'Outcome Goal completion', enabled: true, xp: 0, coins: 0, limit: 1, limitWindow: 'lifetime' },
     floor_promotion: { label: 'Floor promotion', enabled: true, xp: 150, coins: 15, limit: 0, limitWindow: 'lifetime' },
-    level_up: { label: 'Level up', enabled: true, xp: 0, coins: 15, limit: 0, limitWindow: 'lifetime' }
+    level_up: { label: 'Level up', enabled: true, xp: 0, coins: 15, limit: 0, limitWindow: 'lifetime' },
+    // Empire HUD (plan 2026-11-17): RP only, Coins 0 (RP never buys money perks). Each hole.fm / body event id pays once.
+    holefm_mit: { label: 'MIT done with its outcome', enabled: true, xp: 50, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    holefm_test: { label: 'Test decided', enabled: true, xp: 200, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    holefm_cluster: { label: 'Cluster into Production', enabled: true, xp: 500, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    holefm_week: { label: 'Week target hit', enabled: true, xp: 300, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    holefm_model: { label: 'Model graduated', enabled: true, xp: 1000, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    holefm_heist: { label: 'Heist complete', enabled: true, xp: 500, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    body_deficit: { label: 'Deficit in band', enabled: true, xp: 30, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    body_protein: { label: 'Protein hit', enabled: true, xp: 30, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    body_pr: { label: 'Workout beats last session', enabled: true, xp: 80, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    body_mealprep: { label: 'Meal prep', enabled: true, xp: 40, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    body_week_pace: { label: 'Cut week on pace', enabled: true, xp: 200, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    body_finale: { label: 'Season finale', enabled: true, xp: 2000, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    body_all_dailies: { label: 'All three dailies', enabled: true, xp: 150, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    // Loop v2 (plan 2026-11-18): GTA daily-objective streak on Self's floors.
+    floor_day_complete: { label: 'All floors held', enabled: true, xp: 50, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    floor_streak_7: { label: '7-day floor streak', enabled: true, xp: 300, coins: 0, limit: 0, limitWindow: 'lifetime' },
+    floor_streak_28: { label: '28-day floor streak', enabled: true, xp: 1500, coins: 0, limit: 0, limitWindow: 'lifetime' }
   }
 }
 
@@ -3068,6 +3092,279 @@ export class AppDatabase {
     }
   }
 
+  // ── Empire HUD (plan 2026-11-17-empire-hud.md): hole.fm RP + the cut season ─────────────────────────────
+
+  /**
+   * One hole.fm RP event into the reward ledger, once: the reward event id IS the hole.fm event id, so a repeated read, a restart
+   * or a second client returns the existing row. XP comes from Self's own (tunable) source rule; an event with amount 0 (an MIT
+   * ticked without an outcome) records 0 XP. Coins are always 0: RP never buys money perks.
+   */
+  recordGameProgression(input: { id: string; source: ProgressionSource; amount: number; occurredAt?: string; note: string; boost?: number }): { created: boolean; event?: RewardEvent } {
+    this.ensureProgressionMigration()
+    if (this.get('rewardEvents', input.id)) return { created: false }
+    const settings = this.getProgressionSettings()
+    const rule = settings.sources[input.source]
+    if (!settings.enabled || !rule?.enabled) return { created: false }
+    const occurredAt = input.occurredAt && Number.isFinite(Date.parse(input.occurredAt)) ? new Date(input.occurredAt).toISOString() : now()
+    const event = this.appendProgressionEvent({
+      // Loop v2 weekly 2x: hole.fm marks work on the week's tightest step with boost 2 (the only multiplier honoured).
+      id: input.id, sourceId: input.id, source: input.source, kind: 'earned', xp: input.amount > 0 ? rule.xp * (input.boost === 2 ? 2 : 1) : 0, coins: 0,
+      date: localDateKey(new Date(occurredAt)), occurredAt, note: `${rule.label}: ${input.note}`.slice(0, 300),
+      metadata: { holefm: true, requestedAmount: input.amount, ...(input.boost === 2 ? { boost: 2 } : {}) }
+    })
+    return { created: true, event }
+  }
+
+  private seasonObservations(metricId: string): Array<{ date: string; value: number }> {
+    return (this.list('observations') as MetricObservation[])
+      .filter((row) => row.metricId === metricId && typeof row.numericValue === 'number' && Number.isFinite(row.numericValue))
+      .map((row) => ({ date: String(row.date), value: Number(row.numericValue), at: String(row.updatedAt ?? row.createdAt ?? '') }))
+      .sort((left, right) => left.date.localeCompare(right.date) || left.at.localeCompare(right.at))
+      .map(({ date, value }) => ({ date, value }))
+  }
+
+  private seasonLatest(metricId: string, date: string, withinDays?: number): { date: string; value: number } | undefined {
+    const from = withinDays === undefined ? '' : seasonAddDays(date, -(withinDays - 1))
+    return this.seasonObservations(metricId).filter((row) => row.date <= date && row.date >= from).at(-1)
+  }
+
+  getSeason(): SeasonRecord | null {
+    try {
+      const parsed = JSON.parse(this.getSetting(SEASON_SETTING_KEY) ?? 'null') as Partial<SeasonRecord> | null
+      if (!parsed || !parsed.endDate || !parsed.startedAt) return null
+      // First-cut records (no segment fields) read as one segment from the season start.
+      return {
+        goalType: 'bodyfat', goalValue: Number(parsed.targetBodyFat), bandHalfWidth: SEASON_BAND_HALF_WIDTH, proteinGPerKgLean: SEASON_PROTEIN_G_PER_KG_LEAN,
+        segmentStart: parsed.startedAt, segmentWeightKg: Number(parsed.startWeightKg), segmentBodyFat: Number(parsed.startBodyFat),
+        targetWeightKg: seasonGoal(Number(parsed.startWeightKg), Number(parsed.startBodyFat), { targetBodyFat: Number(parsed.targetBodyFat) }).targetWeightKg,
+        ...parsed
+      } as SeasonRecord
+    } catch { return null }
+  }
+
+  getSeasonHistory(): SeasonHistoryRow[] {
+    try {
+      const rows = JSON.parse(this.getSetting(SEASON_HISTORY_KEY) ?? '[]') as SeasonHistoryRow[]
+      return Array.isArray(rows) ? rows : []
+    } catch { return [] }
+  }
+
+  private archiveSeason(season: SeasonRecord, today: string, reason: SeasonHistoryRow['reason']): void {
+    const history = this.getSeasonHistory()
+    history.push({ ...season, endedAt: today, endedEarly: today < season.endDate, reason })
+    this.setSetting(SEASON_HISTORY_KEY, JSON.stringify(history.slice(-50)))
+  }
+
+  /**
+   * The season editor (Vincent 2026-11-17: "fully customisable"): kind (cut / bulk / maintain), ONE goal (fat to lose kg, target body
+   * fat % or target weight; the others are derived with lean mass held), an end date OR a pace preset, protein (default 2.8 g per kg
+   * lean mass) and the deficit band half-width (default 100 kcal). A pace over 1 % of bodyweight a week is refused ("push the date").
+   * An edit mid-season keeps the history (the old record goes to season_history_v1, RP already paid stays) and recomputes from the
+   * latest weigh-in; a different kind starts a new season.
+   */
+  setSeason(input: HudSeasonInput, today = localDateKey()): HudSeasonState {
+    const kind: SeasonKind = input.kind === 'bulk' || input.kind === 'maintain' ? input.kind : 'cut'
+    const weight = this.seasonLatest('body_weight_kg', today)
+    const bodyFat = this.seasonLatest('body_fat_percent', today)
+    if (!weight || !bodyFat) throw new Error('Log a weigh-in (weight and body fat) first.')
+    const num = (value: unknown) => value === undefined || value === null || value === '' ? undefined : Number(value)
+    const fat = num(input.fatToLoseKg), bf = num(input.targetBodyFat), tw = num(input.targetWeightKg)
+    const goalType: SeasonRecord['goalType'] = kind === 'maintain' ? 'weight' : fat !== undefined ? 'fat' : tw !== undefined ? 'weight' : 'bodyfat'
+    const goalValue = kind === 'maintain' ? (tw ?? weight.value) : goalType === 'fat' ? fat! : goalType === 'weight' ? tw! : bf!
+    if (!Number.isFinite(goalValue) || goalValue <= 0) throw new Error('Enter one goal: fat to lose (kg), target body fat % or target weight.')
+    if (goalType === 'bodyfat' && (goalValue < 3 || goalValue > 40)) throw new Error('Enter a target body fat between 3 and 40 %.')
+    const goal = seasonGoal(weight.value, bodyFat.value, goalType === 'fat' ? { fatToLoseKg: goalValue } : goalType === 'weight' ? { targetWeightKg: goalValue } : { targetBodyFat: goalValue })
+    if (kind === 'cut' && !(goal.changeKg > 0)) throw new Error('A cut needs a goal below your current weight.')
+    if (kind === 'bulk' && !(goal.changeKg < 0)) throw new Error('A bulk needs a goal above your current weight.')
+    const pace = num(input.paceKgWeek)
+    let endDate = String(input.endDate ?? '').slice(0, 10)
+    if (kind !== 'maintain' && pace !== undefined) {
+      if (!(pace > 0)) throw new Error('Choose a pace in kg per week.')
+      endDate = seasonAddDays(today, Math.ceil(Math.abs(goal.changeKg) / pace * 7))
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate <= today) throw new Error('Choose an end date after today, or a pace.')
+    const band = num(input.bandHalfWidth)
+    const plan = seasonPlan({ weightKg: weight.value, bodyFat: bodyFat.value, targetWeightKg: goal.targetWeightKg, weeksLeft: seasonDaysBetween(today, endDate) / 7,
+      ...(kind !== 'maintain' && pace !== undefined ? { paceKgWeek: pace } : {}) })
+    if (kind !== 'maintain' && plan.tooFast) throw new Error('Too fast: that needs more than 1 % of your weight a week. Push the date.')
+    const perLean = num(input.proteinGPerKgLean) ?? SEASON_PROTEIN_G_PER_KG_LEAN
+    const proteinTarget = num(input.proteinTargetG)
+    const current = this.getSeason()
+    if (current) this.archiveSeason(current, today, current.kind === kind ? 'edited' : 'switched')
+    const record: SeasonRecord = {
+      kind, goalType, goalValue, targetWeightKg: Math.round(goal.targetWeightKg * 100) / 100, targetBodyFat: Math.round(goal.targetBodyFat * 10) / 10, endDate,
+      ...(kind !== 'maintain' && pace !== undefined ? { paceKgWeek: pace } : {}),
+      startedAt: current && current.kind === kind ? current.startedAt : today,
+      segmentStart: today, segmentWeightKg: weight.value, segmentBodyFat: bodyFat.value,
+      proteinGPerKgLean: perLean, proteinTargetG: proteinTarget && proteinTarget > 0 ? Math.round(proteinTarget) : Math.round(perLean * goal.leanKg),
+      bandHalfWidth: band !== undefined && band >= 0 && band <= 1000 ? Math.round(band) : SEASON_BAND_HALF_WIDTH
+    }
+    this.setSetting(SEASON_SETTING_KEY, JSON.stringify(record))
+    this.ensureSeasonMetrics()
+    return this.seasonState(today)
+  }
+
+  /** Ends the season now. Ending before the end date pays no finale RP (only a season that reaches its end date can). */
+  endSeason(today = localDateKey()): HudSeasonState {
+    const current = this.getSeason()
+    if (current) {
+      this.archiveSeason(current, today, 'ended')
+      this.setSetting(SEASON_SETTING_KEY, 'null')
+    }
+    return this.seasonState(today)
+  }
+
+  /** meals_prepped and workout_volume_kg (for "beat your last session"), created once; a person who deletes one keeps it deleted. */
+  private ensureSeasonMetrics(): void {
+    const metrics: Array<[string, string, string, string]> = [
+      ['meals_prepped', 'Meals prepped', 'meals', 'Meals prepared ahead for the season. Any value of 1 or more counts as meal prep for the day.'],
+      ['workout_volume_kg', 'Workout volume', 'kg', 'Session volume (sets x reps x kg). Beating your last session pays RP in a season.']
+    ]
+    for (const [id, title, unit, description] of metrics) {
+      const flag = `season_metric_created:${id}`
+      if (this.getSetting(flag) || this.getWorkspaceRecord('db_metrics', id)) continue
+      this.saveWorkspaceRecord('db_metrics', { id, title, unit, description, domainId: 'body', valueType: 'number', direction: 'higher_better',
+        aggregation: id === 'meals_prepped' ? 'sum' : 'last', inputFrequency: 'daily', status: 'Active', showInTodayOutput: false })
+      this.setSetting(flag, '1')
+    }
+  }
+
+  seasonState(date = localDateKey()): HudSeasonState {
+    const season = this.getSeason()
+    const empty: HudSeasonState = { set: false, weekOf: 0, weeks: 0, deficitBand: null, paceKgWeek: null, onPace: null, toGoKg: null, tooFast: false, needWeighIn: false, message: 'Set your cut goal' }
+    if (!season) return empty
+    const totalDays = Math.max(1, seasonDaysBetween(season.startedAt, season.endDate))
+    const elapsed = Math.max(0, Math.min(totalDays, seasonDaysBetween(season.startedAt, date)))
+    const recent = this.seasonLatest('body_weight_kg', date, SEASON_WEIGH_IN_DAYS)
+    const weight = (recent ?? this.seasonLatest('body_weight_kg', date))?.value ?? season.segmentWeightKg
+    const bodyFat = this.seasonLatest('body_fat_percent', date)?.value ?? season.segmentBodyFat
+    const plan = seasonPlan({ weightKg: weight, bodyFat, targetWeightKg: season.targetWeightKg, weeksLeft: Math.max(1, seasonDaysBetween(date, season.endDate)) / 7,
+      bandHalfWidth: season.bandHalfWidth, ...(season.paceKgWeek ? { paceKgWeek: season.paceKgWeek } : {}) })
+    // The planned line runs from the latest edit's weigh-in to the target by the end date.
+    const segDays = Math.max(1, seasonDaysBetween(season.segmentStart, season.endDate))
+    const segElapsed = Math.max(0, Math.min(segDays, seasonDaysBetween(season.segmentStart, date)))
+    const planned = season.segmentWeightKg + (season.targetWeightKg - season.segmentWeightKg) * (segElapsed / segDays)
+    const needWeighIn = !recent
+    const onPace = needWeighIn ? null
+      : season.kind === 'cut' ? recent.value <= planned + SEASON_PACE_SLACK_KG
+        : season.kind === 'bulk' ? recent.value >= planned - SEASON_PACE_SLACK_KG
+          : Math.abs(recent.value - season.targetWeightKg) <= 1
+    const tooFast = season.kind !== 'maintain' && plan.tooFast
+    const band: [number, number] = season.kind === 'maintain' ? [-season.bandHalfWidth, season.bandHalfWidth] : plan.deficitBand
+    return {
+      set: true, kind: season.kind, targetBodyFat: season.targetBodyFat, targetWeightKg: season.targetWeightKg, endDate: season.endDate,
+      goalType: season.goalType, goalValue: season.goalValue, bandHalfWidth: season.bandHalfWidth, proteinGPerKgLean: season.proteinGPerKgLean,
+      ...(season.paceKgWeek ? { pacePreset: season.paceKgWeek } : {}),
+      weekOf: Math.min(Math.ceil(totalDays / 7), Math.floor(elapsed / 7) + 1), weeks: Math.ceil(totalDays / 7),
+      deficitBand: band, paceKgWeek: season.kind === 'maintain' ? 0 : plan.paceKgWeek, onPace, toGoKg: season.kind === 'maintain' ? 0 : plan.toGoKg,
+      tooFast, needWeighIn, proteinTargetG: season.proteinTargetG,
+      message: needWeighIn ? 'Log a weigh-in' : tooFast ? 'Too fast: push the date' : onPace ? 'On pace' : 'Behind pace'
+    }
+  }
+
+  /** Which body dailies already paid on a day (ids body:<date>:<kind>). */
+  seasonDailiesDone(date = localDateKey()): Record<string, boolean> {
+    return Object.fromEntries(['deficit', 'protein', 'pr', 'mealprep'].map((kind) => [kind, Boolean(this.get('rewardEvents', `body:${date}:${kind}`))]))
+  }
+
+  /**
+   * Body RP for a day, each kind once (id body:<date>:<kind>). Nothing at all without a season. Missing a daily costs nothing.
+   * Returns how many new events were written.
+   */
+  /**
+   * Loop v2 (plan 2026-11-18 Task 3, Vincent: "miss floor drain it"). Judges each CLOSED floor day in the HUD timezone, once by id:
+   * a missed daily floor drains FLOOR_DRAIN health (floor:<day>:<floorId>); all daily floors held refills FLOOR_REFILL and pays
+   * floor_day_complete (floorday:<day>), with streak bonuses on the 7th and 28th day in a row. Weekly floors are judged once,
+   * after their Monday-Sunday week closes (dated that Sunday). Days before loopv2_floor_start never drain (set on first run).
+   * The drain never kills: death stays the week-close system's call. Returns the number of new events.
+   */
+  reconcileFloorDays(now: Date = new Date(), earliest?: string): number {
+    this.ensureProgressionMigration()
+    const timeZone = this.getSetting('timezone') ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+    const today = hudDateKey(now, timeZone)
+    let start = this.getSetting('loopv2_floor_start')
+    if (!start) { this.setSetting('loopv2_floor_start', today); start = today }
+    const yesterday = addDateKeyDays(today, -1)
+    let from = earliest && earliest > start ? earliest : start
+    if (!earliest && from < addDateKeyDays(today, -7)) from = addDateKeyDays(today, -7)
+    const preset = this.exportPreset()
+    const observations = this.list('observations') as MetricObservation[]
+    const noon = (day: string) => new Date(`${day}T12:00:00Z`)
+    const tracked = (floor: FloorDefinition, day: string) => (!floor.trackFrom || day >= floor.trackFrom.slice(0, 10)) && (!floor.trackUntil || day <= floor.trackUntil.slice(0, 10))
+    let made = 0
+    const health = (delta: number) => {
+      const character = this.getCharacterState()
+      if (!character.alive) return
+      const next = Math.max(Math.min(character.health, 1), Math.min(character.maxHealth, character.health + delta))
+      if (next !== character.health) this.upsert('characterStates', { ...character, health: next, updatedAt: now.toISOString() } as unknown as EntityRecord)
+    }
+    const drain = (day: string, floor: { id: string; name: string }, why: string) => {
+      const id = `floor:${day}:${floor.id}`
+      if (this.get('rewardEvents', id)) return
+      this.insertRewardEvent({ id, sourceId: id, source: 'system', kind: 'penalty', xp: 0, coins: 0, date: day, occurredAt: now.toISOString(),
+        note: `${floor.name} missed: ${why}`.slice(0, 300), metadata: { floorId: floor.id, floorName: floor.name, healthDelta: -FLOOR_DRAIN } })
+      health(-FLOOR_DRAIN)
+      made += 1
+    }
+    for (let day = from; day <= yesterday; day = addDateKeyDays(day, 1)) {
+      const defs = preset.floors.filter((floor) => floor.active && tracked(floor, day))
+      const floors = buildFloorsToday(defs, preset.metrics, observations, noon(day), 'UTC')
+      const daily = floors.filter((floor) => floor.period === 'day')
+      for (const floor of daily) if (!floor.held) drain(day, floor, `${Math.round(floor.value)} of ${floor.target}`)
+      // Weekly floors: judged on their week's Sunday, once the week is closed.
+      if (new Date(`${day}T00:00:00Z`).getUTCDay() === 0)
+        for (const floor of floors) if (floor.period === 'week' && !floor.held) drain(day, floor, `${floor.value} of ${floor.target} this week`)
+      if (daily.length && daily.every((floor) => floor.held) && !this.get('rewardEvents', `floorday:${day}`)) {
+        const paid = this.recordGameProgression({ id: `floorday:${day}`, source: 'floor_day_complete', amount: 1, occurredAt: `${day}T12:00:00.000Z`, note: `${daily.length} floors held` })
+        if (paid.created) { made += 1; health(FLOOR_REFILL) }
+        let run = 0
+        for (let back = day; this.get('rewardEvents', `floorday:${back}`); back = addDateKeyDays(back, -1)) run += 1
+        if (run === 7 && this.recordGameProgression({ id: `streak7:${day}`, source: 'floor_streak_7', amount: 1, occurredAt: `${day}T12:00:00.000Z`, note: '7 days in a row' }).created) made += 1
+        if (run === 28 && this.recordGameProgression({ id: `streak28:${day}`, source: 'floor_streak_28', amount: 1, occurredAt: `${day}T12:00:00.000Z`, note: '28 days in a row' }).created) made += 1
+      }
+    }
+    return made
+  }
+
+  reconcileSeasonRewards(date = localDateKey()): number {
+    const season = this.getSeason()
+    if (!season || date < season.startedAt) return 0
+    let made = 0
+    const award = (kind: string, source: ProgressionSource, day: string, note: string): boolean => {
+      const result = this.recordGameProgression({ id: `body:${day}:${kind}`, source, amount: 1, occurredAt: `${day}T12:00:00.000Z`, note })
+      if (result.created) made += 1
+      return Boolean(this.get('rewardEvents', `body:${day}:${kind}`))
+    }
+    const value = (metricId: string, day: string) => this.seasonObservations(metricId).filter((row) => row.date === day).at(-1)?.value ?? null
+    if (date <= season.endDate) {
+      const state = this.seasonState(date)
+      const deficit = this.getFitnessSummary(date).deficit
+      const band = state.deficitBand
+      const deficitOk = band !== null && deficit !== null && deficit >= band[0] && deficit <= band[1] && award('deficit', 'body_deficit', date, `deficit ${Math.round(deficit)} kcal in band`)
+      const protein = value('protein_grams', date)
+      const proteinOk = protein !== null && protein >= season.proteinTargetG && award('protein', 'body_protein', date, `protein ${protein} g`)
+      const volume = value('workout_volume_kg', date)
+      const previous = this.seasonObservations('workout_volume_kg').filter((row) => row.date < date).at(-1)
+      if (volume !== null && previous && volume > previous.value) award('pr', 'body_pr', date, `${volume} kg beats ${previous.value} kg`)
+      const meals = value('meals_prepped', date)
+      const mealsOk = meals !== null && meals >= 1 && award('mealprep', 'body_mealprep', date, `${meals} meals prepped`)
+      // Nov 18 (Vincent): deficit + protein are one food target; meal prep is weekly, so it no longer gates the daily bonus.
+      void mealsOk
+      if (deficitOk && proteinOk) award('dailies', 'body_all_dailies', date, 'food on target')
+      // Week on pace: each finished season week, judged on its own last weigh-in.
+      for (let end = seasonAddDays(season.startedAt, 6); end <= date && end <= season.endDate; end = seasonAddDays(end, 7)) {
+        if (this.get('rewardEvents', `body:${end}:week_pace`)) continue
+        if (this.seasonState(end).onPace === true) award('week_pace', 'body_week_pace', end, 'week on pace')
+      }
+    }
+    if (date >= season.endDate && season.kind === 'cut') {
+      const bodyFat = this.seasonLatest('body_fat_percent', date)
+      if (bodyFat && bodyFat.date >= season.endDate && bodyFat.value <= season.targetBodyFat)
+        award('finale', 'body_finale', season.endDate, `reached ${bodyFat.value} % body fat`)
+    }
+    return made
+  }
+
   getProgressionSettings(): LevelingSettings {
     let parsed: Partial<LevelingSettings> = {}
     try {
@@ -3458,11 +3755,15 @@ export class AppDatabase {
     const areaById = rewards.some((reward) => String(reward.requiredAreaId ?? '').trim() && Number(reward.requiredAreaLevel ?? 0) > 0)
       ? new Map(this.getAreaOverview(date).areas.map((area) => [area.id, area]))
       : undefined
+    // Claims come from the one reward ledger, so the HUD's Rewards tab and the Leveling page always agree (Empire HUD).
+    const claims = new Map<string, number>()
+    for (const event of this.progressionEvents()) if (event.kind === 'claim' && String(event.sourceId ?? '').startsWith('claim:'))
+      claims.set(String(event.sourceId).slice(6), (claims.get(String(event.sourceId).slice(6)) ?? 0) + 1)
     return rewards
       .map((reward) => {
         const goalRequirement = this.progressionRewardGoalRequirement(reward, date, inputCompletionById)
         const areaRequirement = this.progressionRewardAreaRequirement(reward, date, areaById)
-        return { ...reward, ...(goalRequirement ? { goalRequirement } : {}), ...(areaRequirement ? { areaRequirement } : {}) }
+        return { ...reward, claimedCount: claims.get(reward.id) ?? 0, ...(goalRequirement ? { goalRequirement } : {}), ...(areaRequirement ? { areaRequirement } : {}) }
       })
       .sort((left, right) => Number(right.active) - Number(left.active)
         || Number((left.kind ?? 'standard') === 'milestone') - Number((right.kind ?? 'standard') === 'milestone')
@@ -3920,6 +4221,8 @@ export class AppDatabase {
       title: `${outstandingDebt} Rep Debt active`,
       detail: 'Past identity inactivity created debt. New repetitions repay it before increasing identity progress.'
     })
+    for (const event of this.progressionEvents().filter((row) => String(row.id).startsWith('floor:') && row.date >= addDateKeyDays(date, -1) && row.date <= date))
+      reasons.push({ kind: 'floor', title: `${String(event.metadata?.floorName ?? 'Floor')} missed`, detail: `${event.note} · −${FLOOR_DRAIN} HP (${event.date})` })
     if (failing) reasons.push({
       kind: 'week',
       title: `Week score is ${scoring.score}%`,

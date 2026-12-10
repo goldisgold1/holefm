@@ -7,12 +7,14 @@
 // DropFans drops or Stacked paid links (Telegram card); a person in a chat can send either, picked by the items' vault. A Stacked
 // PPV is a new paid link for those items at that price behind the same blurred photo and "Unlock $X" button; his purchase comes
 // back from Stacked's transactions.
+import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
+import {AsyncLocalStorage} from 'node:async_hooks';
 import type {Engine} from './engine.ts';
 import type {Store} from './store.ts';
 import {normalizeState,onMassPpv} from './ledger.ts';
 import {blurPreview} from './blur.ts';
-import {describeFanMedia,mediaLine} from './vision.ts';
+import {describeFanMedia,describeVaultItem,mediaLine} from './vision.ts';
 import {buyLink,dropPrice,type DropFansClient,type Links,type VaultItem} from './dropfans.ts';
 import type {TelegramBot,TgBusinessConnection,TgMessage,TgUpdate} from './telegram-bot.ts';
 import type {Conversation,Job,Media,Message} from '../shared/types.ts';
@@ -29,7 +31,13 @@ export interface AgeGate {confirmedAt:number;note?:string}
 export interface Connection {id:string;userId:number;userChatId:number;enabled:boolean;canReply:boolean;name:string}
 /** Which vault and paywall the bot sells with; a person picks per send. Unset = DropFans (before 2026-10-23). */
 export type Seller='dropfans'|'stacked';
-export interface TelegramConfig {creatorId?:string;seller?:Seller;ageGate?:AgeGate;liveSend:boolean;pollSeconds:number;pilotChats:PilotChat[];connections:Record<string,Connection>;lastUpdateId?:number;lastPollAt?:number;lastError?:string}
+/** tg-accounts-1111 (owner 2026-11-11: the second model sells on "Both telegram and stacked"): another model's Telegram account
+ *  on the same bot. Which creator it is, and its OWN 18+ confirmation and Live switch: it starts with both off, so nothing of
+ *  it is read, answered or sent until a person sets it up. The first model's account keeps the settings at the top level. */
+export interface TgAccount {creatorId:string;ageGate?:AgeGate;liveSend:boolean;name?:string;assignedAt:number}
+/** The Telegram page (creator id) a dashboard request is about; unset = the first model's. Set from X-HoleAI-TG-Page. */
+const pageScope=new AsyncLocalStorage<string>();
+export interface TelegramConfig {accounts?:Record<string,TgAccount>;primaryUserIds?:number[];creatorId?:string;seller?:Seller;ageGate?:AgeGate;liveSend:boolean;pollSeconds:number;pilotChats:PilotChat[];connections:Record<string,Connection>;lastUpdateId?:number;lastPollAt?:number;lastError?:string}
 type Call={op:'text';body:string}|{op:'ppv';priceUsd:number;vaultItemIds:string[];caption:string;via?:Seller}|{op:'free';vaultItemIds:string[];via?:Seller};
 export interface TelegramOutboxItem {id:string;jobId:string;conversationId:string;creatorId:string;chatId:number;connectionId:string;messageIds:string[];offerMessageId?:string;
   plan:Call[];notBefore:number[];nextIndex:number;controlEpoch:number;globalEpoch:number;
@@ -42,6 +50,7 @@ interface Deps {
   confirmPurchase:(conversationId:string,messageId:string,source:{simulated:boolean;transactionId?:string;confidence?:string})=>unknown;
   /** Downloads her vault thumbnails for the blurred previews (tests inject one); no credentials are sent with it. */
   mediaFetch?:typeof fetch;
+  videoThumb?:(url:string)=>Promise<Uint8Array|undefined>;
 }
 const chatKey=(chatId:number|string)=>`tg:${chatId}`;
 /** A Stacked paid link is $1 to $500 (Stacked's limits), to the cent. */
@@ -64,23 +73,100 @@ export function fanText(m:TgMessage){
 
 export class TelegramSync {
   private polling=false;private flushing=false;private links?:Links;private stackedCheckedAt=0;
+  private videoThumbs=new Map<string,{bytes:Uint8Array;at:number}>();
   constructor(private store:Store,private engine:Engine,private deps:Deps){
-    addRoutes(store,app=>this.routes(app));
+    addRoutes(store,app=>this.routes(app),'telegram-routes');addRoutes(store,app=>this.previewRoute(app as any),'telegram-preview');
     // The AI's catalog in a Telegram chat follows the seller: with Stacked it is her Stacked vault (as in a Stacked chat), else her
     // DropFans vault. Set on this engine here because engine.ts is hash-checked by the hole.fm connector's chat tools.
     const catalogFor=engine.catalogFor.bind(engine);
     engine.catalogFor=conv=>conv.platform?.kind==='telegram'&&this.seller()==='stacked'?catalogFor({...conv,platform:{...conv.platform,kind:'stacked'}}):catalogFor(conv);
+    // One-time 4-frame + Grok 4.3 re-describe pass across all synced DropFans items.
+    if(this.deps.dropfans){
+      const t=setTimeout(()=>{try{
+        const st=this.store.get<any>('meta','dropfans_vision_v2_2026_12_06');if(st?.doneAt)return;
+        const id=this.raw().creatorId;if(!id)return;
+        this.store.put('meta','dropfans_vision_v2_2026_12_06',{startedAt:Date.now()});
+        void this.describeDropFans({overwrite:true,limit:60}).then(r=>{try{this.store.put('meta','dropfans_vision_v2_2026_12_06',{doneAt:Date.now(),...r});}catch{}})
+          .catch(e=>{try{this.store.put('meta','dropfans_vision_v2_2026_12_06',{error:String((e as Error)?.message??e).slice(0,200),at:Date.now()});}catch{}});
+      }catch{}},3000);
+      t.unref?.();
+    }
   }
   /** Which vault the bot sells with (Telegram card). */
-  seller():Seller{return this.config().seller==='stacked'?'stacked':'dropfans';}
+  seller():Seller{return this.raw().seller==='stacked'?'stacked':'dropfans';}
   private stackedLinked(){const id=this.config().creatorId;return !!id&&!!stackedSyncOf(this.store)?.linked(id);}
   /** Telegram's own extra routes (server/route-extensions.ts; app.ts is pinned): the bot's seller (owner only: no member scope opens
    *  it), and the items a person can send from either vault in a chat (read like the chats). */
   private routes(app:FastifyInstance){
+    // tg-accounts-1111: a request for another model's Telegram page sees HER chats, vault and switches through config().
+    app.addHook('onRequest',(req:any,_reply:any,done:()=>void)=>{const p=req.headers?.['x-holeai-tg-page'];
+      if(typeof p==='string'&&p&&String(req.url).startsWith('/api/telegram')&&this.accountOf(p))pageScope.run(p,done);else done();});
+    app.get('/api/telegram/pages',async()=>this.pages());
+    app.put('/api/telegram/accounts/:userId',async(req:any)=>{const {creatorId}=z.object({creatorId:z.string().min(1).max(200)}).strict().parse(req.body??{});return this.assign(String(req.params.userId),creatorId);});
+    app.delete('/api/telegram/accounts/:userId',async(req:any)=>this.unassign(String(req.params.userId)));
     app.put('/api/telegram/seller',async(req:any)=>{const {seller}=z.object({seller:z.enum(['dropfans','stacked'])}).strict().parse(req.body??{});
       const next=this.saveConfig({seller});this.store.audit('telegram_seller_changed',{seller},next.creatorId??'');return {seller};});
+    const videoUrlOf=(m:Media)=>{const v=this.store.get<VaultItem>('dropfans_item',m.id);return v?.fileType==='video'?(v.downloadUrl??undefined):undefined;};
     app.get('/api/telegram/chats/items',async(req:any)=>{const id=this.config().creatorId;if(!id)return [];const via:Seller=req.query?.via==='dropfans'?'dropfans':'stacked';
-      return this.engine.catalog(id).filter(m=>!m.placeholder&&!m.life&&viaOf(m)===via).map(m=>({id:m.id,name:m.name,type:m.type,thumb:m.thumb,heat:m.heat,description:m.description,approved:!!m.approved}));});
+      return this.engine.catalog(id).filter(m=>!m.placeholder&&!m.life&&viaOf(m)===via).map(m=>({id:m.id,name:m.name,type:m.type,thumb:this.mediaThumb(m),videoUrl:via==='dropfans'?videoUrlOf(m):undefined,heat:m.heat,description:m.description,approved:!!m.approved}));});
+    app.get('/api/telegram/chats/vault-full',async()=>{const id=this.config().creatorId;if(!id)return [];
+      const filtered=this.engine.catalog(id).filter(m=>!m.placeholder&&!m.life&&m.platform==='dropfans');
+      const sorted=filtered.map((m,idx)=>({m,idx,ts:Date.parse(String(this.store.get<VaultItem>('dropfans_item',m.id)?.createdAt??''))||0})).sort((a,b)=>(b.ts-a.ts)||(b.idx-a.idx)).map(x=>x.m);
+      return sorted.map(m=>({id:m.id,name:m.name,type:m.type,thumb:this.mediaThumb(m),videoUrl:videoUrlOf(m),heat:m.heat,description:m.description,approved:!!m.approved}));});
+    const dashVaultHandler=async(req:any)=>{
+      const id=this.config().creatorId;if(!id)return {items:[],hasMore:false,seller:this.seller()};
+      const via:Seller=req.query?.via==='stacked'?'stacked':req.query?.via==='dropfans'?'dropfans':this.seller();
+      const t=typeof req.query?.type==='string'?req.query.type:'';
+      const offset=Math.max(0,Number(req.query?.offset??0)||0),limit=Math.min(500,Math.max(1,Number(req.query?.limit??200)||200));
+      const filtered=this.engine.catalog(id).filter(m=>!m.placeholder&&!m.life&&viaOf(m)===via&&(!t||(t==='video'?m.type==='video':m.type!=='video')));
+      const all=via==='dropfans'?filtered.map((m,idx)=>({m,idx,ts:Date.parse(String(this.store.get<VaultItem>('dropfans_item',m.id)?.createdAt??''))||0})).sort((a,b)=>(b.ts-a.ts)||(b.idx-a.idx)).map(x=>x.m):filtered;
+      const slice=all.slice(offset,offset+limit);
+      return {items:slice.map(m=>{const thumb=this.mediaThumb(m),videoUrl=via==='dropfans'?videoUrlOf(m):undefined;return {id:m.id,type:m.type==='video'?'video':'photo',thumb,full:videoUrl??thumb,videoUrl,title:m.name,description:m.description,heat:m.heat,approved:!!m.approved,platform:via,likes:0,buyers:0,tips:0};}),
+        hasMore:offset+limit<all.length,nextOffset:offset+limit<all.length?offset+limit:undefined,seller:via};
+    };
+    const dashVaultListsHandler=async(req:any)=>{
+      const id=this.config().creatorId;if(!id)return [];
+      const via:Seller=req.query?.via==='stacked'?'stacked':req.query?.via==='dropfans'?'dropfans':this.seller();
+      const all=this.engine.catalog(id).filter(m=>!m.placeholder&&!m.life&&viaOf(m)===via),videos=all.filter(m=>m.type==='video').length;
+      return [{id:'all',name:via==='dropfans'?'All 2fans media':'All Stacked media',type:'all',photos:all.length-videos,videos,total:all.length}];
+    };
+    app.get('/api/telegram/dash/vault',dashVaultHandler);
+    app.get('/api/telegram/chats/dash-vault',dashVaultHandler);
+    app.get('/api/telegram/dash/vault-lists',dashVaultListsHandler);
+    app.get('/api/telegram/chats/dash-vault-lists',dashVaultListsHandler);
+    app.post('/api/telegram/vault-redescribe',async(req:any)=>{
+      const b=z.object({ids:z.array(z.string().max(200)).max(200).optional(),overwrite:z.boolean().optional(),limit:z.number().int().min(1).max(200).optional()}).strict().parse(req.body??{});
+      return this.describeDropFans(b);
+    });
+  }
+  async describeDropFans(opts:{ids?:string[];overwrite?:boolean;limit?:number}={}){
+    const id=this.config().creatorId;if(!id)throw new Error('No Telegram creator configured');
+    const creator=this.engine.creator(id),catalog=this.engine.catalog(id);
+    for(const m of catalog)if(m.platform==='dropfans'&&!m.thumb){const t=this.mediaThumb(m);if(t)m.thumb=t;}
+    const targets=catalog.filter(m=>m.platform==='dropfans'&&!m.placeholder&&(opts.ids?opts.ids.includes(m.id):(!m.description||opts.overwrite))).slice(0,opts.limit??60);
+    let described=0,multiFrame=0;const queue=[...targets];
+    await Promise.all(Array.from({length:6},async()=>{for(let item=queue.shift();item;item=queue.shift()){
+      const v=this.store.get<VaultItem>('dropfans_item',item.id);
+      const video=v?.fileType==='video'?(v.downloadUrl??undefined):undefined;
+      const thumb=this.mediaThumb(item);
+      try{
+        const res=await describeVaultItem(this.engine,id,{thumb,video,durationSec:v?.durationSeconds??undefined});
+        if(res){
+          item.description=res.description;item.heat=res.heat;
+          if(res.facts)item.facts=res.facts;if(res.hooks)item.hooks=res.hooks;
+          if(res.tags?.length)item.tags=[...new Set([...(item.tags??[]),...res.tags])];
+          if(res.frames>1)multiFrame++;described++;
+        }
+      }catch{/* continue remaining items */}
+    }}));
+    this.store.put('catalog',id,catalog,id);creator.revision++;this.store.put('creator',id,creator,id);
+    this.store.audit('telegram_vault_described',{described,multiFrame,attempted:targets.length},id);
+    return {described,multiFrame,attempted:targets.length,total:catalog.filter(m=>m.platform==='dropfans').length};
+  }
+  private mediaThumb(m:Media):string|undefined{
+    if(m.thumb)return m.thumb;
+    if(m.platform==='dropfans'){const v=this.store.get<VaultItem>('dropfans_item',m.id);return absolute(v?.thumbnailPath)??(v?.fileType==='image'?v.downloadUrl??absolute(v.filePath):undefined);}
+    return undefined;
   }
   get configured(){return !!this.deps.bot;}
   /** His message for her history; a photo he sent is described for her when "Understand fan photos" is on (like Stacked). Only a
@@ -94,11 +180,72 @@ export class TelegramSync {
       return line?[line,(m.caption??'').trim()].filter(Boolean).join(' '):plain;
     }catch{return plain;}
   }
-  config():TelegramConfig{return {liveSend:false,pollSeconds:0,pilotChats:[],connections:{},...this.store.get<TelegramConfig>('meta','telegram')};}
+  /** The stored record, whole. Everything inside this class works from it (never from the dashboard's view). */
+  private raw():TelegramConfig{return {liveSend:false,pollSeconds:0,pilotChats:[],connections:{},...this.store.get<TelegramConfig>('meta','telegram')};}
+  /** The extra account a creator's Telegram page runs on, if it is one: [her Telegram user id, the account]. */
+  private accountOf(creatorId:string|undefined,cfg=this.raw()):[string,TgAccount]|undefined{return creatorId?Object.entries(cfg.accounts??{}).find(([,a])=>a.creatorId===creatorId):undefined;}
+  /** Whose account a connection is: an assigned extra account, else the first model's (the accounts connected before any other
+   *  was added). A NEW account nobody assigned is nobody's: nothing of it is read or answered. */
+  private ownerOf(conn:Connection,cfg=this.raw()):{creatorId?:string;ageGate?:AgeGate;liveSend:boolean}|undefined{
+    const a=cfg.accounts?.[String(conn.userId)];if(a)return a;
+    if(cfg.primaryUserIds&&!cfg.primaryUserIds.includes(conn.userId))return undefined;
+    return {creatorId:cfg.creatorId,ageGate:cfg.ageGate,liveSend:cfg.liveSend};
+  }
+  /** The 18+ confirmation and Live switch of the account a creator's Telegram runs on. An unknown creator: nothing is live. */
+  private switches(creatorId:string,cfg=this.raw()):{ageGate?:AgeGate;liveSend:boolean}{
+    const a=this.accountOf(creatorId,cfg)?.[1];return a??(creatorId===cfg.creatorId?{ageGate:cfg.ageGate,liveSend:cfg.liveSend}:{liveSend:false});}
+  /** Every creator with a Telegram account here: the first model's, then the assigned ones. */
+  private creators(cfg=this.raw()):string[]{return [...new Set([cfg.creatorId,...Object.values(cfg.accounts??{}).map(a=>a.creatorId)].filter((x):x is string=>!!x))];}
+  /** What the dashboard sees. A request for another model's page sees HER creator, 18+ confirmation and Live switch. */
+  config():TelegramConfig{
+    const cfg=this.raw(),page=pageScope.getStore(),acc=page&&page!==cfg.creatorId?this.accountOf(page,cfg):undefined;
+    return acc?{...cfg,creatorId:acc[1].creatorId,ageGate:acc[1].ageGate,liveSend:acc[1].liveSend}:cfg;
+  }
+  /** The dashboard's save. On another model's page her 18+ confirmation and Live switch go to HER account; the rest is shared. */
   saveConfig(patch:Partial<TelegramConfig>){
-    const next={...this.config(),...patch};
+    const cfg=this.raw(),page=pageScope.getStore(),acc=page&&page!==cfg.creatorId?this.accountOf(page,cfg):undefined;
+    if(!acc)return this.saveRaw(patch);
+    const [uid,a]=acc,{creatorId:_creator,ageGate,liveSend,accounts:_a,primaryUserIds:_p,...shared}=patch;
+    const next:TgAccount={...a,...('ageGate' in patch?{ageGate}:{}),...(liveSend===undefined?{}:{liveSend})};
+    if(next.liveSend&&!next.ageGate&&!(shared.pilotChats??cfg.pilotChats).length)throw new Error('Confirm the 18+ channel or add a pilot chat before turning on Live sending');
+    if(next.ageGate&&!a.ageGate)this.store.audit('telegram_age_gate_confirmed',{note:next.ageGate.note,account:uid},a.creatorId);
+    this.saveRaw({...shared,accounts:{...cfg.accounts,[uid]:next}});
+    this.store.audit('telegram_account_changed',{account:uid,liveSend:next.liveSend,ageGate:!!next.ageGate},a.creatorId);
+    return this.config();
+  }
+  /** Her Telegram pages for the dashboard: the first model's, then each assigned account; and accounts waiting for a model. */
+  pages(){
+    const cfg=this.raw(),byUser=new Map<number,Connection>();for(const c of Object.values(cfg.connections))if(!byUser.has(c.userId)||c.enabled)byUser.set(c.userId,c);
+    const primary=[...byUser.values()].filter(c=>!cfg.accounts?.[String(c.userId)]&&(!cfg.primaryUserIds||cfg.primaryUserIds.includes(c.userId)));
+    return {
+      pages:[...(cfg.creatorId?[{creatorId:cfg.creatorId,primary:true,liveSend:cfg.liveSend,ageGate:!!cfg.ageGate,name:primary[0]?.name,connected:primary.some(c=>c.enabled)}]:[]),
+        ...Object.entries(cfg.accounts??{}).map(([uid,a])=>({creatorId:a.creatorId,primary:false,userId:uid,liveSend:a.liveSend,ageGate:!!a.ageGate,name:byUser.get(Number(uid))?.name??a.name,connected:!!byUser.get(Number(uid))?.enabled}))],
+      waiting:[...byUser.values()].filter(c=>!this.ownerOf(c,cfg)).map(c=>({userId:String(c.userId),name:c.name,connected:c.enabled})),
+    };
+  }
+  /** A new Telegram account gets its model. Live sending and the 18+ confirmation start OFF for it. */
+  assign(userId:string,creatorId:string){
+    const cfg=this.raw(),conn=Object.values(cfg.connections).find(c=>String(c.userId)===userId);
+    if(!conn)throw new Error('That Telegram account has not connected the bot yet');
+    if(this.ownerOf(conn,cfg))throw new Error('That Telegram account already has its model');
+    this.engine.creator(creatorId);
+    if(creatorId===cfg.creatorId||this.accountOf(creatorId,cfg))throw new Error('That model already has a Telegram account');
+    this.saveRaw({accounts:{...cfg.accounts,[userId]:{creatorId,liveSend:false,name:conn.name,assignedAt:Date.now()}}});
+    this.store.audit('telegram_account_assigned',{account:userId},creatorId);
+    return this.pages();
+  }
+  /** Take a model off an extra account (only while its Live sending is off). Its chats stay with the model. */
+  unassign(userId:string){
+    const cfg=this.raw(),a=cfg.accounts?.[userId];if(!a)throw new Error('No such Telegram account');
+    if(a.liveSend)throw new Error('Turn Live sending off on her Telegram page first');
+    const {[userId]:_gone,...rest}=cfg.accounts!;this.saveRaw({accounts:rest});
+    this.store.audit('telegram_account_unassigned',{account:userId},a.creatorId);
+    return this.pages();
+  }
+  private saveRaw(patch:Partial<TelegramConfig>){
+    const next={...this.raw(),...patch};
     if(!next.ageGate&&next.pilotChats.some(p=>p.adultConfirmed!==true))throw new Error('Tick "He\'s an adult" for each chat, or confirm once that fans only reach this account through your age-gated channel');
-    if(next.ageGate&&!this.config().ageGate)this.store.audit('telegram_age_gate_confirmed',{note:next.ageGate.note},next.creatorId??'');
+    if(next.ageGate&&!this.raw().ageGate)this.store.audit('telegram_age_gate_confirmed',{note:next.ageGate.note},next.creatorId??'');
     if(next.liveSend&&!next.pilotChats.length&&!next.ageGate)throw new Error('Confirm the 18+ channel or add a pilot chat before turning on Live sending');
     if(next.liveSend&&!next.creatorId)throw new Error('Pick which creator this Telegram account is before turning on Live sending');
     this.store.put('meta','telegram',next);
@@ -107,14 +254,14 @@ export class TelegramSync {
   }
   // Owner (2026-10-13, as on Stacked): an empty list means every chat, once he has confirmed fans only arrive through her 18+
   // channel; without that confirmation each chat still needs its own adult tick.
-  private pilot(chatId:number|string){const cfg=this.config();if(!cfg.pilotChats.length)return !!cfg.ageGate;return cfg.pilotChats.some(p=>p.chatId===String(chatId)&&(p.adultConfirmed===true||!!cfg.ageGate));}
-  private conversations(){const c=this.config().creatorId;return c?this.store.all<Conversation>('conversation',c).filter(x=>x.platform?.kind==='telegram'):[];}
-  private conversationFor(chatId:number){return this.conversations().find(c=>c.platform!.channelUrl===chatKey(chatId));}
+  private pilot(chatId:number|string,gate:AgeGate|undefined){const cfg=this.raw();if(!cfg.pilotChats.length)return !!gate;return cfg.pilotChats.some(p=>p.chatId===String(chatId)&&(p.adultConfirmed===true||!!gate));}
+  private conversations(c:string|undefined=this.config().creatorId){return c?this.store.all<Conversation>('conversation',c).filter(x=>x.platform?.kind==='telegram'):[];}
+  private conversationFor(creatorId:string,chatId:number){return this.conversations(creatorId).find(c=>c.platform!.channelUrl===chatKey(chatId));}
 
   /** Read-only: the bot, her connected account, the vault key, and the pilot setup. Never the token or the key. */
   async status(){
     const cfg=this.config(),base={configured:!!this.deps.bot,vault:!!this.deps.dropfans,seller:this.seller(),stacked:this.stackedLinked(),creatorId:cfg.creatorId,ageGate:cfg.ageGate,liveSend:cfg.liveSend,pollSeconds:cfg.pollSeconds,pilotChats:cfg.pilotChats,
-      connections:Object.values(cfg.connections).map(c=>({name:c.name,enabled:c.enabled,canReply:c.canReply})),recentChats:this.store.all<{chatId:string;name:string;username?:string;at:number}>('telegram_seen').sort((a,b)=>b.at-a.at).slice(0,20),chats:this.conversations().length,lastPollAt:cfg.lastPollAt,lastError:cfg.lastError};
+      connections:Object.values(cfg.connections).filter(c=>this.ownerOf(c)?.creatorId===cfg.creatorId).map(c=>({name:c.name,enabled:c.enabled,canReply:c.canReply})),recentChats:this.store.all<{chatId:string;name:string;username?:string;at:number}>('telegram_seen').sort((a,b)=>b.at-a.at).slice(0,20),chats:this.conversations().length,lastPollAt:cfg.lastPollAt,lastError:cfg.lastError};
     if(!this.deps.bot)return base;
     try{const me=await this.deps.bot.me();return {...base,bot:{username:me.username,name:me.first_name}};}catch(error){return {...base,lastError:(error as Error).message};}
   }
@@ -122,10 +269,11 @@ export class TelegramSync {
   /** Her DropFans vault → this creator's catalog (new items wait for approval, like Stacked's library). */
   async syncVault(){
     const creatorId=this.config().creatorId;if(!creatorId)throw new Error('Pick which creator this Telegram account is first');
+    if(this.accountOf(creatorId))throw new Error('The DropFans vault belongs to the first Telegram account. Her page sells with her Stacked vault');
     if(!this.deps.dropfans)throw new Error('Add the DropFans API key in Settings → Connections');
     const items=(await this.deps.dropfans.allVault()).filter(i=>i.fileType!=='audio'&&i.moderationStatus!=='REJECTED');
     const creator=this.engine.creator(creatorId),byId=new Map(this.engine.catalog(creatorId).map(m=>[m.id,m] as const));
-    for(const i of items){const prev=byId.get(i.id);byId.set(i.id,{...prev,id:i.id,name:prev?.name??i.fileName,type:i.fileType==='image'?'photo':'video',thumb:absolute(i.thumbnailPath)??(i.fileType==='image'?i.downloadUrl:undefined)??prev?.thumb,tags:prev?.tags??i.contentTags,platform:'dropfans'} as Media);}
+    for(const i of items){const prev=byId.get(i.id);byId.set(i.id,{...prev,id:i.id,name:prev?.name??i.fileName,type:i.fileType==='image'?'photo':'video',thumb:absolute(i.thumbnailPath)??(i.fileType==='image'?i.downloadUrl??absolute(i.filePath):undefined)??prev?.thumb,tags:prev?.tags??i.contentTags,platform:'dropfans'} as Media);}
     this.engine.invalidate(undefined,creatorId);
     this.store.transaction(()=>{
       this.store.put('catalog',creatorId,[...byId.values()],creatorId);
@@ -133,6 +281,7 @@ export class TelegramSync {
       creator.revision++;this.store.put('creator',creatorId,creator,creatorId);
     });
     this.store.audit('dropfans_vault_synced',{items:items.length},creatorId);
+    void this.describeDropFans({limit:15}).catch(()=>undefined);
     return {items:items.length};
   }
 
@@ -140,7 +289,10 @@ export class TelegramSync {
   async poll(){
     if(this.polling||!this.deps.bot)return {messages:0,sales:0};this.polling=true;let messages=0,sales=0;
     try{
-      const cfg=this.config(),updates:TgUpdate[]=await this.deps.bot.updates(cfg.lastUpdateId!==undefined?cfg.lastUpdateId+1:undefined,0);
+      const cfg=this.raw();
+      // tg-accounts-1111: the accounts connected so far are the first model's; any account connected later waits for its model.
+      if(!cfg.primaryUserIds&&Object.keys(cfg.connections).length)cfg.primaryUserIds=[...new Set(Object.values(cfg.connections).map(c=>c.userId))];
+      const updates:TgUpdate[]=await this.deps.bot.updates(cfg.lastUpdateId!==undefined?cfg.lastUpdateId+1:undefined,0);
       const connections={...cfg.connections},replyTo=new Set<string>();let last=cfg.lastUpdateId;
       for(const u of updates){
         last=Math.max(last??0,u.update_id);
@@ -150,28 +302,28 @@ export class TelegramSync {
         // The "connected" update is sent once, when she adds the bot; if it was missed (added before Business Mode was on, or
         // before polling started), the connection is read from Telegram when her first message arrives.
         if(!connections[m.business_connection_id])try{keep(await this.deps.bot.businessConnection(m.business_connection_id));}catch{/* unknown connection: skipped */}
-        const conn=connections[m.business_connection_id];if(!conn||!cfg.creatorId)continue;
+        const conn=connections[m.business_connection_id],own=conn&&this.ownerOf(conn,cfg),creatorId=own?.creatorId;if(!conn||!own||!creatorId)continue;
         // Pilot allowlist: other chats are never imported, read into history or answered. Only who wrote (chat id, first name, when)
         // is kept, so the team can pick pilot chats on the Telegram card; never what he wrote.
-        if(!this.pilot(m.chat.id)){if(m.from?.id!==conn.userId)this.store.put('telegram_seen',String(m.chat.id),{chatId:String(m.chat.id),name:m.chat.first_name??m.from?.first_name??'Fan',username:m.chat.username,at:m.date*1000},cfg.creatorId);continue;}
-        const conv=this.ensureConversation(cfg.creatorId,conn,m);
+        if(!this.pilot(m.chat.id,own.ageGate)){if(m.from?.id!==conn.userId)this.store.put('telegram_seen',String(m.chat.id),{chatId:String(m.chat.id),name:m.chat.first_name??m.from?.first_name??'Fan',username:m.chat.username,at:m.date*1000},creatorId);continue;}
+        const conv=this.ensureConversation(creatorId,conn,m);
         if(m.from?.id===conn.userId){
           // Our own sends come back with the bot as sender; anything else from her account is a person chatting.
           if(m.sender_business_bot)continue;
           this.deps.ingest(conv.id,{role:'human',content:fanText(m),eventId:`telegram:${m.chat.id}:${m.message_id}`,at:m.date*1000,platformMessageId:String(m.message_id)});replyTo.delete(conv.id);continue;
         }
-        const r=this.deps.ingest(conv.id,{role:'fan',content:await this.fanContent(m,cfg.creatorId,conv.id),eventId:`telegram:${m.chat.id}:${m.message_id}`,at:m.date*1000,platformMessageId:String(m.message_id)});
+        const r=this.deps.ingest(conv.id,{role:'fan',content:await this.fanContent(m,creatorId,conv.id),eventId:`telegram:${m.chat.id}:${m.message_id}`,at:m.date*1000,platformMessageId:String(m.message_id)});
         if(!r.duplicate){messages++;replyTo.add(conv.id);}
       }
-      this.saveConfig({connections,lastUpdateId:last,lastPollAt:Date.now(),lastError:undefined});
+      this.saveRaw({connections,lastUpdateId:last,lastPollAt:Date.now(),lastError:undefined,...(cfg.primaryUserIds?{primaryUserIds:cfg.primaryUserIds}:{})});
       for(const id of replyTo)this.queueReply(id);
       sales=await this.reconcile();
-    }catch(error){this.saveConfig({lastPollAt:Date.now(),lastError:(error as Error).message});throw error;}
+    }catch(error){this.saveRaw({lastPollAt:Date.now(),lastError:(error as Error).message});throw error;}
     finally{this.polling=false;}
     return {messages,sales};
   }
   private ensureConversation(creatorId:string,conn:Connection,m:TgMessage):Conversation{
-    const found=this.conversationFor(m.chat.id);
+    const found=this.conversationFor(creatorId,m.chat.id);
     const handle=m.from?.id===conn.userId?undefined:(m.from?.username??m.chat.username);
     if(found){if(found.platform!.businessConnectionId!==conn.id||(handle&&found.platform!.fanUsername!==handle)){found.platform!.businessConnectionId=conn.id;if(handle)found.platform!.fanUsername=handle;this.store.put('conversation',found.id,found,creatorId);}return found;}
     const fan=m.from?.id===conn.userId?undefined:m.from,name=fan?.first_name??m.chat.first_name??fan?.username??m.chat.username??'Fan';
@@ -240,7 +392,7 @@ export class TelegramSync {
   /** A mass message on Telegram (owner 2026-10-13): the same text, media or PPV to each of her Telegram chats (each PPV its own drop,
    *  so each fan's purchase unlocks his own). Through the same outbox and Live sending as a single send. */
   sendMass(input:{text?:string;vaultItemIds?:string[];priceUsd?:number}){
-    const chats=this.conversations().filter(c=>c.platform?.chatId&&this.pilot(c.platform.chatId));
+    const view=this.config(),chats=this.conversations(view.creatorId).filter(c=>c.platform?.chatId&&this.pilot(c.platform.chatId,view.ageGate));
     if(!chats.length)throw new Error('No Telegram chats to send to yet');
     const sent=chats.map(c=>this.sendManual(c.id,input));
     this.store.audit('telegram_mass_send',{chats:sent.length,kind:input.priceUsd?'ppv':input.vaultItemIds?.length?'media':'text'},chats[0].creatorId);
@@ -254,10 +406,12 @@ export class TelegramSync {
       for(const item of this.store.byStatus<TelegramOutboxItem>('telegram_outbox',['pending','sending'])){
         const conv=this.engine.conversation(item.conversationId),creator=this.engine.creator(item.creatorId),global=this.engine.global();
         const save=(patch:Partial<TelegramOutboxItem>,status?:Message['platformStatus'])=>{Object.assign(item,patch,{updatedAt:Date.now()});this.store.put('telegram_outbox',item.id,item,item.creatorId);if(status)for(const id of item.messageIds){const m=this.store.get<Message>('message',id);if(m){m.platformStatus=status;this.store.put('message',m.id,m,item.creatorId);}}};
-        if(!this.pilot(item.chatId)){save({status:'cancelled',error:'Chat is not on the pilot list'},'cancelled');continue;}
+        const sw=this.switches(item.creatorId);
+        if(!this.pilot(item.chatId,sw.ageGate)){save({status:'cancelled',error:'Chat is not on the pilot list'},'cancelled');continue;}
         if(!item.manual&&(global.stopped||conv.paused||creator.config.aiPaused||conv.takeover||conv.controlEpoch!==item.controlEpoch||global.epoch!==item.globalEpoch)){save({status:'cancelled',error:'Stopped, paused or taken over before sending'},'cancelled');continue;}
-        if(!this.config().liveSend||!this.deps.bot){save({status:'dry_run'},'dry_run');this.store.audit('outbox_dry_run',{outboxId:item.id,jobId:item.jobId,calls:item.plan.map(p=>p.op),platform:'telegram'},item.creatorId);continue;}
-        const conn=this.config().connections[item.connectionId];
+        if(!sw.liveSend||!this.deps.bot){save({status:'dry_run'},'dry_run');this.store.audit('outbox_dry_run',{outboxId:item.id,jobId:item.jobId,calls:item.plan.map(p=>p.op),platform:'telegram'},item.creatorId);continue;}
+        const conn=this.raw().connections[item.connectionId];
+        if(conn&&this.ownerOf(conn)?.creatorId!==item.creatorId){save({status:'failed',error:'That Telegram account is not this model\'s: nothing was sent'},'failed');continue;}
         if(!conn?.enabled||!conn.canReply){save({status:'failed',error:'Her Telegram Business connection is off or cannot reply'},'failed');continue;}
         save({status:'sending'},'sending');
         try{
@@ -297,6 +451,18 @@ export class TelegramSync {
   }
   /** A PPV as a Stacked paid link: a new link "For cutie" for these items at this price (in her Stacked Paid links),
    *  then her blurred photo, caption and an "Unlock $X" button to the link. The link is remembered so his purchase unlocks it. */
+  private previews=new Map<string,{jpeg:Uint8Array;at:number}>();
+  private previewUrl(jpeg:Uint8Array):string|undefined{
+    const host=process.env.HOLEAI_PUBLIC_HOST;if(!host)return undefined;
+    for(const [k,v] of this.previews)if(Date.now()-v.at>30*60_000)this.previews.delete(k);
+    const id=randomUUID();this.previews.set(id,{jpeg,at:Date.now()});return `https://${host}/tgp/${id}.jpg`;
+  }
+  /** A blurred preview Telegram fetches by link (see sendLocked); only blurred pictures ever live here. */
+  previewRoute(app:{get:(path:string,handler:(req:any,reply:any)=>unknown)=>unknown}){
+    app.get('/tgp/:name',(req,reply)=>{const p=this.previews.get(String(req.params.name).replace(/\.jpg$/,''));
+      return p?reply.header('Content-Type','image/jpeg').header('Cache-Control','public, max-age=600').send(Buffer.from(p.jpeg)):reply.code(404).send({error:'Not found'});});
+  }
+  albumRetryMs=1500;   // tg-album-fallback-1121: the wait before the second album try (tests set 0)
   private async sendPaidLink(item:TelegramOutboxItem,assetIds:string[],priceUsd:number,caption:string){
     const st=stackedSyncOf(this.store);if(!st)throw new Error('Stacked is not set up on this server');
     const {client,creatorUserId}=st.apiFor(item.creatorId,true),conv=this.engine.conversation(item.conversationId),cents=Math.round(priceUsd*100);
@@ -317,13 +483,40 @@ export class TelegramSync {
    *  one album (caption on the first) and a short line with the button under it (an album cannot carry buttons). */
   private async sendLocked(item:TelegramOutboxItem,jpegs:Uint8Array[],caption:string,button:{text:string;url:string},count:number):Promise<{messageId:number;album?:number[];buttonMessageId?:number}>{
     const bot=this.deps.bot!;
+    // tg-album-fallback-1121: Telegram rejected every picture upload (album and single) with Bad Gateway while text still went
+    // through. The offer then leaves as a line of text with the Unlock button, so a sale is never blocked by the preview.
+    const tgDown=(e:unknown)=>Number((e as {status?:number})?.status)>=500||/Timeout|Abort/.test(String((e as Error)?.name));
+    if(jpegs.length)try{return await this.sendLockedPictures(item,jpegs,caption,button,count);}catch(e){
+      if(!tgDown(e))throw e;
+      // tg-preview-url-1121: uploads were refused while a picture sent by LINK went through, so the same blurred pictures are
+      // offered to Telegram from this server (unguessable address, kept 30 minutes) before falling back to plain text.
+      const urls=jpegs.map(j=>this.previewUrl(j));
+      if(urls.every(Boolean))try{
+        if(urls.length===1){const m=await bot.sendPhoto(item.chatId,item.connectionId,{photo:urls[0]!,caption,button});return {messageId:m.message_id};}
+        const ms:TgMessage[]=[];for(const [k,u] of urls.entries())ms.push(await bot.sendPhoto(item.chatId,item.connectionId,{photo:u!,...(k===0&&caption?{caption}:{})}));
+        const l=await bot.sendButton(item.chatId,item.connectionId,`🔒 ${count} items for you`,button);
+        return {messageId:ms[0].message_id,album:ms.map(m=>m.message_id),buttonMessageId:l.message_id};
+      }catch(e2){this.store.audit('telegram_preview_link_failed',{outboxId:item.id,error:String((e2 as Error).message).slice(0,160)},item.creatorId);}
+      // the blurred previews are kept so a person can send them by hand (Vincent Nov 21: "give me the blur versions")
+      await import('node:fs/promises').then(async fs=>{const dir='/opt/holeai/.cache/tmp/tg-preview';await fs.mkdir(dir,{recursive:true});for(const [k,j] of jpegs.entries())await fs.writeFile(`${dir}/${item.id}-${k}.jpg`,j);}).catch(()=>undefined);
+      const line=await bot.sendButton(item.chatId,item.connectionId,[caption,`🔒 ${count} item${count===1?'':'s'} for you`].filter(Boolean).join(String.fromCharCode(10)),button);
+      this.store.audit('telegram_preview_skipped',{outboxId:item.id,error:String((e as Error).message).slice(0,160)},item.creatorId);
+      return {messageId:line.message_id};}
+    return this.sendLockedPictures(item,jpegs,caption,button,count);
+  }
+  private async sendLockedPictures(item:TelegramOutboxItem,jpegs:Uint8Array[],caption:string,button:{text:string;url:string},count:number):Promise<{messageId:number;album?:number[];buttonMessageId?:number}>{
+    const bot=this.deps.bot!;
     if(jpegs.length>1){
-      const album=(await bot.sendAlbum(item.chatId,item.connectionId,jpegs,caption)).map(m=>m.message_id);
+      // tg-album-fallback-1121: Telegram answered "Bad Gateway" to every album. A 5xx is Telegram's failure, not his chat: one more
+      // try, then the same blurred pictures one by one (caption on the first), so the offer still leaves.
+      const down=(e:unknown)=>Number((e as {status?:number})?.status)>=500||/Timeout|Abort/.test(String((e as Error)?.name));
+      const album=(await bot.sendAlbum(item.chatId,item.connectionId,jpegs,caption)
+        .catch(async e=>{if(!down(e))throw e;const one:TgMessage[]=[];for(const [k,j] of jpegs.slice(0,10).entries())one.push(await bot.sendPhoto(item.chatId,item.connectionId,{jpeg:j,...(k===0&&caption?{caption}:{})}));return one;})).map(m=>m.message_id);
       const line=await bot.sendButton(item.chatId,item.connectionId,`🔒 ${count} items for you`,button);
       return {messageId:album[0],album,buttonMessageId:line.message_id};
     }
     const sent=jpegs[0]?await bot.sendPhoto(item.chatId,item.connectionId,{jpeg:jpegs[0],caption,button})
-      :await bot.sendText(item.chatId,item.connectionId,[caption,button.url].filter(Boolean).join('\n'));
+      :await bot.sendButton(item.chatId,item.connectionId,[caption,`🔒 ${Math.max(1,count)} item${Math.max(1,count)===1?'':'s'} for you`].filter(Boolean).join('\n'),button);
     return {messageId:sent.message_id};
   }
   /** A free photo from her Stacked vault goes straight into the chat (a free Stacked video is refused when it is picked). */
@@ -353,17 +546,40 @@ export class TelegramSync {
     return ids;
   }
   /** Her vault item's picture: the thumbnail for a preview, or the full photo for a free one. */
+  private async extractVideoThumb(url:string):Promise<Uint8Array|undefined>{
+    if(!/^https?:\/\//i.test(url))return undefined;
+    const grab=(sec:string):Promise<Uint8Array|undefined>=>new Promise(resolve=>{
+      let child:ReturnType<typeof spawn>;
+      try{child=spawn(process.env.FFMPEG_PATH||'ffmpeg',['-v','error','-protocol_whitelist','http,https,tls,tcp,crypto','-ss',sec,'-i',url,'-frames:v','1','-vf','scale=720:-2','-f','image2pipe','-vcodec','mjpeg','pipe:1'],{stdio:['ignore','pipe','ignore'],windowsHide:true});}
+      catch{resolve(undefined);return;}
+      let done=false,size=0,over=false;const chunks:Buffer[]=[];
+      const finish=(v:Uint8Array|undefined)=>{if(!done){done=true;clearTimeout(timer);resolve(v);}};
+      const timer=setTimeout(()=>{try{child.kill();}catch{}finish(undefined);},20_000);
+      child.stdout!.on('data',(c:Buffer)=>{size+=c.length;if(size>8*1024*1024){over=true;try{child.kill();}catch{}}else chunks.push(c);});
+      child.on('error',()=>finish(undefined));
+      child.on('close',code=>finish(!over&&code===0&&size?new Uint8Array(Buffer.concat(chunks)):undefined));
+    });
+    return (await grab('0.50'))??(await grab('0.00'));
+  }
   private async thumbBytes(vaultItemId:string,full=false):Promise<Uint8Array|undefined>{
-    const v=this.store.get<VaultItem>('dropfans_item',vaultItemId),url=full&&v?.fileType==='image'?v.downloadUrl??absolute(v.thumbnailPath):absolute(v?.thumbnailPath)??(v?.fileType==='image'?v.downloadUrl:undefined);
-    if(!url)return undefined;
-    const res=await (this.deps.mediaFetch??fetch)(url,{redirect:'follow'});if(!res.ok)return undefined;
-    return new Uint8Array(await res.arrayBuffer());
+    const v=this.store.get<VaultItem>('dropfans_item',vaultItemId),url=full&&v?.fileType==='image'?v.downloadUrl??absolute(v.filePath)??absolute(v.thumbnailPath):absolute(v?.thumbnailPath)??(v?.fileType==='image'?v.downloadUrl??absolute(v.filePath):undefined);
+    if(url)try{const res=await (this.deps.mediaFetch??fetch)(url,{redirect:'follow'});if(res.ok)return new Uint8Array(await res.arrayBuffer());}catch(e){if(v?.fileType!=='video')throw e;}
+    if(v?.fileType!=='video')return undefined;
+    const hit=this.videoThumbs.get(vaultItemId);
+    if(hit){if(Date.now()-hit.at<6*3600_000)return hit.bytes;this.videoThumbs.delete(vaultItemId);}
+    const vurl=absolute(v.downloadUrl);if(!vurl)return undefined;
+    const bytes=await (this.deps.videoThumb?this.deps.videoThumb(vurl):this.extractVideoThumb(vurl));
+    if(!bytes?.length)return undefined;
+    if(this.videoThumbs.size>=128){for(const [k,e] of this.videoThumbs)if(Date.now()-e.at>=6*3600_000)this.videoThumbs.delete(k);}
+    while(this.videoThumbs.size>=128){const oldest=this.videoThumbs.keys().next().value;if(oldest===undefined)break;this.videoThumbs.delete(oldest);}
+    this.videoThumbs.set(vaultItemId,{bytes,at:Date.now()});
+    return bytes;
   }
   /** Sales of what she sent → purchases in the ledger (once each): DropFans drops, then Stacked paid links. */
-  async reconcile(){return (await this.reconcileDropFans())+(await this.reconcileStacked().catch(error=>{this.store.audit('telegram_stacked_sales_failed',{error:(error as Error).message.slice(0,200)},this.config().creatorId??'');return 0;}));}
+  async reconcile(){return (await this.reconcileDropFans())+(await this.reconcileStacked().catch(error=>{this.store.audit('telegram_stacked_sales_failed',{error:(error as Error).message.slice(0,200)},this.raw().creatorId??'');return 0;}));}
   private async reconcileDropFans(){
     if(!this.deps.dropfans)return 0;
-    const open=this.conversations().flatMap(c=>(normalizeState(c.state).offers??[]).filter(o=>o.externalId&&o.status!=='unlocked'&&!this.store.get('dropfans_sale',o.externalId)&&!this.store.get('tg_paid_link',o.externalId)).map(o=>({conv:c,offer:o})));
+    const open=this.creators().flatMap(id=>this.conversations(id)).flatMap(c=>(normalizeState(c.state).offers??[]).filter(o=>o.externalId&&o.status!=='unlocked'&&!this.store.get('dropfans_sale',o.externalId)&&!this.store.get('tg_paid_link',o.externalId)).map(o=>({conv:c,offer:o})));
     if(!open.length)return 0;
     const sales=await this.deps.dropfans.sold(open.map(o=>o.offer.externalId!));let applied=0;
     for(const {conv,offer} of open){
@@ -376,15 +592,19 @@ export class TelegramSync {
   /** Stacked paid links she sent in the last 30 days that are not bought yet → a purchase when Stacked shows a sale of that link.
    *  Checked at most once a minute, and only while such a link is open. */
   private async reconcileStacked(){
-    const since=Date.now()-30*86400_000,open=this.conversations().flatMap(c=>(normalizeState(c.state).offers??[]).filter(o=>o.externalId&&o.status!=='unlocked'&&(o.sentAt??0)>since&&this.store.get('tg_paid_link',o.externalId)).map(o=>({conv:c,offer:o})));
-    const creatorId=this.config().creatorId,st=stackedSyncOf(this.store);
-    if(!open.length||!creatorId||!st?.linked(creatorId)||Date.now()-this.stackedCheckedAt<60_000)return 0;this.stackedCheckedAt=Date.now();
-    const {client,creatorUserId}=st.apiFor(creatorId),txs=(await client.listTransactions(creatorUserId,{limit:50})).data.transactions;let applied=0;
+    const since=Date.now()-30*86400_000,all=this.creators().flatMap(id=>this.conversations(id)).flatMap(c=>(normalizeState(c.state).offers??[]).filter(o=>o.externalId&&o.status!=='unlocked'&&(o.sentAt??0)>since&&this.store.get('tg_paid_link',o.externalId)).map(o=>({conv:c,offer:o})));
+    const st=stackedSyncOf(this.store);
+    if(!all.length||!st||Date.now()-this.stackedCheckedAt<60_000)return 0;this.stackedCheckedAt=Date.now();let applied=0;
+    for(const creatorId of new Set(all.map(x=>x.conv.creatorId))){   // tg-accounts-1111: her sales come from HER Stacked page
+    if(!st.linked(creatorId))continue;
+    const open=all.filter(x=>x.conv.creatorId===creatorId);
+    const {client,creatorUserId}=st.apiFor(creatorId),txs=(await client.listTransactions(creatorUserId,{limit:50})).data.transactions;
     for(const {conv,offer} of open){
       const t=txs.find(x=>x.paidLinkId===offer.externalId&&x.status==='succeeded');if(!t||this.store.get('tg_paid_link_sale',t.transactionId))continue;
       this.deps.confirmPurchase(conv.id,offer.messageId,{simulated:false,transactionId:`stacked:${t.transactionId}`,confidence:'exact'});
       this.store.put('tg_paid_link_sale',t.transactionId,{conversationId:conv.id,paidLinkId:offer.externalId,cents:t.paidUnitAmount,at:Date.now()},conv.creatorId);applied++;
       await this.unlockInChat(conv,offer.messageId,offer.externalId!).catch(error=>this.store.audit('telegram_unlock_in_chat_failed',{conversationId:conv.id,error:(error as Error).message.slice(0,200)},conv.creatorId));
+    }
     }
     return applied;
   }
@@ -393,7 +613,7 @@ export class TelegramSync {
    *  over 50 MB shows its clear picture with a "Watch" button to the paid link instead. */
   private async unlockInChat(conv:Conversation,messageId:string,paidLinkId:string){
     const m=this.store.get<Message>('message',messageId),tgId=Number(m?.platformMessageId),bot=this.deps.bot,connection=conv.platform?.businessConnectionId;
-    if(!m?.offer?.media.length||!tgId||!bot||!connection||!this.config().liveSend)return;
+    if(!m?.offer?.media.length||!tgId||!bot||!connection||!this.switches(conv.creatorId).liveSend)return;
     const {client,creatorUserId}=stackedSyncOf(this.store)!.apiFor(conv.creatorId),rec=this.store.get<{url:string;album?:number[];buttonMessageId?:number}>('tg_paid_link',paidLinkId),url=rec?.url;
     const chatId=Number(conv.platform!.chatId);let k=0,anyBig=false;
     // A locked album: each tile becomes its photo or video in place (album tiles carry no buttons; a file over 50 MB shows its

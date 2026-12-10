@@ -250,8 +250,13 @@ def chunks_from_text(text: str, duration: float, words_per_chunk: int = 3) -> li
     return [{"start": i * seg, "end": (i + 1) * seg, "text": g} for i, g in enumerate(groups)]
 
 
-def _whisper_chunks(video_path: str, words_per_chunk: int = 3) -> list[dict]:
-    """v186 (Vincent 2026-10-26): captions from local faster-whisper word timestamps (free, on this host)."""
+def _whisper_chunks(video_path: str, words_per_chunk: int = 3, hosted: bool = False) -> list[dict]:
+    """v186 (Vincent 2026-10-26): captions from local faster-whisper word timestamps (free, on this host).
+    F01 release v268 (Vincent Dec 1 2026: "Ok then upgrade the trancript to this openrouter one"): hosted=True (burned
+    captions, auto_caption_chunks) takes the WORDS from the hosted large model (core/asr_hosted: Whisper Large v3 on
+    OpenRouter, language not forced, its own daily cap and log) and keeps the local model for the TIMES only: the hosted
+    words are spread over the local speech span, in order. A hosted failure keeps today's local words. hosted=False (the
+    default: source packs, asr_hosted's own local fallback) never calls the hosted model: no loop, no new spend."""
     import numpy as np
     from faster_whisper import WhisperModel  # the ASR venv path + its memory lock come in through the .pth
     # decode with ffmpeg ourselves: faster-whisper's own decoder (PyAV) does not match this host's av version
@@ -260,9 +265,27 @@ def _whisper_chunks(video_path: str, words_per_chunk: int = 3) -> list[dict]:
     audio = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
     if audio.size < 16000 // 2:
         return []
+    # the multilingual "base" model is not on this host (checked Dec 2): base.en gives the word TIMES; no language is forced
     model = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=2, num_workers=1)
-    segments, _ = model.transcribe(audio, language="en", word_timestamps=True, vad_filter=True)
+    segments, _ = model.transcribe(audio, word_timestamps=True, vad_filter=True)
     words = [w for s in segments for w in (getattr(s, "words", None) or []) if str(getattr(w, "word", "")).strip()]
+    if hosted and words:
+        hw = []
+        try:
+            try:
+                import asr_hosted as AH
+            except ImportError:
+                from core import asr_hosted as AH
+            r = AH.transcribe(video_path, purpose="burned captions")
+            hw = str(r.get("text") or "").split() if r.get("hosted") else []
+        except Exception:  # noqa: BLE001  the local words stay (asr_hosted logs every call and fallback)
+            hw = []
+        if hw:
+            t0, t1 = float(words[0].start), float(words[-1].end)
+            step = (t1 - t0) / len(hw)
+            n = max(1, int(words_per_chunk))
+            return [{"start": round(t0 + i * step, 2), "end": round(min(t1, t0 + (i + len(hw[i:i + n])) * step), 2),
+                     "text": " ".join(hw[i:i + n])} for i in range(0, len(hw), n)]
     chunks = []
     for i in range(0, len(words), max(1, int(words_per_chunk))):
         grp = words[i:i + max(1, int(words_per_chunk))]
@@ -278,7 +301,7 @@ def auto_caption_chunks(video_path: str, engine: str = "whisper", words_per_chun
     failure returns [] (caller then skips captions rather than burning garbage)."""
     try:
         if engine in ("whisper", "local", "faster_whisper"):
-            return _whisper_chunks(video_path, words_per_chunk)
+            return _whisper_chunks(video_path, words_per_chunk, hosted=True)   # F01 v268: hosted words
         if engine == "gemini":
             import sys as _sys, json as _json
             _sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "clients"))

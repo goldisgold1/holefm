@@ -29,7 +29,7 @@
     "production_access_candidate/access.py": "43f5ad5ea966b8faa007f9fa8fdebb2839b8b091ba2b42364099fbf0a32a29ea",
     "production_approval_candidate/contracts.py": "320cfa472ccb44c062e3189064af1c10f9a822b972fb073249b4e26e159abcbb",
     "full_shared_patch/connector/hole_mcp/security.py": "6e324a01f17c82d82ad31009b7252f8095b00c9453498d10b324c1feffa14dbc",
-    "full_shared_patch/connector/hole_mcp/oauth.py": "27328107c6ad938d0fccfac53307bce65a03b4bf8be49f8575212fed63c719f2"
+    "full_shared_patch/connector/hole_mcp/oauth.py": "fe40ed11ff1a00863fdffa13bfddb45aa59aaee21e26177fa07c915805408782"
   },
   "linux_guard_template": {
     "source": "production_runtime_candidate/child_exec.py",

@@ -1,13 +1,32 @@
-Generate single shot.
+Generate single shot (v5.0 — Zero-Driving-Video Wan 3.0 480p Standard).
 
 Image 1 defines the adult character's face, identity, and hair only. Image 2 defines her adult body
-shape and proportions only. Image 3 defines the opening composition, setting, lighting, and wardrobe.
-Do not transfer clothing, pose, jewelry, or background from Images 1 or 2.
+shape and proportions only (and if a 6-panel identity sheet is attached, DO NOT copy its white tank top
+or blue jeans — preserve the exact approved wardrobe from the opening frame). Image 3 defines the
+opening neutral relaxed closed-mouth first frame: exact composition, setting, practical lighting,
+camera tier, and wardrobe. Do not transfer clothing, pose, jewelry, or background from Images 1 or 2.
 
-Create one continuous real-time vertical smartphone performance. Begin from the exact composition in
-Image 3 and preserve the same identity, body, wardrobe, setting, lighting, and camera position from
-start to finish. Describe the approved action here as one connected flow with natural in-between
-motion. Keep the camera fixed unless the approved concept explicitly requires one simple continuous
-move. No cuts, transitions, angle changes, teleporting, pose resets, or discontinuous framing.
+If a 16:9 8-panel storyboard guide is attached as Image 4 (Hybrid Skit / Multi-Cut / Whip-Pan lane),
+use Image 4 STRICTLY for story beats, camera moves/whip-pans, blocking, props, and co-star continuity
+— DO NOT use Image 4's face for the woman (face comes exclusively from Images 1-3). If an audio voice
+sample is attached as @Audio1, use it strictly for female voice timbre ONLY — do not copy @Audio1's
+words, timing, or delivery.
 
-Generate the approved dialogue and natural room tone. Do not render captions, logos, or watermarks.
+Create one continuous real-time vertical 9:16 performance (or follow the explicit second-by-second
+chronological timeline `00:00-00:02`, `00:02-00:04`, ... when directing a hybrid skit — never write
+"panel 1, panel 2"). Begin from the exact neutral relaxed expression and composition in Image 3 and
+preserve the same identity, body, wardrobe, setting, practical lighting, and Camera Tier (Tier 1 Clean
+Mirrorless 35-50mm studio skit, Tier 2 Active Handheld Rear-iPhone 24-26mm POV, or Tier 3 Phone
+Front-Cam 24mm selfie) from start to finish. Apply the 5 Natural iPhone Smart HDR Color Laws: true
+neutral auto-white-balance with crisp whites and zero yellow/amber movie LUT, lifted readable shadows,
+true-to-life natural saturation, deep 24mm phone focus on Tiers 2-3, and real practical light only.
+
+Describe the approved action as one connected flow with natural in-between motion (Start -> Action ->
+End per 2-4s beat; include Listener Reaction Cuts and off-camera lip lock when an off-camera voice
+speaks). Keep the camera fixed on solo talking heads unless the approved concept explicitly requires
+active handheld POV or whip-pan movement. No unintended cuts, transitions, angle changes, teleporting,
+pose resets, or discontinuous framing.
+
+Generate the approved verbatim dialogue and natural 3-layer room/street ambience natively (zero studio
+TTS). Render test passes at 480p first for cold pass/fail defect inspection before any 1080p upscale.
+Do not render captions, logos, or watermarks.

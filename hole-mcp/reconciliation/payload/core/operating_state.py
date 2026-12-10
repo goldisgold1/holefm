@@ -135,25 +135,25 @@ LANES = [
          "Insufficient evidence stays inconclusive: never demand more sources or retire an account automatically."]},
     {"id": "a", "title": "Stage A", "macro": "Macro 4", "stages": ["stage_a"], "sop": _g("6y97ao9poyae"),
      "empty": "Opens once an account qualifies.", "rules": [
-         "Test design (Settings): 3 ECs × 2 RVs = 6 unboosted Reels in one Cluster × Format; direct copies of 3 market sources.",
+         "Test design (Settings): 3 ECs × 2 RVs = 6 unboosted Reels in one Vertical × Format; direct copies of 3 market sources.",
          "RV passes: Views ≥1.5× the frozen baseline (the account's Qualification Reels), skip ≤40%, reached ÷ views ≤ the account's frozen baseline reached ÷ views (baseline reach median ÷ views median; signed by Vincent 2026-10-25).",
          "Strong EC: at least 1 of its 2 RVs passes (owner 2026-10-18; Test design setting). Qualified EC: strong + EC USR ≥30% (PVR is evidence only until Stage B, owner 2026-10-26).",
          "PASS: 2 of the 3 ECs qualify, batch USR ≥30%, ≥3,000 combined reach → Production. PVR never blocks Stage A.",
-         "Most Reels miss attention → next cluster. USR <30% → USR repair. PVR (2.5%) and the funnel KPIs apply from Stage B (owner 2026-10-26)."]},
+         "Most Reels miss attention → next vertical. USR <30% → USR repair. PVR (2.5%) and the funnel KPIs apply from Stage B (owner 2026-10-26)."]},
     {"id": "repair", "title": "Repairs", "macro": "Macro 4", "stages": ["usr_repair", "pvr_repair"], "sop": _g("qm3ntt7plc30"),
      "empty": "Only when attention passes but USR misses. No PVR repairs (Vincent 2026-10-28).", "rules": [
          "One USR package per failed Test, with its own Test ID; each repair is the Test design's 3 × 2 = 6 Reels; cap 12 Reels per candidate.",
          "USR package: Outfit, Background and Presentation only (owner); language, music and CTA stay as in the source Reel.",
          "No PVR repair (Vincent 2026-10-28): PVR is a read metric and the Stage B gate (2.5%); a PVR miss = the lesson + the next source.",
-         "Still under after the USR repair → park the candidate and try another cluster.",
-         "POS-02: 2 distinct clusters pass attention + organic US ≥30%, ≥3,000 reach at equal age, both PVR <2.5% → Positioning review (Strategist drafts, Vincent decides)."]},
+         "Still under after the USR repair → park the candidate and try another vertical.",
+         "POS-02: 2 distinct verticals pass attention + organic US ≥30%, ≥3,000 reach at equal age, both PVR <2.5% → Positioning review (Strategist drafts, Vincent decides)."]},
     {"id": "prod", "title": "Production + optimize", "macro": "Macro 5", "stages": ["production", "stage_b", "c1", "c2"],
      "sop": _g("ui0bhyfdmphd"), "empty": "Starts after a Stage A pass.", "rules": [
          "Keep the winner live; publish fresh ECs (70% reference-led, 20% remix, 10% original).",
          "New story = new EC/RV1. Same story with a new Hook = RV2.",
          "C1: one Hook or treatment, ≥3 matched pairs, ≥20% uplift.",
          "C2: the same ECs in a new Format, median ≥ control (the Test design's 3 × 2 = 6 Reels).",
-         "Max 3 active clusters per account; one challenger at a time."]},
+         "Max 3 active verticals per account; one challenger at a time."]},
     {"id": "funnel", "title": "Funnel", "macro": "Macros 7–9",
      "stages": ["funnel_path", "destination_conversion", "buyer_conversion"], "sop": _g("2jpd6oya4645"),
      "empty": "Link path, subscribers and buyers.", "rules": [
@@ -293,16 +293,16 @@ PARENT_RULES = {
     "refine": "Refine ICP-01 (same version) when the Adult market and Core desire stay the same and owned evidence only "
               "sharpens language, context details, triggers or objections.",
     "versions": ["POS-02 × ICP-01: the buyer stays, the remembered meaning changes.",
-                 "POS-01 × ICP-02: the meaning stays; the right audience preferred another desire in 2 Clusters (desire test).",
+                 "POS-01 × ICP-02: the meaning stays; the right audience preferred another desire in 2 verticals (desire test).",
                  "POS-02 × ICP-02: both change.",
                  "Freeze the new pair before retesting; structural trait/voice/world changes need a linked Brand Core version. "
                  "Keep healthy accounts, the Face, old evidence and production winners; recheck Gates 1–2 and restart Gate 3. "
                  "Old PASS does not transfer."],
-    "positioning": "Two distinct Strategy Clusters each pass attention and organic US ≥30% with ≥3,000 reach at equal age "
+    "positioning": "Two distinct verticals each pass attention and organic US ≥30% with ≥3,000 reach at equal age "
                    "and still have PVR <2.5% (no PVR repair step, Vincent 2026-10-28); tracking and account checks pass.",
     "icp": "Owner rule 2026-10-14 (desire test): the ICP is who the content reaches and what they want. It shifts when the "
-           "right audience is reached (organic US ≥30%) but responds to a different desire than ICP-01: in 2 distinct Strategy "
-           "Clusters, Reels on one of ICP-01's listed alternatives (prank/fumble, dirty joke, passive beauty, “would you choose "
+           "right audience is reached (organic US ≥30%) but responds to a different desire than ICP-01: in 2 distinct "
+           "verticals, Reels on one of ICP-01's listed alternatives (prank/fumble, dirty joke, passive beauty, “would you choose "
            "me?”) beat the Reels built on ICP-01's triggers — ≥1.5× the reach per Reel and at least the same PVR, with ≥3 tagged "
            "Reels on each side. Low organic US is a distribution repair, not an ICP failure; subscribers, buyers and NET never "
            "change the ICP or the Position.",
@@ -317,8 +317,8 @@ PARENT_RULES = {
 
 
 TEST_FAMILIES = [("qual", "Qualification", ("account_qualification",)),
-                 ("a", "Stage A cluster testing", ("stage_a", "usr_repair", "pvr_repair")),
-                 ("prod", "Stage B / production clusters", ("stage_b", "production")),
+                 ("a", "Stage A vertical testing", ("stage_a", "usr_repair", "pvr_repair")),
+                 ("prod", "Stage B / production verticals", ("stage_b", "production")),
                  ("c", "C1 / C2", ("c1", "c2"))]
 
 
@@ -341,7 +341,7 @@ def _testing_map(tests: list[dict]) -> list[dict]:
         fam = next((k for k, _l, stages in TEST_FAMILIES if t["stage"] in stages), None)
         if not fam:
             continue
-        cluster, fmt = lab(raw.get("strategy_cluster")) or "Cluster not set", lab(raw.get("format"))
+        cluster, fmt = lab(raw.get("strategy_cluster")) or "Vertical not set", lab(raw.get("format"))
         key = (fam, cluster, fmt if fam == "qual" else "")
         g = groups.setdefault(key, {"label": cluster + (f" × {fmt}" if fam == "qual" and fmt else ""), "tests": [], "accounts": []})
         g["tests"].append(t["id"])
@@ -407,14 +407,14 @@ def parent_review(all_tests: list[dict], bs: dict, polaris: list[dict]) -> dict:
         {"key": "attention", "label": "Attention (Stage A: 2 of 3 ECs; strong EC = 1 of 2 RVs)", "counts_against": "test",
          **tally(sa, lambda t: nxt(t) in ("RUN_NEW_STAGE_A_TEST", "RERUN_INVALID_ATTENTION_WINDOW"),
                  lambda t: norm(t.get("evidence_result")) in ("A_PASS", "B_PASS"), lambda rows: None),
-         "note": "Child failure: new ECs in the same Cluster × Format."},
+         "note": "Child failure: new ECs in the same Vertical × Format."},
         {"key": "usr", "label": "Organic US / USR (Stage A and later, ≥30%)", "counts_against": "test",
          **tally(sa, lambda t: nxt(t) == "RUN_USR_REPAIR" or (t["stage"] == "usr_repair" and norm(t.get("gate_status")) in ("BELOW_TARGET", "FAIL")),
                  lambda t: t.get("usr") is not None and t["usr"] >= 30, lambda rows: next((t["usr"] for t in rows if t.get("usr") is not None), None)),
          "note": "A distribution repair (Outfit, Background, Presentation); never an ICP vote on its own."},
         {"key": "pvr", "label": "PVR on PVR-gated reads (Stage B and later, <2.5%)", "counts_against": "position",
          **tally(sa, pvr_miss, lambda t: gated(t) and t["pvr"] >= 2.5, lambda rows: next((t["pvr"] for t in rows if t.get("pvr") is not None), None)),
-         "note": "No PVR repair (Vincent 2026-10-28). Counts toward POS-02 per distinct Cluster: attention + organic US ≥30% passed, ≥3,000 reach, PVR <2.5%."},
+         "note": "No PVR repair (Vincent 2026-10-28). Counts toward POS-02 per distinct vertical: attention + organic US ≥30% passed, ≥3,000 reach, PVR <2.5%."},
         {"key": "subs", "label": "Subscribers per 1M views (≥400)", "counts_against": "business", "fails": 0, "passes": 0,
          "latest": subs, "tests": [], "note": "Selling metric (Polaris): tracked for the business, never used to change the ICP or Position."},
         {"key": "buyers", "label": "First buyers per 1M views (≥48)", "counts_against": "business", "fails": 0, "passes": 0,
@@ -424,7 +424,7 @@ def parent_review(all_tests: list[dict], bs: dict, polaris: list[dict]) -> dict:
     # Position: one ladder per Strategy Cluster that reached Stage A.
     clusters: dict = {}
     for t in sa:
-        c = clusters.setdefault(t.get("cluster") or "Cluster not set", {"cluster": t.get("cluster") or "Cluster not set", "tests": [],
+        c = clusters.setdefault(t.get("cluster") or "Vertical not set", {"cluster": t.get("cluster") or "Vertical not set", "tests": [],
                                                                          "a_pass": False, "pvr_read": None, "usr_repair": None,
                                                                          "usr_ok": False, "step": "Stage A running"})
         c["tests"].append(t["id"])
@@ -453,16 +453,16 @@ def parent_review(all_tests: list[dict], bs: dict, polaris: list[dict]) -> dict:
                   "working" if any(c["pvr_read"] == "passed" for c in clusters.values()) or (
                       not pos_fail and any(c["a_pass"] for c in clusters.values())) else
                   "watch" if pos_fail or any(c["pvr_read"] == "running" for c in clusters.values()) else "too_early")
-    pos_note = {"review": "Two distinct Clusters pass attention + organic US ≥30% with ≥3,000 reach and stay under PVR 2.5% "
+    pos_note = {"review": "Two distinct verticals pass attention + organic US ≥30% with ≥3,000 reach and stay under PVR 2.5% "
                           "(no PVR repair): POS-02 may be started (Strategist drafts, Vincent decides).",
-                "working": "A Cluster passed Stage A or holds PVR ≥2.5% on this Position: keep it and add challengers.",
-                "watch": f"{len(pos_fail)} of 2 Clusters under PVR 2.5% on a passing read; a second one would open POS-02.",
+                "working": "A vertical passed Stage A or holds PVR ≥2.5% on this Position: keep it and add challengers.",
+                "watch": f"{len(pos_fail)} of 2 verticals under PVR 2.5% on a passing read; a second one would open POS-02.",
                 "too_early": "No Stage A read yet. Qualification results judge accounts, never the Position."}[pos_status]
 
     # ICP (owner rule: desire test). Per Stage A+ Cluster: is the right audience reached, and do Reels on ICP-01's desire hold
     # against the best alternative-desire Reels? Rows come from each test's entered Reels (read rows with a "desire" tag).
     def _desire_read(c):
-        rows = [r for t in sa if (t.get("cluster") or "Cluster not set") == c["cluster"]
+        rows = [r for t in sa if (t.get("cluster") or "Vertical not set") == c["cluster"]
                 for r in ((t.get("read") or {}).get("rows_detail") or []) if r.get("status") != "removed" and _num(r.get("reach"))]
         us = [r for r in rows if _num(r.get("us_pct")) is not None]
         usr = round(sum(_num(r["reach"]) * _num(r["us_pct"]) for r in us) / sum(_num(r["reach"]) for r in us), 1) if us else None
@@ -496,20 +496,20 @@ def parent_review(all_tests: list[dict], bs: dict, polaris: list[dict]) -> dict:
         elif verdict == "icp_holds":
             icp_hold.append(c)
     icp_status = ("review" if len(icp_fail) >= 2 else "watch" if icp_fail else "working" if icp_hold else "too_early")
-    icp_note = {"review": "In two distinct Clusters the right audience preferred another desire over ICP-01's: a new ICP may be started.",
+    icp_note = {"review": "In two distinct verticals the right audience preferred another desire over ICP-01's: a new ICP may be started.",
                 "working": "With the right audience reached, Reels on ICP-01's desire hold against the alternatives: the ICP holds.",
-                "watch": "One Cluster's audience preferred another desire over ICP-01's; a second Cluster would open an ICP change.",
+                "watch": "One vertical's audience preferred another desire over ICP-01's; a second vertical would open an ICP change.",
                 "too_early": "No desire read yet: Stage A Reels tagged ICP-01 vs an alternative desire (≥3 each) decide it. "
                              "Qualification and organic US never do."}[icp_status]
 
     requirements = [
         {"layer": "position", "title": "Change the Position (POS-02)", "need": "The right audience is reached but doesn't want more of her: "
-         "PVR <2.5% at equal age with ≥3,000 reach in 2 distinct Clusters, each with passing attention and organic US ≥30% "
+         "PVR <2.5% at equal age with ≥3,000 reach in 2 distinct verticals, each with passing attention and organic US ≥30% "
          "(no PVR repair step, Vincent 2026-10-28); tracking and account checks pass.",
-         "progress": len(pos_fail), "needed": 2, "unit": "Strategy Clusters under PVR 2.5% on a passing Stage B+ read",
+         "progress": len(pos_fail), "needed": 2, "unit": "verticals under PVR 2.5% on a passing Stage B+ read",
          "ready": pos_status == "review", "ladder": list(clusters.values())},
         {"layer": "icp", "title": "Change the ICP (ICP-02)", "need": PARENT_RULES["icp"],
-         "progress": len(icp_fail), "needed": 2, "unit": "Strategy Clusters where the right audience preferred another desire",
+         "progress": len(icp_fail), "needed": 2, "unit": "verticals where the right audience preferred another desire",
          "ready": icp_status == "review", "ladder": icp_rows},
         {"layer": "economics", "title": "Retire the Position on economics", "need": "≥2 mature 30-day cohorts miss your NET/1M and margin limits, "
          "with a stronger matched challenger.", "progress": 0, "needed": 2, "unit": "mature 30-day cohorts missing your NET/1M and margin",
@@ -587,7 +587,7 @@ def _phase(c: dict, entered, first_published) -> dict:
 
 
 def _declared(c: dict, key: str):
-    """A test's declared Strategy Cluster or Format label (from its own record)."""
+    """A test's declared vertical or Format label (from its own record)."""
     v = c.get(key)
     if v is None:
         try:
@@ -996,14 +996,14 @@ def _tasks(accounts: list[dict], tests: list[dict], now: datetime, all_tests: li
                     out.append({"id": f"stage-a:{t['id']}", "owner": "you", "kind": "test", "target": t["id"],
                                 "title": f"Set up Stage A for {t['handle']} (Macro 3.5)",
                                 "detail": "Qualified" + (" by your decision" if r["decision"] else "")
-                                          + ": choose its Strategy Cluster (each Stage A account tests a different one). Codex then runs "
-                                            f"python -m core.test_reels stage-a --account {t['handle']} --cluster \"<Cluster>\" (baseline frozen "
+                                          + ": choose its vertical (each Stage A account tests a different one). Codex then runs "
+                                            f"python -m core.test_reels stage-a --account {t['handle']} --cluster \"<vertical>\" (baseline frozen "
                                             "from the qualification Reels, Tester role) and builds " + _design_text(stage="stage_a") + "."})
                 elif not ((staged.get("qualification_read") or {}).get("rows")):
                     sc = staged.get("strategy_cluster") or {}
                     out.append({"id": f"batch:{staged['id']}", "owner": "codex", "kind": "test", "target": staged["id"],
                                 "title": f"Build and pre-assign the Stage A batch for {t['handle']} ({staged['id']})",
-                                "detail": f"Cluster {sc.get('label') if isinstance(sc, dict) else sc}: {_design_text(staged)}. Schedule them in "
+                                "detail": f"Vertical {sc.get('label') if isinstance(sc, dict) else sc}: {_design_text(staged)}. Schedule them in "
                                           f"Zernio, then python -m core.test_reels assign --test {staged['id']} --post POST_ID:EC_ID:RV_ID for each, "
                                           "and tag each Reel's desire (icp or the alternative)."})
             elif q and str(t["gate_status"] or "").upper().replace("_", " ") == "BELOW TARGET" and not r["decision"]:
@@ -1031,7 +1031,7 @@ def _tasks(accounts: list[dict], tests: list[dict], now: datetime, all_tests: li
 
 
 def _lesson_tasks() -> list[dict]:
-    """Owner 2026-10-19: every decided Test gets a takeaway (skill test-lesson-analysis), then cluster evidence."""
+    """Owner 2026-10-19: every decided Test gets a takeaway (skill test-lesson-analysis), then vertical evidence."""
     try:
         camps = json.loads((ROOT / "state" / "campaigns.json").read_text(encoding="utf-8"))
         camps = camps if isinstance(camps, list) else camps.get("campaigns", [])
@@ -1051,7 +1051,7 @@ def _lesson_tasks() -> list[dict]:
             out.append({"id": f"lesson:{c['id']}", "owner": "codex", "kind": "test", "target": c["id"],
                         "title": f"Write the takeaway for {c.get('name') or c['id']}",
                         "detail": "Dot drafts it with the skill test-lesson-analysis (recompute USR, coverage, verdict); the owner "
-                                  "approves before marketing_test_learning_note records it, then the cluster evidence is checked."})
+                                  "approves before marketing_test_learning_note records it, then the vertical evidence is checked."})
     return out
 
 
@@ -1071,6 +1071,14 @@ def build(*, include_work_plan=True) -> dict:
     for t in all_tests:
         if t.get("next_action") == "ASSIGN_TESTER_ROLE" and _stage_a_of(t.get("profile_id")):
             t["next_action"], t["next_action_label"] = "STAGE_A_SET_UP", "Qualified: Stage A is set up"
+    try:   # mk1127 (Vincent 2026-11-27 "Yes, fix all"): a Production Test names its work ticket (the HoleOS task_id the
+        import production_autorelease as _AR   # Producer's bridge_draft_job needs); the connector's Test detail shows this row
+        _tc = {}
+        for t in all_tests:
+            if t.get("stage") == "production":
+                t["task_id"] = _AR.task_for_test(t["id"], _tc)
+    except Exception:  # noqa: BLE001  the ticket is extra; the snapshot never depends on it
+        pass
     # Today works from in-progress tests only; planned and failed ones stay on the Tests board under their filter.
     tests = [t for t in all_tests if t["phase"] == "in_progress"]
     phases = {k: sum(1 for t in all_tests if t["phase"] == k) for k in ("in_progress", "planned", "ready", "failed")}
@@ -1340,7 +1348,7 @@ def _test_md(t: dict) -> list[str]:
     out = [f"## Test {t['id']} · {t['handle']}",
            f"- Stage: {_words(t['stage'])} ({lane['macro'] if lane else '—'}) · Gate status: {t['gate_status'] or '—'}"
            f" · Evidence: {t['evidence_result'] or '—'} · Next action: {t['next_action'] or '—'} ({t['next_action_label']})",
-           f"- Cluster × Format: {t['cluster'] or '—'} × {t['format'] or '—'} · Role: {t['role'] or '—'} · Since {t['start'] or '—'}",
+           f"- Vertical × Format: {t['cluster'] or '—'} × {t['format'] or '—'} · Role: {t['role'] or '—'} · Since {t['start'] or '—'}",
            f"- Sample: {_fmt(t['total'])} Reels · reach {_fmt(t['combined_reach'], empty='not read yet')}"
            + (f" / {t['reach_target']:,}" if t.get('reach_target') else " (no reach floor; 100+ views per Reel)")
            + f" · organic US {_fmt(t['usr'], '%', 'not read yet')} / {t['usr_target']}%"
@@ -1413,7 +1421,7 @@ def _ec_md(ec_id: str) -> list[str]:
     stage = card.get("stage") or ""
     direct = stage in ("account_qualification", "stage_a", "source_preparation") or (card.get("source_fidelity") or {}).get("adaptation_mode") == "direct_copy"
     out = [f"## EC {card.get('id')} · {w.get('title') or ''}",
-           f"- Stage: {_words(stage)} · Cluster: {card.get('strategy_cluster') or '—'} · Format: {w.get('format_label') or card.get('format') or '—'}"
+           f"- Stage: {_words(stage)} · Vertical: {card.get('strategy_cluster') or '—'} · Format: {w.get('format_label') or card.get('format') or '—'}"
            f" · Status: {w.get('status') or card.get('status') or '—'}",
            f"- Tests: {', '.join(a.get('test_id', '') for a in (w.get('test_assignments') or [])) or 'not assigned'}"
            f" · Source: {w.get('source_url') or (card.get('source_fidelity') or {}).get('primary_source_url') or '—'}",
@@ -1537,11 +1545,11 @@ def brief(state: dict | None = None, test_id: str = "", ec_id: str = "", review:
         p = s.get("pipeline") or {}
         out += ["", "## Reel pipeline", " · ".join(f"{k} {p.get(k, 0)}" for k in ("draft", "review", "approved", "in_progress", "produced", "published"))]
         st = s["strategy"]
-        out += ["", "## Accounts", "| Account | Mode | Job | Stage | Clusters | Active test | Destination |", "|---|---|---|---|---|---|---|"]
+        out += ["", "## Accounts", "| Account | Mode | Job | Stage | Verticals | Active test | Destination |", "|---|---|---|---|---|---|---|"]
         out += [f"| {a['handle']} ({a['id']}) | {a['mode']} | {a['job']} | {_words(a['stage'])} | {a['slots_used'] if a['slots_used'] is not None else '—'}/{a['slots_limit']}"
                 f" | {a['test_id'] or '-'} | {a['destination'] or '-'}{'' if a['route_ok'] or not a.get('bio_link_required', True) else ' (route needs mapping)'} |" for a in s.get("accounts") or []]
         out += ["", "## Locked strategy", f"ICP {st['icp'] or '—'} · Position {st['position'] or '—'} · Brand Core {st['brand_core'] or '—'}"
-                f" · Cluster {st['cluster'] or '—'} · Format {st['format'] or '—'} · {st['accounts']} accounts"]
+                f" · Vertical {st['cluster'] or '—'} · Format {st['format'] or '—'} · {st['accounts']} accounts"]
         lane = next((L for L in LANES if L["macro"] == f"Macro {m['n']}"), None)
         if lane:
             out += ["", f"## Rules for the current stage ({lane['title']})"] + [f"{i}. {r}" for i, r in enumerate(lane["rules"], 1)]

@@ -1,4 +1,4 @@
-"""v186 scraper rules: only Reels posted in the last 30 days (date must be read), never duplicates, skip reposts."""
+"""v186 scraper rules: only Reels posted in the last 90 days (v201) (date must be read), never duplicates, skip reposts."""
 import calendar
 import json
 import sys
@@ -18,9 +18,9 @@ NOW = calendar.timegm(time.strptime("2026-10-26T12:00:00", "%Y-%m-%dT%H:%M:%S"))
 
 
 class Keep(unittest.TestCase):
-    def test_only_dated_last_30_days(self):
+    def test_only_dated_last_90_days(self):
         rows = [{"url": "fresh_outlier", "multiplier": 4.0, "created_at": "2026-10-20T10:00:00.000Z"},
-                {"url": "old_outlier", "multiplier": 9.0, "created_at": "2026-09-01T10:00:00.000Z"},
+                {"url": "old_outlier", "multiplier": 9.0, "created_at": "2026-07-01T10:00:00.000Z"},
                 {"url": "fresh_perf", "multiplier": 1.6, "created_at": "2026-09-28T10:00:00.000Z"},
                 {"url": "undated", "multiplier": 5.0}]
         self.assertEqual(["fresh_outlier", "fresh_perf"], [p["url"] for p in B.keep_set(rows, now=NOW)])

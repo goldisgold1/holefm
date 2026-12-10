@@ -1,0 +1,167 @@
+{
+  "version": "5.0",
+  "source": "Audited from n=150 natively watched IG Reels outliers (442K-14.8M views) + acoustic/WPS measurements",
+  "measured_pacing_benchmarks": {
+    "fast_rant": {
+      "real_wps_range": [3.2, 4.1],
+      "target_wps": 3.4,
+      "word_budgets": {
+        "6": [18, 23],
+        "8": [25, 31],
+        "10": [30, 38],
+        "15": [46, 58]
+      },
+      "default_speed_multiplier": 1.07,
+      "trim_pauses_over_sec": 0.32,
+      "notes": "Zero slow ellipses. Rapid-fire Gen-Z conversational bursts, self-interruptions, rhetorical pushback, vocal spikes."
+    },
+    "punchy_tease": {
+      "real_wps_range": [2.7, 3.3],
+      "target_wps": 3.0,
+      "word_budgets": {
+        "6": [16, 21],
+        "8": [22, 27],
+        "10": [26, 33],
+        "15": [40, 49]
+      },
+      "default_speed_multiplier": 1.05,
+      "trim_pauses_over_sec": 0.36,
+      "notes": "Snappy, cheeky, natural fast cadence; optional abrupt cutoff right before the punchword for infinite loop replay."
+    },
+    "intimate_asmr": {
+      "real_wps_range": [1.8, 2.4],
+      "target_wps": 2.1,
+      "word_budgets": {
+        "6": [11, 15],
+        "8": [15, 20],
+        "10": [19, 25],
+        "15": [28, 36]
+      },
+      "default_speed_multiplier": 1.0,
+      "trim_pauses_over_sec": 0.75,
+      "notes": "Only for soft GF warmth, date-outfit checks, or bedtime whisper POV (DZp07h3hnno 4.06M, Db1JA5DBA0b 865K)."
+    }
+  },
+  "formats": {
+    "talking_hot_take_rant": {
+      "label": "Fast-Paced Unfiltered Hot-Take Car/Room Rant",
+      "default_pace": "fast_rant",
+      "default_duration": 10,
+      "default_audio_env": "car_night",
+      "real_benchmarks": [
+        "DWiJGj0DFlO (4.34M, 194x, 3.68 w/s): Opens immediately mid-opinion taking a polarizing stance ('I don't understand girls who hate...'), bursts into enthusiastic defense, mimics an imaginary hater in a mocking voice, then deadpans 'What is wrong with you?'",
+        "DWugBMdErdH (2.20M, 98x, 4.10 w/s): Opens with an outrageous conditional claim + rapid-fire 'I don't care!', acts out a critic's objection, shuts it down ('No? Maybe he just...'), leans into lens with wide-eyed intensity."
+      ],
+      "structural_rules": [
+        "Drop straight into a bold, slightly unhinged, polarizing opinion or confession at 0.0s.",
+        "Include ONE quick pushback against an imaginary critic ('And don't tell me...', 'No because why do people act like...') — creates instant argument energy.",
+        "Use messy real spoken syntax: contractions, quick self-corrections ('like— no seriously'), rapid-fire bursts, ZERO neat two-word tagline closers."
+      ]
+    },
+    "talking_girl_code_expose": {
+      "label": "Girl-Code Confession / Exposing the Flimsy Excuse",
+      "default_pace": "fast_rant",
+      "default_duration": 10,
+      "default_audio_env": "car_night",
+      "real_benchmarks": [
+        "Reel #7 (charger excuse): Girl exposes or transparently plays out the fake excuse girls use to go back to a guy's place ('forgot my charger') so she stays over.",
+        "DeaOCliv2vT (1.13M): Casual conversational confession delivered like a real voice note — rambling natural run-on syntax, never stiff or begging."
+      ],
+      "structural_rules": [
+        "NEVER sound like a thirst-bot begging him ('come up', 'stay anyway', 'crash here tonight').",
+        "Either EXPOSE the girl-code playbook straight to guys ('Men really think it's a coincidence when a girl leaves her...') OR act out the ridiculously transparent excuse with deadpan 100% innocence while letting the audience catch the lie.",
+        "Sound like a messy 20yo spilling tea to her friend or teasing a guy on FaceTime."
+      ]
+    },
+    "talking_double_meaning_cutoff": {
+      "label": "Deadpan Double-Meaning / Abrupt Cutoff Loop",
+      "default_pace": "punchy_tease",
+      "default_duration": 6,
+      "default_audio_env": "car_day",
+      "real_benchmarks": [
+        "DaQ_HiRt1E5 (442K, 60.9x, 3.06 w/s, 6.5s, 0% dead air): 'Coke's gonna ruin your nose, alcohol's gonna ruin your liver. But me? I'm gonna ruin your—' [ABRUPT CUT BEFORE PUNCHWORD].",
+        "DeaOCliv2vT (1.13M): 'I know you're busy, just a reminder to add me to your list of things to do... maybe put me at the top of the list, I don't know, seems pretty important to me.'"
+      ],
+      "structural_rules": [
+        "Keep it razor-tight (6-8s, zero dead air). Build a 2-step innocent parallel setup, then pivot into an unmistakable PG-13 double meaning — OR cut abruptly right before the final word so comments finish it.",
+        "ZERO heavy-handed explaining after the punchline."
+      ]
+    },
+    "talking_comment_trap": {
+      "label": "Visual/Verbal Comment Trap & Distraction Bait",
+      "default_pace": "punchy_tease",
+      "default_duration": 8,
+      "default_audio_env": "car_day",
+      "real_benchmarks": [
+        "QA Reel #6 ('which hand had two rings?'): Casual visual distraction while asking an innocent memory/detail question — comments flood with guys admitting they didn't look at her hands.",
+        "DW7JhjFkv5j (2.27M): Forces a binary choice ('which one you picking?')."
+      ],
+      "structural_rules": [
+        "Set up a playful quiz, binary choice, or 'bet you weren't paying attention' trap that practically forces viewers to rewatch AND comment an answer."
+      ]
+    },
+    "talking_gf_warmth_pov": {
+      "label": "Intimate Girlfriend Warmth / Date Check / Bedtime POV",
+      "default_pace": "intimate_asmr",
+      "default_duration": 10,
+      "default_audio_env": "bedroom",
+      "real_benchmarks": [
+        "DZp07h3hnno (4.06M, 32.5x): Low-angle POV cozy sweatshirt, whispered ASMR comfort ('Shhh, you should fall asleep okay? You don't have to move or do anything...').",
+        "Db1JA5DBA0b (865K, 17.5x): Parked car date check ('Would you like it if I wore this cute little pink top on our date and had my hair like this?...').",
+        "DbwT9iqhGu5 (643K, 13.0x): 'There you are... I just wanted to tell you how important you are to me.'"
+      ],
+      "structural_rules": [
+        "Zero sarcasm, zero edgy banter, zero two-word sassy closers. 100% warm, tender, slightly shy personal affection directed right at the viewer."
+      ]
+    },
+    "skit_pov_offcam_guy": {
+      "label": "Solo Girl + Off-Camera POV Male Voice Skit (1-2 Shots)",
+      "default_pace": "fast_rant",
+      "default_duration": 10,
+      "default_audio_env": "car_day",
+      "real_benchmarks": [
+        "C1H7-1rvv0S (14.8M, 310.4x): Enters room, asks off-cam POV guy 'Hey, can I sit here?' — escalates flirtatious proximity while he barely gets a word out.",
+        "DgBD1TEkY9v (559K, 34.5x): Gets into passenger seat, buckles seatbelt right between cleavage, catches silent POV driver staring ('Are you gonna drive?').",
+        "De1l0NNytHW (196K): Opens door mid-sentence ('Hey the Uber's—'), off-cam guy snaps 'Don't you knock?', she covers eyes while still peeking."
+      ],
+      "structural_rules": [
+        "ONLY ONE PERSON (the creator) is ever visible on camera; the guy is strictly an off-camera POV voice (short 2-6 word reactive lines) or silent POV camera.",
+        "Write crisp back-and-forth beat dialogue with physical staging cue per beat (1-2 shots max)."
+      ]
+    },
+    "skit_2shot_hypocrisy": {
+      "label": "2-Shot Hard-Cut Hypocrisy / Bait-and-Switch Skit",
+      "default_pace": "fast_rant",
+      "default_duration": 10,
+      "default_audio_env": "car_night",
+      "real_benchmarks": [
+        "Dfc7G8RvqJu (656K, 7.8x): Shot 1 (5s) rants indignantly about a guy's audacious late-night text ('Like what goes through these men's heads?!') -> Hard cut Shot 2 (5s) she is already grabbing her keys / putting on lip gloss heading straight over."
+      ],
+      "structural_rules": [
+        "Exactly 2 contrasting shots (Shot 1: ~5-6s outraged/principled claim; Shot 2: ~4-5s immediate visual/verbal contradiction catching her folding instantly).",
+        "Shot 1 and Shot 2 MUST change framing/location/action sharply so the hard cut lands like comedy."
+      ]
+    },
+    "pose_text_hook": {
+      "label": "Zero-Speech Visual Pose + Viral On-Screen Text Hook",
+      "default_pace": "punchy_tease",
+      "default_duration": 6,
+      "default_audio_env": "calm_music",
+      "real_benchmarks": [
+        "DT6dIGGEZyO (2.39M, 405.9x): Cozy bedroom close-up, warm smile + half-heart gesture + hilarious reassuring on-screen text over trending music.",
+        "DZVY3R8h9dt (1.50M, 12.1x): Pointing at floating duration guesses ('1 hr / 45 mins / 20 mins') mouthing 'Nope!' to hook audio."
+      ],
+      "structural_rules": [
+        "Zero or <=3 spoken words. Carry 100% of the hook via a razor-sharp 1-2 line on-screen POV text + specific facial micro-acting beat."
+      ]
+    }
+  },
+  "banned_ai_closer_cliches": [
+    "poor me", "poor you", "big sacrifice", "tiny favor", "total hassle",
+    "so unfair", "so annoying", "how tragic", "real tragic", "how inconvenient",
+    "rough life", "your call", "your loss", "no debate", "be honest",
+    "be for real", "earn it", "i'm patient", "your move", "just saying",
+    "fair warning", "good luck", "try me", "bold move", "plot twist",
+    "case closed", "problem solved", "simple math", "easy fix", "my rules"
+  ]
+}

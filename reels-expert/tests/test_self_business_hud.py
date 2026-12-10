@@ -20,7 +20,8 @@ class ConquerProgress(unittest.TestCase):
         source = {'control': {'accounts': [{'id': 'acct-a', 'label': '@synthetic'}], 'business_state': {
             'active_icp': {'id': 'ICP-01'}, 'active_position': {'id': 'POS-01'}, 'active_brand_core': {'id': 'BC-01'}}},
             'camps': {'campaigns': [{'id': 'a-test'}]}, 'ws': {}}
-        with patch.object(OS, '_sources', return_value=source), patch.object(OS, '_test_row', return_value=row), \
+        with patch.object(OS, '_qualified_needed', return_value=3), \
+             patch.object(OS, '_sources', return_value=source), patch.object(OS, '_test_row', return_value=row), \
              patch.object(OS, '_tasks', return_value=[]), patch.object(OS, '_goal_tasks', return_value=[]), \
              patch.object(OS, '_testing_map', return_value=[]), patch.object(OS, 'parent_review', return_value={}), \
              patch.dict(sys.modules, {'polaris': types.SimpleNamespace(cached=lambda *_: None), 'team': types.SimpleNamespace(assign=lambda rows: rows)}):

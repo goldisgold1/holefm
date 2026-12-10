@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat review</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#26313d;--head:#2c3a4b;--mut:#55626f;--line:#b9c2cc;--red:#b3261e;--green:#1e6b33;--gold:#8a6100;--goldbar:#c98a00;--goldbg:#fdf3d4;--paper:#f4f2ea;--cond:"Barlow Condensed","Arial Narrow",sans-serif}
+body{margin:0;background:var(--paper);font:500 14px/1.45 system-ui,sans-serif;color:var(--ink);padding:16px}
+.wrap{max-width:1120px;margin:0 auto}
+h1{font:700 22px var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--head);margin:0 0 2px}
+.note{font-size:13px;color:var(--mut);margin:0 0 12px}
+h2{font:700 13px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--head);margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--head);display:flex;gap:6px}
+h2:before{content:"\2605";color:var(--red)}h2 span{flex:1}h2 em{font-style:normal;color:var(--mut);letter-spacing:.06em}
+.box{background:#fff;border:1px solid var(--line);padding:10px 12px;margin-bottom:10px}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px}
+.t{border:1px solid var(--line);border-top:4px solid var(--mut);padding:6px 8px;background:#fafaf7;min-width:0}
+.t i{display:block;font:700 10.5px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-style:normal}
+.t b{display:block;font:700 18px/1.2 system-ui;font-variant-numeric:tabular-nums}
+.t u{display:block;text-decoration:none;font-size:12px;color:var(--mut)}
+.t.ok{border-top-color:var(--green)}.t.bad{border-top-color:var(--red)}
+.row{display:grid;grid-template-columns:170px 1fr auto;gap:10px;align-items:center;border-bottom:1px dashed var(--line);padding:6px 0}
+.row i{font:700 11px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-style:normal}
+.act{display:flex;gap:6px;flex-wrap:wrap}
+button{font:700 12px var(--cond);letter-spacing:.1em;text-transform:uppercase;min-height:44px;padding:0 12px;border:2px solid var(--head);background:#fff;color:var(--head);cursor:pointer}
+button.go{background:var(--head);color:#fff}button.no{border-color:var(--red);color:var(--red)}button:disabled{opacity:.45;cursor:default}
+.tabs{display:flex;gap:4px;margin:0 0 10px;flex-wrap:wrap}.tabs button[aria-pressed=true]{background:var(--head);color:#fff}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.pair div{border:1px solid var(--line);background:#fff;padding:10px;min-height:60px;white-space:pre-wrap}
+.ask{border:2px solid var(--goldbar);background:var(--goldbg)}
+.chat{font-size:13px;background:#fafaf7;border:1px solid var(--line);padding:8px;margin-top:6px;white-space:pre-wrap}
+.empty{color:var(--mut);font-size:13px;padding:4px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:4px 8px 4px 0;border-bottom:1px dashed var(--line)}th{font:700 11px var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.err{color:var(--red);font-weight:600}
+:focus-visible{outline:3px solid #6a3fb5;outline-offset:2px}
+@media (max-width:760px){.row{grid-template-columns:1fr}.pair{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1 id="title">Chat review</h1>
+<p class="note">Once a week, about 30 minutes. A number below its sample says "still collecting n/N" and is not judged yet. Only proposals need your yes; everything the loop did by itself has a Remove.</p>
+<div class="tabs" id="tabs"></div>
+<div id="main"><p class="empty">Loading…</p></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let csrf='',creator=new URLSearchParams(location.search).get('creator')||'',data=null;
+async function api(path,body){const r=await fetch(path,body===undefined?{credentials:'same-origin'}:{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-holeai-csrf':csrf},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j;}
+const S=s=>s?(s.state==='collecting'?s.text:`${s.n} of ${s.d} · ${Math.round((s.rate||0)*1000)/10}%`):'not on record';
+const tile=(label,value,sub,cls='')=>`<div class="t ${cls}"><i>${esc(label)}</i><b>${esc(value)}</b><u>${esc(sub)}</u></div>`;
+const mark=(s,m,lower)=>!s||s.state==='collecting'?'':((lower?(s.rate<=m):(s.rate>=m))?'ok':'bad');
+const usd=x=>x==null?'not on record':'$'+(Math.round(x*100)/100).toLocaleString();
+function render(){const d=data,k=d.kpis,h=d.human;
+  $('#title').textContent=`Chat review · week of ${d.weekOf}`;
+  $('#tabs').innerHTML=d.models.length>1?d.models.map(m=>`<button aria-pressed="${m.id===d.creatorId}" data-c="${esc(m.id)}">${esc(m.name)}</button>`).join(''):'';
+  let html=`<h2><span>1 · Results</span><em>first PPV read at ${d.samples.firstPpv} fans · repeat at ${d.samples.repeat} first buyers</em></h2><div class="k">`
+   +tile('Fans who chatted',k.fans.chatted,`AI ${k.fans.ai} · handoff ${k.fans.handoff} · people ${k.fans.human}`)
+   +tile('First PPV buyers',`${k.firstPpv.n} / ${k.firstPpv.d}`,`${S(k.firstPpv)} · AI sold ${k.firstPpv.byAi}`,mark(k.firstPpv,0.12))
+   +tile('Repeat · all',`${k.repeat.all.n} / ${k.repeat.all.d}`,S(k.repeat.all),mark(k.repeat.all,0.3))
+   +tile('Repeat · human chatter',`${k.repeat.human.n} / ${k.repeat.human.d}`,S(k.repeat.human),mark(k.repeat.human,0.3))
+   +tile('Repeat · AI alone',`${k.repeat.aiAlone.n} / ${k.repeat.aiAlone.d}`,S(k.repeat.aiAlone),mark(k.repeat.aiAlone,0.3))
+   +tile('Whales (over $200)',k.whales,'R-WHALE')
+   +tile('PPV revenue',usd(k.ppvUsd),`AI ${usd(k.usdAi)} · people ${usd(k.usdHuman)} · tips ${usd(k.tipUsd??0)} · per fan (PPV + tips, after fees) ${usd(k.perFanUsd)}`)
+   +tile('AI cost per AI sale',d.cost.perSaleUsd!=null?usd(d.cost.perSaleUsd):d.cost.aiSales===0?'no AI sale yet':'not on record',`AI spend 30 d ${usd(d.cost.aiSpendUsd)}`)
+   +(k.other?tile('Telegram (not judged)',`${k.other.telegram.buyers} / ${k.other.telegram.chatted}`,`buyers / chats · ${usd(k.other.telegram.ppvUsd)} · ${k.other.flaggedStacked} flagged Stacked chats left out`):'')
+   +(k.noChat?tile('Stacked sales with no chat',k.noChat.sales,`${usd(k.noChat.usd)}${k.noChat.tips?` · ${k.noChat.tips} tips ${usd(k.noChat.tipUsd)}`:''}`):'')
+   +tile('Month-1 renewal','on hole.fm','R-RENEWAL: rate at 30 due')+`</div>`;
+  html+=`<div class="box"><table><tr><th>Fans arrived (week)</th><th>Chatted</th><th>First PPV</th><th>by AI</th><th>Repeat (of matured)</th><th>Revenue</th></tr>`
+   +(d.cohorts.length?d.cohorts.slice(-8).reverse().map(c=>`<tr><td>${esc(c.week)}</td><td>${c.chatted}</td><td>${c.firstPpv}</td><td>${c.firstByAi}</td><td>${c.repeat} / ${c.matured}</td><td>${usd(c.usd)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No fans yet</td></tr>')
+   +`</table><p class="note">hole.fm maps each week to the position version live then, so every POS gets its own money numbers.</p></div>`;
+  if(d.slow)html+=`<div class="box"><table><tr><th>Fan type</th><th>Fans</th><th>$ per fan, first 30 d</th><th>Still writing at 14 d</th><th>Bought again</th><th>Lifetime $ per fan</th></tr>`
+   +(d.slow.byType.length?d.slow.byType.map(x=>`<tr><td>${esc(x.type.replace('×',' · '))}</td><td>${x.fans}</td><td>${x.usd30==null?'not yet ('+x.matured30+' past 30 d)':usd(x.usd30)}</td><td>${x.staying14==null?'not yet':Math.round(x.staying14*100)+'% of '+x.base14}</td><td>${x.boughtAgain==null?'no buyer yet':Math.round(x.boughtAgain*100)+'% of '+x.buyers}</td><td>${x.ltv==null?'no fan yet':usd(x.ltv)+(x.ltvBuyer==null?'':' · '+usd(x.ltvBuyer)+' a buyer')}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No Stacked fans yet</td></tr>')
+   +`</table><p class="note">The slow numbers judge her selling dials (a tried dial is kept only if lifetime $ per fan does not drop either: lifetime value over rinsing); the fast reply score only judges her words.</p></div>`;
+  html+=`<div class="box"><table><tr><th>PPV item</th><th>Price</th><th>Offered</th><th>by AI</th><th>Sold</th><th>First buys</th><th>Bought again after</th></tr>`
+   +(d.items.length?d.items.map(x=>`<tr><td>${esc(x.item)} · ${x.media} media</td><td>${usd(x.price)}</td><td>${x.offers}</td><td>${x.offersAi}</td><td>${x.sold}</td><td>${x.firstBuys}</td><td>${x.repeatAfter}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">No PPV offered yet</td></tr>')+`</table></div>`;
+  html+=`<h2><span>2 · Does she sound like a girl?</span><em>verdict at ${d.samples.blind} pairs · human enough when you pick right 60% or less</em></h2><div class="k">`
+   +tile('Blind pairs',h?S(h.blind):'not on record',`${d.pairsWaiting} waiting for you`,h?mark(h.blind,0.6,true):'')
+   +tile('Judge agrees with you',h&&h.judge.calibrated?'trusted':'not trusted yet',h?S(h.judge.agree):'')
+   +tile('Style vs hers',h&&h.style?`${h.style.within} of ${h.style.of} marks`:'not on record','within ±15% (needs 300 bubbles each side)')
+   +tile('"Are you a bot"',h&&h.botAsksPer1000!=null?`${h.botAsksPer1000} per 1,000`:'not on record',`of ${h?h.fanMsgs:0} fan messages (needs 1,000)`)+`</div><div id="pairs"></div>`;
+  html+=`<h2><span>3 · What the loop changed by itself</span><em>each passed the test set first</em></h2><div class="box">`
+   +(d.learned?`<p class="note">Learned this week: ${d.learned.stacked} lines from Stacked chats · ${d.learned.telegramTicked} from Telegram chats you ticked · ${d.learned.telegramLeftOut} stored Telegram lines left out</p>`:'')
+   +(d.changes.length?d.changes.map(c=>`<div class="row"><i>${esc(c.kind.replace(/_/g,' '))}${c.count?' · '+c.count:''}</i><div>${esc(c.reason)} <span class="note">· ${esc(c.variable)} · by ${esc(c.by)}${c.undoneAt?' · removed':''}</span></div><div class="act">${c.undo&&!c.undoneAt&&c.by==='loop'?`<button class="no" data-undo="${esc(c.id)}">Remove</button>`:''}</div></div>`).join(''):'<p class="empty">Nothing changed this week.</p>')+`</div>`;
+  html+=`<h2><span>4 · The worst lost chats</span><em>where each died → which layer</em></h2>`+(d.doctor?`<div class="box"><b>${esc(d.doctor.headline)}</b>${d.doctor.steps.map((s,i)=>`<div class="row"><i>${i+1} · ${esc(s.name)} · ${esc(s.status)}</i><div>${esc(s.facts.join(' · '))}</div><div></div></div>`).join('')}</div>`:'')+`<div class="box">`
+   +(d.lost.length?d.lost.map(l=>`<div class="row"><i>${esc(l.tag.replace(/_/g,' '))}</i><div>${esc(l.layer)} · ${l.fanMsgs} messages from him · ${l.lostUsd?usd(l.lostUsd)+' PPV left open · ':''}path ${esc(l.path)}<div id="chat-${esc(l.conversationId)}"></div></div><div class="act"><button data-read="${esc(l.conversationId)}">Read chat</button></div></div>`).join(''):'<p class="empty">No lost chats this week.</p>')+`</div>`;
+  html+=`<h2><span>5 · Needs your yes</span><em>nothing here changes without you</em></h2><div class="box">`
+   +(d.proposals.length?d.proposals.map(p=>`<div class="row ask"><i>${esc(p.kind.replace(/_/g,' '))}</i><div><b>${esc(p.title)}</b><div class="note">${esc(p.why)} ${esc(p.evidence)}</div></div><div class="act"><button class="go" data-yes="${esc(p.id)}">Approve</button><button class="no" data-no="${esc(p.id)}">No</button></div></div>`).join(''):'<p class="empty">No proposals.</p>')+`</div>`;
+  const lb=d.labels;if(lb)html+=`<h2><span>7 · Is her read right?</span><em>trusted at 80% right over your last 50</em></h2><div class="box">`
+   +`<p class="note">${lb.trust.trusted?'Trusted':'Not trusted yet'} · ${esc(lb.trust.text)} · transactional fans who bought within 48 h: ${lb.auto.transactional.boughtWithin48h} of ${lb.auto.transactional.fans} · time wasters who later spent: ${lb.auto.timewaster.laterSpent} of ${lb.auto.timewaster.fans}</p>`
+   +(lb.sample.length?lb.sample.map(x=>`<div class="row"><i>${esc(x.tier)} · ${esc(x.style)}${x.need?' · '+esc(x.need):''}</i><div id="chat-${esc(x.conversationId)}"><button data-read="${esc(x.conversationId)}">Read chat</button></div><div class="act"><button class="go" data-label="${esc(x.id)}" data-conv="${esc(x.conversationId)}" data-right="1">Right</button><button class="no" data-label="${esc(x.id)}" data-conv="${esc(x.conversationId)}" data-right="0">Wrong</button></div></div>`).join(''):'<p class="empty">No new labels this week.</p>')+`</div>`;
+  html+=`<p><button class="go" id="done" ${d.reviewDue?'':'disabled'}>${d.reviewDue?'Mark week reviewed':'Reviewed this week'}</button> <span id="msg" class="note"></span></p>`;
+  $('#main').innerHTML=html;loadPairs();}
+async function loadPairs(){const box=$('#pairs');const {pairs}=await api(`/api/chat-loop/pairs?creator=${encodeURIComponent(data.creatorId)}&n=20`);
+  if(!pairs.length){box.innerHTML='<p class="empty">No pairs waiting. Pairs come from drafts a person replaced and from the paid pair run.</p>';return;}
+  const p=pairs[0];box.innerHTML=`<div class="box"><b>Which one did a person write?</b> <span class="note">${pairs.length} waiting</span>
+   <div class="pair"><div>${esc(p.a.join('\n'))}</div><div>${esc(p.b.join('\n'))}</div></div>
+   <div class="act"><button data-pick="a" data-pair="${esc(p.id)}">Left</button><button data-pick="b" data-pair="${esc(p.id)}">Right</button></div></div>`;}
+async function load(){try{const s=await api('/api/auth/status');csrf=s.csrf||'';data=await api('/api/chat-loop/weekly'+(creator?`?creator=${encodeURIComponent(creator)}`:''));creator=data.creatorId;render();}
+  catch(e){$('#main').innerHTML=`<p class="err">${esc(e.message)}</p>`;}}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  try{b.disabled=true;
+    if(b.dataset.c){creator=b.dataset.c;return load();}
+    if(b.dataset.undo){await api(`/api/chat-loop/changes/${b.dataset.undo}/undo`,{});return load();}
+    if(b.dataset.yes||b.dataset.no){await api(`/api/chat-loop/proposals/${b.dataset.yes||b.dataset.no}`,{approve:!!b.dataset.yes});return load();}
+    if(b.dataset.pick){const r=await api(`/api/chat-loop/pairs/${encodeURIComponent(b.dataset.pair)}`,{pick:b.dataset.pick});$('#msg').textContent=r.correct?'You picked the person.':'That one was the bot.';return loadPairs();}
+    if(b.dataset.read){const {messages}=await api(`/api/chat-loop/lost/${encodeURIComponent(b.dataset.read)}`);
+      document.getElementById('chat-'+b.dataset.read).innerHTML=`<div class="chat">${messages.map(m=>`<b>${esc(m.role==='fan'?'him':m.role==='ai'?'bot':'person')}:</b> ${esc(m.text)}`).join('\n')}</div>`;return;}
+    if(b.dataset.label){await api(`/api/chat-loop/labels/${encodeURIComponent(b.dataset.label)}`,{creator:data.creatorId,conversationId:b.dataset.conv,right:b.dataset.right==='1'});return load();}
+    if(b.id==='done'){await api('/api/chat-loop/reviewed',{creator:data.creatorId});return load();}
+  }catch(err){$('#msg').textContent=err.message;$('#msg').className='err';}finally{b.disabled=false;}});
+load();
+</script></body></html>

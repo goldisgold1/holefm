@@ -45,8 +45,8 @@
     "Exact reviewed four-name existing profile and signed-scope consent",
     "Registered harmless calls and explicitly authorized smoke mutation"
   ],
-  "manifest_sha256": "786bbc8ae0a8d18c98bf25b2cbd53cadeef88cbef24b7bf0771e4e687b3a757d",
+  "manifest_sha256": "164b7a1dc3c4a2b10b2145b7df2830c287ce1d50f9fcb30ecd893421b346dcf2",
   "source_frozen_at_utc": "2026-10-17T03:41:42.107958+00:00",
   "prepared_runtime_pins_accepted_by_unchanged_guard": true,
-  "source_overlay_sha256": "733e38e6dc9881a5e8858105f2b279a52afce65960aebcd79d704d969b949e74"
+  "source_overlay_sha256": "90f19c4120c2300ddc21d3c57a66850fb2ddd362ef2ca5e996ed49106609e715"
 }

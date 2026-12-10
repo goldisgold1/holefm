@@ -275,7 +275,121 @@ def _open(user_id: str):
 # Scans are SERIALIZED: every scan drives the SAME IG profile tab (ctx.pages[0]), so concurrent
 # research jobs navigate over each other (ERR_ABORTED / destroyed execution contexts — seen live with
 # 5 competitors queued at once). One at a time is also far gentler on Instagram's anti-bot.
-_scan_lock = __import__("threading").Lock()
+#
+# [Coder 2026-11-05, job-20261105-mcprelease] SCAN WATCHDOG. One scan hung ~6 h holding this lock (AdsPower
+# browser open, no timeout) and all 5 dashboard agent threads blocked behind it. Now every serialized scan has a
+# hard timeout (config adspower.scan_timeout_s, default 900 = 15 min):
+#   1. at the timeout the watchdog stops that profile's AdsPower browser (local API /api/v1/browser/stop) so the
+#      hung Playwright call raises;
+#   2. the caller gets ScanTimeout (a RuntimeError, message starts "scan_timeout"): dashboard._research treats it
+#      as a failed scan -> research_retry.after_failure = failed-retryable with backoff (no new code needed there);
+#   3. if the scan thread is STILL stuck `grace` s later (adspower.scan_timeout_grace_s, default 90) the watchdog
+#      injects ScanTimeout into it and force-releases the lock so the queue moves on (the abandoned thread's late
+#      release is a no-op: tickets, not a plain Lock);
+#   4. every event is logged to stdout and state/scan_watchdog.jsonl.
+import threading as _th
+
+
+class ScanTimeout(RuntimeError):
+    pass
+
+
+class _ScanLock:
+    """Ticket lock: release(token) only frees the lock if token still owns it (safe after a force-release)."""
+    def __init__(self):
+        self._cv = _th.Condition(_th.Lock())
+        self._owner = None
+
+    def acquire(self):
+        token = object()
+        with self._cv:
+            while self._owner is not None:
+                self._cv.wait()
+            self._owner = token
+        return token
+
+    def release(self, token):
+        with self._cv:
+            if self._owner is token:
+                self._owner = None
+                self._cv.notify()
+                return True
+            return False
+
+    def locked(self):
+        with self._cv:
+            return self._owner is not None
+
+
+_scan_lock = _ScanLock()
+
+
+def _scan_timeout_s() -> float:
+    try:
+        return float(C.get("adspower.scan_timeout_s", 900) or 900)
+    except Exception:
+        return 900.0
+
+
+def _scan_grace_s() -> float:
+    try:
+        return float(C.get("adspower.scan_timeout_grace_s", 90) or 90)
+    except Exception:
+        return 90.0
+
+
+def _wd_log(event: str, **kw):
+    import json as _json
+    rec = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "event": event, **kw}
+    line = _json.dumps(rec, default=str)
+    print("[scan-watchdog] " + line, flush=True)
+    try:
+        with open(Path(__file__).resolve().parent.parent / "state" / "scan_watchdog.jsonl", "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except Exception:
+        pass
+
+
+def _scan_profile_user_id(a, k):
+    try:
+        profile = k.get("profile") or (a[1] if len(a) > 1 and isinstance(a[1], str) else None) \
+            or C.get("adspower.scan_profile") or C.get("adspower.default_profile")
+        return A.resolve(profile) if profile else None
+    except Exception as e:
+        _wd_log("resolve_failed", error=str(e)[:200])
+        return None
+
+
+def _watchdog_fire(name, handle, a, k, state, token, timeout_s, grace_s):
+    if state["done"]:
+        return
+    state["fired"] = True
+    uid = _scan_profile_user_id(a, k)
+    stopped = False
+    try:
+        if uid:
+            stopped = bool(A.stop(uid))
+    except Exception as e:
+        _wd_log("browser_stop_failed", handle=handle, user_id=uid, error=str(e)[:200])
+    _wd_log("timeout", scan=name, handle=handle, timeout_s=timeout_s, user_id=uid, browser_stopped=stopped)
+    t = _th.Timer(grace_s, _watchdog_force, (name, handle, state, token))
+    t.daemon = True
+    state["grace_timer"] = t
+    t.start()
+
+
+def _watchdog_force(name, handle, state, token):
+    if state["done"]:
+        return
+    injected = False
+    try:
+        import ctypes
+        n = ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(state["tid"]), ctypes.py_object(ScanTimeout))
+        injected = n == 1
+    except Exception:
+        pass
+    released = _scan_lock.release(token)
+    _wd_log("forced_release", scan=name, handle=handle, exception_injected=injected, lock_released=released)
 
 
 def _serialized(fn):
@@ -283,8 +397,32 @@ def _serialized(fn):
 
     @functools.wraps(fn)
     def w(*a, **k):
-        with _scan_lock:
+        handle = k.get("handle") or (a[0] if a else None)
+        token = _scan_lock.acquire()
+        timeout_s, grace_s = _scan_timeout_s(), _scan_grace_s()
+        state = {"done": False, "fired": False, "tid": _th.get_ident()}
+        timer = _th.Timer(timeout_s, _watchdog_fire, (fn.__name__, handle, a, k, state, token, timeout_s, grace_s))
+        timer.daemon = True
+        timer.start()
+        try:
             return fn(*a, **k)
+        except ScanTimeout as e:
+            if str(e):
+                raise
+            raise ScanTimeout(f"scan_timeout: {fn.__name__}({handle}) exceeded {timeout_s:.0f}s and did not stop after the browser "
+                              "was stopped; lock force-released by the watchdog; retry later") from None
+        except BaseException as e:
+            if state["fired"]:
+                raise ScanTimeout(f"scan_timeout: {fn.__name__}({handle}) exceeded {timeout_s:.0f}s; AdsPower browser stopped "
+                                  f"by the watchdog; retry later ({type(e).__name__})") from e
+            raise
+        finally:
+            state["done"] = True
+            timer.cancel()
+            gt = state.get("grace_timer")
+            if gt is not None:
+                gt.cancel()
+            _scan_lock.release(token)
     return w
 
 

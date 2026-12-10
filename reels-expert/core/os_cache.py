@@ -19,8 +19,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"
-TTL = 15.0
-STALE = 60.0     # a build at most this old is served at once while one thread rebuilds it (writes from the page invalidate)
+TTL = 60.0       # [PC Claude 2026-11-07, os-ttl-v1] was 15 s: the build (~5-10 s CPU) re-ran every 15 s while any tab polled; a watched-file
+                 # change or a page save still starts a fresh build at once
+STALE = 180.0    # [PC Claude 2026-11-07, os-ttl-v1] was 60 s; a build at most this old is served at once while one thread rebuilds it (writes from the page invalidate)
 # the records a person's dashboard action changes; a write here is seen on the next read (account_stage.WATCH + timeline/planner/posts)
 WATCH = ("campaigns.json", "accounts.json", "production_owner_overrides.json", "goals.json", "test_timeline.json",
          "work_planning.json", "reel_posts.json", "production_factory.json")

@@ -1,0 +1,30 @@
+{
+  "preset_id": "pov_prank_vineboom",
+  "name": "1st-Person Meta Ray-Ban / Storefront Counter POV Prank",
+  "workflow": "workflow_a_pov",
+  "default_engine": "wan3_0",
+  "example_sources": ["7715e4fa", "500500b6"],
+  "camera_plan": [
+    {"id": "cam1", "role": "uncut_1st_person_pov", "framing": "24mm eye-level handheld 1st-person POV", "eye_line": "subject makes candid direct eye contact with wearer"}
+  ],
+  "editing_rhythm": {
+    "l_cut_sec": 0.0,
+    "uncut_single_take": true,
+    "vine_boom_on_wrong_point": true,
+    "avg_shot_sec": 12.0,
+    "listener_reaction_cut": false
+  },
+  "audio_wrapper": {
+    "mic_type": "meta_rayban_or_iphone_mic",
+    "music_bed": "none_or_subtle_ambient",
+    "sfx": ["vine_boom_optional"],
+    "room_tone": "parking_lot_dusk_or_restaurant_line"
+  },
+  "subtitle_style": {
+    "top_banner_y_frac": 0.14,
+    "y_frac": 0.68,
+    "fontsize": 42,
+    "fontcolor": "white",
+    "borderw": 4
+  }
+}

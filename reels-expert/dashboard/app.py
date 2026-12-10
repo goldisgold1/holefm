@@ -24,6 +24,28 @@ sys.path.insert(0, str(ROOT / "core"))
 sys.path.insert(0, str(ROOT / "clients"))
 import config_loader as C
 import state as S
+# 2026-11-08 QA: core/goals.py is pinned (never edited); its _cache_save / _save write ONE fixed .tmp name, so two dashboard
+# threads at once raced (FileNotFoundError -> 500 on /api/goals and the live tab). Serialize them in this process only.
+try:
+    import goals as _GOALS
+    _GOALS_LOCK = threading.Lock()
+
+    def _goals_locked(fn):
+        def run(*a, **k):
+            with _GOALS_LOCK:
+                return fn(*a, **k)
+        return run
+    _GOALS._cache_save = _goals_locked(_GOALS._cache_save)
+    _GOALS._save = _goals_locked(_GOALS._save)
+except Exception:  # noqa: BLE001
+    pass
+try:   # [PC Claude 2026-11-07, read-cache-v1] dashboard speed: campaigns.json and work_planning.json are parsed once per
+    # change, not once per lookup (46% of this process's CPU); every caller still gets its own copy (dashboard/read_cache.py)
+    from dashboard import read_cache as _RC
+    print("read_cache installed:", ",".join(_RC.install()), file=sys.stderr)
+except Exception as _exc:  # noqa: BLE001
+    print("read_cache not installed:", _exc, file=sys.stderr)
+    _RC = None
 try:   # v233: one shared single-flight operating_state build for every caller in this process (core/os_cache.py)
     import os_cache as _OC
     _OC.install()
@@ -58,7 +80,36 @@ _OS_LOCK, _OS_CACHE = _threading.Lock(), {"at": 0.0, "state": None}
 _NS_LOCK = _threading.Lock()
 
 
+_OS_BG = threading.Lock()   # [PC Claude 2026-11-07, os-state-bg-v1] one background rebuild at a time
+
+
 def _os_state(OS):
+    # [PC Claude 2026-11-07, os-state-bg-v1] an answer older than 15 s but younger than SWR_MAX_STALE, with the same
+    # account-stage fingerprint, is returned at once and one background thread rebuilds it (before: every caller after 15 s
+    # waited the rebuild, 9-29 s). A changed fingerprint, no answer yet, or a page save (POST clears it) still waits.
+    import time as _t
+    c = _OS_CACHE
+    if c["state"] is not None and _t.time() - c["at"] < SWR_MAX_STALE:
+        try:
+            import account_stage as _AST
+            same = c.get("fp") == _AST._fingerprint()
+        except Exception:
+            same = c.get("fp") is None
+        if same:
+            if _t.time() - c["at"] >= 15 and _OS_BG.acquire(blocking=False):
+                def _bg():
+                    try:
+                        _os_state_build(OS)
+                    except Exception as exc:  # noqa: BLE001  (the last answer stays; the next caller tries again)
+                        print(f"operating-state rebuild failed: {type(exc).__name__}: {str(exc)[:160]}", file=sys.stderr)
+                    finally:
+                        _OS_BG.release()
+                threading.Thread(target=_bg, daemon=True, name="os-state-refresh").start()
+            return c["state"]
+    return _os_state_build(OS)
+
+
+def _os_state_build(OS):
     import time as _t
     with _OS_LOCK:
         try:
@@ -75,6 +126,11 @@ def _os_state(OS):
             state = _AST.overlay_operating_state(state)
         except Exception as _exc:
             state = {**state, "account_stage_error": str(_exc)[:200]}
+        try:   # carousels, Vincent Nov 8 "1 post decides": the board and the planner show the flow's numbers and words (core/carousel_flow)
+            import carousel_flow as _CFL
+            state = _CFL.overlay_state(state)
+        except Exception as _exc:
+            state = {**state, "carousel_overlay_error": str(_exc)[:200]}
         try:   # v231: the Next steps line comes from the auto-approve policy (core/auto_verdict.policy_line)
             import auto_verdict as _AV
             state = {**state, "autopilot_line": _AV.policy_line()}
@@ -84,15 +140,26 @@ def _os_state(OS):
         return state
 
 
+def _push_tests():
+    """push-1108: the Morning Report's Tests section (same 60 s cache as GET /api/day/v1/tests) for the overdue-read push."""
+    import tests_report as TR
+    import operating_state as OS
+    return TR.cached(lambda: _os_state(OS))
+
+
 def _work_planning_request(method, query=None, body=None):
     """Human work only. Shared source lock serializes link edits with Test controls."""
     import work_planning as WP
     try:
         if method == "GET":
             query = query or {}
-            if set(query) - {"week", "date", "task_id"} or any(len(v) != 1 or not v[0] for v in query.values()):
+            if set(query) - {"week", "date", "task_id", "include_all"} or any(len(v) != 1 or not v[0] for v in query.values()):
                 return {"error": "Choose one value per planning filter", "code": "invalid"}, 400
-            return WP.view(**{key: value[0] for key, value in query.items()}), 200
+            # 2026-11-08 QA: the board's "All tasks" list asks include_all=1 (WP.view supports it); it answered 400 before
+            args = {key: value[0] for key, value in query.items() if key != "include_all"}
+            if "include_all" in query:
+                args["include_all"] = query["include_all"][0] in ("1", "true", "yes")
+            return WP.view(**args), 200
         with S.campaigns_lock():
             if method != "POST":
                 return {"error": "Unsupported method", "code": "invalid"}, 405
@@ -122,7 +189,7 @@ def _test_timeline_request(method, query=None, body=None):
     try:
         if method == "GET":
             query = query or {}
-            if set(query) - {"start", "end"}:
+            if set(query) - {"start", "end", "model"}:
                 return {"error": "Filters: start, end", "code": "invalid"}, 400
             return TL.view((query.get("start") or [None])[0], (query.get("end") or [None])[0]), 200
         if not isinstance(body, dict) or set(body) - {"action", "plan_id", "patch", "expected_revision", "request_id", "reason"}:
@@ -130,6 +197,11 @@ def _test_timeline_request(method, query=None, body=None):
         res = TL.apply(body.get("action"), plan_id=body.get("plan_id"), patch=body.get("patch"),
                        expected_revision=body.get("expected_revision"), request_id=body.get("request_id"),
                        by="dashboard", reason=body.get("reason", ""))
+        try:   # tl-stale-1111: after a save the next read is built fresh (you see your own change)
+            import os_cache as _OC_TL
+            _OC_TL.invalidate("tl")
+        except Exception:  # noqa: BLE001
+            pass
         if body.get("action") == "add" and (body.get("patch") or {}).get("kind") == "prepare" and not res.get("replayed"):
             res["dot_task"] = _prep_dot_task(res["plan"])      # owner 2026-10-21: Dot makes the batch in advance
         return res, 200
@@ -148,9 +220,9 @@ def _prep_dot_task(plan: dict) -> str:
             else " No account yet: the owner or you assign it later (marketing_test_timeline_plan update account_id).")
     if not plan.get("cluster"):          # owner 2026-10-21: Dot picks the cluster and ECs
         details = (f"Prepare in advance (timeline plan {plan['id']}): YOU pick the next {stage} cluster (ranked clusters /"
-                   " marketing_card_choice) and 3 of its EC cards with working sources, save them on the plan"
+                   " marketing_card_choice) and 6 of its distinct EC cards with working sources, save them on the plan"
                    " (marketing_test_timeline_plan update: cluster, ec_ids), then send the preparation job (plan.preparation:"
-                   " true, no marketing_test, reel_cards = those ECs, master + 2 RVs each)." + acct + post +
+                   " true, no marketing_test, reel_cards = those 6 distinct ECs, zero RV2)." + acct + post +
                    " When the Test exists, assign and post them (playbook section 16).")
         try:
             with S.campaigns_lock():
@@ -162,8 +234,8 @@ def _prep_dot_task(plan: dict) -> str:
         except Exception as exc:
             return "not created: " + str(exc)[:200]
     details = (f"Prepare in advance, no account and no Test yet (timeline plan {plan['id']}). Send a {stage} job with "
-               f"plan.preparation: true, no marketing_test, cluster {plan.get('cluster')} and reel_cards = {ecs} (each EC: its master + "
-               f"2 RVs). Saved Reels wait as unposted inventory; the timeline shows ready X/{2 * len(plan.get('ec_ids') or [])}."
+               f"plan.preparation: true, no marketing_test, cluster {plan.get('cluster')} and reel_cards = {ecs} (6 distinct ECs, "
+               f"zero RV2). Saved Reels wait as unposted inventory; the timeline shows ready X/{len(plan.get('ec_ids') or [])}."
                + acct + post + " When the Test exists, assign them and post (playbook section 16).")
     try:
         with S.campaigns_lock():
@@ -685,7 +757,7 @@ def _chat(messages: list[dict]) -> dict:
     # ground it with the current hot formats so it doesn't have to re-derive them
     try:
         import board_data
-        m = board_data.market()
+        m = swr("bd-market:", 120, _market_data, 6 * 3600)   # pos-nav-1112 / market-proc-1112: shared cache (the build takes minutes)
         ctx = "; ".join(f"{f['name']} (heat {f['heat']}, US-fit {f['us_fit']}, {f['momentum']})"
                         for f in m["formats"][:5]) or "no scans yet"
     except Exception:
@@ -819,6 +891,15 @@ def _research_scheduler():
                     )
                 if duplicate:
                     continue
+                try:   # sourcing-fix-1107 (R-SOURCE-RESULTS): check the allocation + the creator's cluster before each scheduled scrape
+                    import source_allocation as _SAL
+                    _ok, _why = _SAL.rescrape_gate(handle, item)
+                except Exception:
+                    _SAL, _ok, _why = None, True, "gate unavailable"
+                if not _ok:
+                    RW.update_creator(handle, {"schedule_mode": "manual", "scheduled_for": None, "recurring": False})
+                    _SAL.gate_log(handle, item, _why, "dashboard scheduler")
+                    continue
                 prepared = RW.prepare_scrape(handle)
                 job = new_job("research", {"handle": handle, "reel_count": prepared["reel_count"],
                                             "source": "research_schedule"})
@@ -870,6 +951,301 @@ def start_scheduler():
 
 
 # ---------------- board data ----------------
+_SWR = {}
+_SWR_LOCKS = {}
+_SWR_GEN = {}   # speed1127: key -> generation; a save bumps it, and a build that started before the save is not kept
+_VIEW_TTL = {}  # speed1127: view key -> its ttl (a save by someone else ages these instead of dropping them)
+SWR_MAX_STALE = 180.0   # [PC Claude 2026-11-07, swr-bg-v1] oldest answer served while a fresh one is built
+_STAMPED, _STAMPED_LOCKS = {}, {}
+
+
+def _stamped(key, stamp, ttl, build, keep=lambda v: True):
+    """[PC Claude 2026-11-07, wp-cache-v1] One shared answer per key while `stamp` (file fingerprints) is unchanged and it is
+    younger than ttl; otherwise one caller builds it and the others wait for that build (single flight)."""
+    lock = _STAMPED_LOCKS.setdefault(key, threading.Lock())
+    c = _STAMPED.get(key)
+    if c is not None and c[1] == stamp and time.time() - c[0] < ttl:
+        return c[2]
+    with lock:
+        c = _STAMPED.get(key)
+        if c is not None and c[1] == stamp and time.time() - c[0] < ttl:
+            return c[2]
+        v = build()
+        if keep(v):
+            _STAMPED[key] = (time.time(), stamp, v)
+        return v
+
+
+def _wp_stamp():
+    out = [time.strftime("%Y-%m-%d")]
+    for n in ("work_planning.json", "campaigns.json"):
+        try:
+            st = (ROOT / "state" / n).stat()
+            out.append((st.st_mtime_ns, st.st_size, st.st_ino))
+        except OSError:
+            out.append(None)
+    return tuple(out)
+
+
+def _market_data():   # market-proc-1112: built in its own process (core/market_cache.py, reels-market-cache.timer); read here in ms
+    import market_cache as _MC
+    d = _MC.read()
+    if d is not None:
+        return d
+    import board_data as _BD   # no file yet (first run): the old in-process build, once
+    return _BD.market()
+
+
+def swr(key: str, ttl: float, build, max_stale: float | None = None):   # pos-nav-1112: max_stale for builds that take minutes
+    """[PC Claude 2026-11-07, dashboard speed] One shared answer per key for ttl seconds. Expired: the last answer is served at
+    once while one caller rebuilds; nobody waits behind a second build. The first build of a cold process is waited for."""
+    # [PC Claude 2026-11-07, swr-bg-v1] an expired answer younger than SWR_MAX_STALE is returned at once and ONE background
+    # thread rebuilds it (before, the caller that found it expired waited the whole rebuild: Control 7-11 s, summary 7-13 s).
+    # No answer yet, or one older than SWR_MAX_STALE: wait for a fresh build (shared with a build already running).
+    lock = _SWR_LOCKS.setdefault(key, threading.Lock())
+    c = _SWR.get(key)
+    if c is not None and time.time() - c[0] < ttl:
+        return c[1]
+    if c is not None and time.time() - c[0] < (max_stale or SWR_MAX_STALE):
+        if lock.acquire(blocking=False):
+            def _bg():
+                try:
+                    g = _SWR_GEN.get(key, 0)
+                    v = build()
+                    if _SWR_GEN.get(key, 0) == g:   # speed1127: never keep an answer built before a save
+                        _SWR[key] = (time.time(), v)
+                except Exception as exc:  # noqa: BLE001  (the stale answer stays; the next caller tries again)
+                    print(f"swr {key} rebuild failed: {type(exc).__name__}: {str(exc)[:160]}", file=__import__("sys").stderr)
+                finally:
+                    lock.release()
+            threading.Thread(target=_bg, daemon=True, name=f"swr-{key}").start()
+        return c[1]
+    with lock:
+        c = _SWR.get(key)
+        if c is None or time.time() - c[0] >= ttl:
+            g = _SWR_GEN.get(key, 0)
+            c = (time.time(), build())
+            if _SWR_GEN.get(key, 0) == g:   # speed1127: a save landed during the build: hand it to this caller, keep nothing
+                _SWR[key] = c
+        return c[1]
+
+
+def _swr_forget_all():
+    """speed1127: every shared answer is dropped and no build running now is kept (what a page save did before, minus the race)."""
+    for k in set(_SWR) | set(_SWR_LOCKS):
+        _SWR_GEN[k] = _SWR_GEN.get(k, 0) + 1
+    _SWR.clear()
+
+
+def _view_swr(name: str, person, q, ttl: float, build, max_stale: float | None = None):
+    """speed1127 (Vincent Nov 27: "every hud take a while to load for me and elle"; measured: /api/bank/v1 49-90 s, decide/today 18-19 s
+    on a Board open, the same read built 2-3 times at once). One shared answer per (read, signed-in person, query) for ttl s; older
+    than that it is served at once while one background build refreshes it (stale-while-revalidate, up to max_stale). Keyed by the
+    person: never one person's answer to another. Only a 200 is kept. The answer says how old it is (data_age_s). A save (any
+    POST) drops the saver's own answers (their next read is fresh) and ages everyone else's (served once more, rebuilt behind)."""
+    key = "view:" + name + ":" + str(person) + ":" + json.dumps(q or {}, sort_keys=True, default=str)
+    _VIEW_TTL[key] = ttl
+    data, code = swr(key, ttl, build, max_stale=max_stale)
+    if code != 200:
+        _SWR_GEN[key] = _SWR_GEN.get(key, 0) + 1
+        _SWR.pop(key, None)
+        return data, code
+    if isinstance(data, dict):
+        c = _SWR.get(key)
+        data = {**data, "data_age_s": round(time.time() - c[0], 1) if c else 0.0}
+    return data, code
+
+
+def _swr_after_post(person):
+    """speed1127: after a save. Non-view answers: dropped as before. View answers: the saver's own are dropped (fresh next read, so
+    they see their change); everyone else's are aged so the next read is served once and rebuilt behind it. Builds running now are not kept."""
+    _vc_mark_save(person)   # vb1128: a builder file made before this save is never served to this person
+    keep = {}
+    mine = (":" + str(person) + ":") if person else None
+    for k in set(_SWR) | set(_SWR_LOCKS):
+        _SWR_GEN[k] = _SWR_GEN.get(k, 0) + 1
+        c = _SWR.get(k)
+        if c is not None and k.startswith("view:") and not (mine and mine in k):
+            keep[k] = (min(c[0], time.time() - _VIEW_TTL.get(k, 60) - 0.001), c[1])
+    _SWR.clear()
+    _SWR.update(keep)
+
+
+# ---------------- vb1128: the slow reads, built ahead by core/view_builder.py in its own process (reels-viewbuild.timer) ----------------
+# Vincent Nov 28 "ok do it". Measured: after a restart /api/today/v1 > 45 s, /api/calendar/v1 16-46 s, /api/bank/v1 up to 90 s (warm
+# 0.1-0.3 s). The builder writes state/viewcache/<view>.<person>.json; a route serves a fresh file (< 5 min, same person + query,
+# built after that person's last save) at once, else its live path as before. The save times live in _saves.json (restart-proof).
+VC_DIR = ROOT / "state" / "viewcache"
+_VC_SAVES_FILE = VC_DIR / "_saves.json"
+_VC_SAVED = {}
+_VC_SAVED_LOCK = threading.Lock()
+
+
+def _vc_load_saves():
+    try:
+        d = json.loads(_VC_SAVES_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    for p, t in (d.items() if isinstance(d, dict) else ()):
+        try:
+            _VC_SAVED[str(p)] = max(float(t), _VC_SAVED.get(str(p), 0.0))
+        except (TypeError, ValueError):
+            pass
+
+
+def _vc_mark_save(person, now=None):
+    if not person:
+        return
+    with _VC_SAVED_LOCK:
+        _VC_SAVED[str(person)] = max(time.time() if now is None else now, _VC_SAVED.get(str(person), 0.0))
+        try:
+            VC_DIR.mkdir(parents=True, exist_ok=True)
+            tmp = _VC_SAVES_FILE.with_name(f".tmp-saves-{os.getpid()}-{threading.get_ident()}")
+            tmp.write_text(json.dumps(_VC_SAVED), encoding="utf-8")
+            os.replace(tmp, _VC_SAVES_FILE)
+        except OSError as exc:   # the in-memory time still holds until a restart
+            print(f"vb1128 save time not written: {exc}", file=sys.stderr)
+
+
+def _vc_read(name, person, q):
+    """vb1128: the builder's answer for this signed-in person, or None (then the live path answers)."""
+    if not person:
+        return None
+    try:
+        import view_builder as _VB
+        return _VB.read_fresh(name, person, q, _VC_SAVED.get(str(person), 0.0), out_dir=VC_DIR)
+    except Exception as exc:  # noqa: BLE001  a bad file never breaks the page: the live path answers
+        print(f"vb1128 read {name}: {type(exc).__name__}: {str(exc)[:160]}", file=sys.stderr)
+        return None
+
+
+# ap1129BEL (Vincent approved mockup BE, Nov 29): the Bird's-eye guides. GET /api/reel-signals/v1 (core/post_signals.py: why each
+# post got its views) and GET /api/winner-milk/v1 (core/winner_milk.py: winner milking, three unlock chips per account) are read
+# only; POST /api/winner-milk/v1 records ONE thing: the "Trial Reel option shows" tick (winner_milk.set_tick). All three answer 404
+# while state/birdseye_signals.json is absent or not {"on": true}. Vincent and Elle only; a LIVE model only (drafts stay hidden).
+# Elle's answer is stripped HERE, server-side (not only hidden in the page): no profile-visit or follow numbers (positioning).
+# Nothing here starts a milking variant or posts anything (R-REEL-SIGNALS / R-WINNER-RECYCLE are guides until they bind).
+_BE_PATHS = ("/api/reel-signals/v1", "/api/winner-milk/v1")
+_BE_ELLE_DROP = ("visits", "follows")
+
+
+def _be_live_model(q):
+    """The ?model= id when it names a LIVE model, else None (a draft or unknown model is never shown here)."""
+    mid = (q or {}).get("model")
+    mid = str((mid[0] if isinstance(mid, list) and mid else mid) or "")
+    try:
+        import models as _MD
+        m = (_MD.load().get("models") or {}).get(mid) or {}
+    except Exception:  # noqa: BLE001  an unreadable store = nothing shown
+        return None
+    return mid if mid and m.get("status") == "live" else None
+
+
+def _be_strip_elle(path, data):
+    """Elle's copy: positioning numbers out. Signals: profile visits + follows (readings and guides). Milking: the visit step's value."""
+    import copy
+    d = copy.deepcopy(data)
+    if path == "/api/reel-signals/v1":
+        for p in d.get("posts") or []:
+            for k in _BE_ELLE_DROP:
+                (p.get("readings") or {}).pop(k, None)
+            p["guides"] = [g for g in p.get("guides") or [] if g.get("key") not in _BE_ELLE_DROP]
+    else:
+        if isinstance(d.get("visits"), dict):
+            d["visits"] = {"state": d["visits"].get("state")}
+    return d
+
+
+def _be_get(path, q, person):
+    """(data, code) for the two GET routes. Switch first (OFF = 404 whoever asks), then the person, then a live model."""
+    import post_signals as _PSIG
+    import winner_milk as _WMILK
+    mod = _PSIG if path == "/api/reel-signals/v1" else _WMILK
+    if not mod._switch_on():
+        return {"ok": False, "off": True, "error": "switched off"}, 404
+    if person not in ("Vincent", "Elle"):
+        return {"ok": False, "error": "Sign in as Vincent or Elle."}, 403
+    mid = _be_live_model(q)
+    if not mid:
+        return {"ok": False, "error": "not a live model"}, 404
+    data, code = mod.api_get({"model": mid}, person)
+    if code != 200:
+        return data, code
+    if person != "Vincent":
+        data = _be_strip_elle(path, data)
+    import plain_names as _PN
+    return _PN.plain_tree(data, _PN.names()), 200
+
+
+def _be_tick(person, body):
+    """POST /api/winner-milk/v1 {account, on}: Vincent or Elle confirms the Trial Reel option shows on one Instagram account of a
+    live model. The only write behind the Bird's-eye guides; a repeat is a no-op (set_tick)."""
+    import winner_milk as _WMILK
+    if not _WMILK._switch_on():
+        return {"ok": False, "off": True, "error": "switched off"}, 404
+    if person not in _WMILK.TICKERS:
+        return {"ok": False, "error": "Only Vincent or Elle can tick the Trial Reel option."}, 403
+    pid = str((body or {}).get("account") or "")
+    try:
+        import models as _MD
+        md = _MD.load()
+        acc = next((a for a in _MD.accounts(md) if a.get("profile_id") == pid and a.get("platform") == "instagram"), None)
+        live = bool(acc) and ((md.get("models") or {}).get(acc.get("model")) or {}).get("status") == "live"
+    except Exception:  # noqa: BLE001
+        acc, live = None, False
+    if not acc or not live:
+        return {"ok": False, "error": "That is not an Instagram account of a live model."}, 400
+    cur = _WMILK.set_tick(person, pid, bool((body or {}).get("on")))
+    return {"ok": True, "account": pid, "tick": {k: cur.get(k) for k in ("on", "by", "at")}}, 200
+
+
+def _view_build(name, person, q):
+    """vb1128: THE build of each slow read. Its route calls it, and so does core/view_builder.py (own process), so a built file is
+    the route's own answer. Returns (data, code)."""
+    if name == "today":
+        import today_view as TODV
+        return TODV.api_get(person)
+    if name == "decide":
+        import decide_view as DECV
+        data, code = DECV.api_get(person)
+        return (__import__('plain_names').plain_tree(data, __import__('plain_names').names()) if code == 200 else data), code   # tomorrow-1124
+    if name == "bank":
+        import cluster_bank as CBANK
+        return CBANK.api_get("/api/bank/v1", q, person)
+    if name == "sheet":
+        import model_sheet as MSHEET
+        return MSHEET.api_get(q, person)
+    if name == "calendar":
+        import calendar_board as CB
+        _k, _v, _c = CB.http("GET", "/api/calendar/v1", q, None, person)
+        return _v, _c
+    if name == "chain":
+        import chain_view as CHV
+
+        def _chain_src():
+            try:
+                import tests_report as TR
+                import operating_state as OS
+                tests = TR.cached(lambda: _os_state(OS))
+            except Exception:  # noqa: BLE001  the page still answers, the tests panel says so
+                tests = None
+            return CHV.sources(tests=tests)
+        data, code = CHV.api_get(q, person, _chain_src)
+        if code == 200:   # plain-1125b: no codes on Bird's-eye (keys stay; supply rows get a plain name)
+            import plain_names as _PN
+            _nm = _PN.names()
+            for _k in ("production", "stage_a"):
+                for _r in ((data.get("supply") or {}).get(_k) or []):
+                    if isinstance(_r, dict) and _r.get("cluster"):
+                        _r["name"] = _nm.get(str(_r["cluster"]).upper()) or "a new Reel type"
+            data = _PN.plain_tree(data, _nm)
+        return data, code
+    raise KeyError(name)
+
+
+_vc_load_saves()
+
+
 def overview() -> dict:
     import home
     try:
@@ -945,6 +1321,55 @@ def _save_ref_image(data_url: str, filename: str) -> str:
     dest = _REFS_DIR / filename
     dest.write_bytes(base64.b64decode(b64))
     return f"assets/refs/{filename}"
+
+
+# face-lock-1130 (audit L4, owner rule: face and body NEVER change on a live model). A Brand Core that belongs to a
+# non-draft model (models.json brand_core id or character_id) refuses an identity change (identity words, face/body/teeth
+# assets and defaults, character_id, identity_version) unless the signed-in person is Vincent (_ops_person, the same check
+# the Vincent-only routes use). The body's owner_approved flag is never his approval for such a core. Drafts and
+# non-identity fields save exactly as before. tests/test_face_lock_1130.py
+def _bc_identity(core: dict | None) -> str:
+    """The identity part of one normalized Brand Core, as one comparable string ('' = no core): core/identity_lock owns it."""
+    import identity_lock as IL
+    return IL.identity_key(core)
+
+
+def _bc_owner_model(core: dict | None) -> dict | None:
+    """The non-draft model this core belongs to (her brand_core id or her character_id), else None."""
+    if not core:
+        return None
+    import models as MD
+    for m in MD.all_models():
+        if m.get("status") == "draft" and m.get("offer_source") != "business_state":
+            continue
+        if (m.get("brand_core") and m.get("brand_core") == core.get("id")) or \
+                (m.get("character_id") and m.get("character_id") == core.get("character_id")):
+            return m
+    return None
+
+
+def _bc_guard(BA, raw: dict, person, flag: bool) -> tuple:
+    """(refusal or None, owner_approved to pass to save_core) for one Brand Core save."""
+    new = BA.normalize_core(raw)
+    old = next((c for c in BA.registry()["cores"] if c["id"] == new["id"]), None)
+    live = _bc_owner_model(new) or _bc_owner_model(old)
+    if not live:
+        return None, flag
+    if person == "Vincent":
+        return None, True
+    if _bc_identity(old) == _bc_identity(new):
+        return None, False
+    return (f"{live.get('name') or live.get('id')} is {live.get('status') or 'live'}: her face and body never change. "
+            "Only Vincent, signed in, can change her identity record."), False
+
+
+def _ref_image_refusal(body: dict, person) -> str | None:
+    """face-lock-1130: her face and teeth reference pictures are her identity. Only Vincent, signed in, replaces them."""
+    if not ((body or {}).get("character_image") or (body or {}).get("teeth_image")):
+        return None
+    if person == "Vincent":
+        return None
+    return "Her reference pictures are her face: only Vincent, signed in, can replace them."
 
 
 def save_mc_settings(body: dict) -> dict:
@@ -1319,6 +1744,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _json(self, obj, code=200):
+        try:   # models-1111 part 6: ?model=<id> = this model's rows only on per-model pages (core/model_scope); one model = untouched
+            if "model=" in str(getattr(self, "path", "") or "") and code == 200 and not str(getattr(self, "path", "") or "").startswith("/api/birdseye/v2/"):
+                import model_scope as _MSC
+                obj = _MSC.scope_request(self.path, obj)
+        except Exception:  # noqa: BLE001
+            pass
         body = json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
@@ -1331,8 +1762,95 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
 
     # ---- v230 ops: Inbox answers + cached summary --------------------------------------------------------------------
+    def _decisions_sync(self, method, u, body):
+        """HoleBot's Decisions page (Vincent 2026-11-07: "the Decision inbox suppose to live on hole.bot server and is sync with
+        hole.fm"). The HoleBot server checks the person's own HoleBot login (Vincent / Elle), then reads or answers here with its
+        own token (state/.decisions_token.sha256 holds its SHA-256; no file = off). Reads = the same Inbox build as the dashboard,
+        split by inbox.level(); answers run through the dashboard's own _inbox_answer path, as that person."""
+        import hashlib, hmac
+        h = self.headers.get("Authorization", "")
+        try:
+            want = (ROOT / "state" / ".decisions_token.sha256").read_text().strip()
+        except OSError:
+            want = ""
+        if not (want and h.startswith("Bearer ") and len(h) < 300
+                and hmac.compare_digest(hashlib.sha256(h[7:].strip().encode()).hexdigest(), want)):
+            return self._json({"error": "unauthorized"}, 401)
+        import inbox as IB
+        person = (parse_qs(u.query).get("person", [""])[0] if method == "GET" else str((body or {}).get("person") or ""))
+        role = IB.PERSON.get(person)
+        if not role:
+            return self._json({"error": "unknown person"}, 400)
+        if method == "GET" and u.path == "/api/decisions/v1/list":
+            r = IB.get(role, wait_s=8)
+            p = r.get("payload")
+            if not p:
+                return self._json({"error": r.get("error") or "Your decisions are being gathered. Try again in a few seconds."}, 503)
+            def first(t, n=240):
+                t = " ".join(str(t or "").split())
+                return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "..."
+            def box(i):
+                return {"key": i.get("key"), "title": i.get("title"), "bot": i.get("bot"), "why": first(i.get("what_happened")),
+                        "changes": first(i.get("what_changes"), 200), "recommendation": first(i.get("recommendation"), 200),
+                        "options": [{"i": n, "label": o.get("label"), "changes": first(o.get("changes"), 160), "recommended": bool(o.get("recommended"))}
+                                    for n, o in enumerate(i.get("options") or []) if isinstance(o, dict)],
+                        "deadline": i.get("deadline"), "age_h": i.get("age_h"), "severity": i.get("severity"), "state": i.get("state"),
+                        "asked": i.get("asked_ict"), "level_why": i.get("level_why"), "answer_via": i.get("answer_via"),
+                        "checked": (i.get("checked") or {}).get("text"), "decision_type": i.get("decision_type"),   # v250 R-DECISION-TYPE
+                        "bottleneck": BN.for_item(i),   # Vincent 2026-11-07: every question cites the flowchart stage it holds up
+                        **DC.fields(i, role)}   # owner {name, kind, ...} + context {working_on, led_here, answers, if_no_answer, ...}
+            import bottleneck as BN
+            import decision_context as DC   # R-DECISION-CONTEXT (Vincent 2026-11-08): who asked + the whole context, server-side
+            items = p.get("items") or []
+            return self._json({"person": person, "role": role, "built_ict": p.get("built_ict"),
+                               "big": [box(i) for i in items if i.get("level") == "high"],
+                               "small": [{"key": i.get("key"), "title": i.get("title"), "bot": i.get("bot"), "why": i.get("level_why"),
+                                          **DC.fields(i, role)}   # R-DECISION-CONTEXT: who asked + context on small items too
+                                         for i in items if i.get("level") != "high"],
+                               "todos_on_planner": p.get("todos_on_planner") or 0,   # decisions-only-1111
+                               "answered_today": len(p.get("answered_today") or []), "empty_text": p.get("empty_text")})
+        if method == "GET" and u.path == "/api/decisions/v1/report":   # morning-report-v1
+            # Vincent 2026-11-07: "add a Morning Reports card ... both for the CEO and COO" (top of HoleBot Decisions). Read-only.
+            import morning_report as MR
+            try:
+                return self._json(MR.cached(person))
+            except Exception as exc:  # noqa: BLE001  the page shows the error and keeps the decisions
+                return self._json({"error": f"The morning report could not be built ({type(exc).__name__})."}, 500)
+        if method == "POST" and u.path == "/api/decisions/v1/answer":
+            ans = {k: body.get(k) for k in ("key", "text", "option") if body.get(k) not in (None, "")}
+            self._decisions_person = person
+            try:
+                return self._inbox_answer(ans)
+            finally:
+                self._decisions_person = None
+        return self._json({"error": "not found"}, 404)
+
+    def _elle_guard(self, path):
+        """lights3-1202 C-HB15 (decision A60): a request signed in as Elle (HoleAI's X-Holeai-Mkt-User, set by Caddy) never opens a
+        money or positioning route; her work pages stay (core/elle_guard has the lists). Other callers are not checked here."""
+        if not (self.headers.get("X-Holeai-Mkt-User") or "").strip():
+            return None
+        try:
+            import elle_guard as _EG
+            return _EG.blocked(self._ops_person(), path)
+        except Exception:  # noqa: BLE001  a broken guard must not take the whole dashboard down; it is tested on every route
+            return None
+
     def _ops_person(self):
         """Who is signed in (main workspace): ask HoleAI with the browser's own session cookie, like the bridge does."""
+        if getattr(self, "_decisions_person", None):   # set only by _decisions_sync, after HoleBot checked the person's own login
+            return self._decisions_person
+        # Nov 7 (Vincent: "Why cant i tick task off in the Daily planner?"): the dashboard domain never carries the
+        # holeai_session cookie. HoleAI's sign-in check names the person in X-Holeai-Mkt-User ("<tenant>.<userId>");
+        # Caddy copies it from that check and strips any copy a browser sends, and this server only listens on 127.0.0.1.
+        mkt_user = (self.headers.get("X-Holeai-Mkt-User") or "").strip()
+        if mkt_user:
+            try:
+                people = json.loads(Path("/etc/dot-bridge/config.json").read_text(encoding="utf-8")).get("people") or {}
+            except (OSError, ValueError):
+                people = {}
+            if people.get(mkt_user):
+                return people[mkt_user]
         import urllib.request
         cookies = {}
         for part in (self.headers.get("Cookie") or "").split(";"):
@@ -1530,11 +2048,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"schema": "inbox.v1", "role": None, "person": None, "items": [], "read_only": True,
                                "counts": {"unanswered": 0, "new": 0, "blockers": 0, "decisions": 0, "tasks": 0},
                                "empty_text": "The Inbox is personal: sign in as Vincent or Elle."})
-        r = IB.get(role)
+        # Decisions page (Vincent 2026-11-07): a CEO / COO switch. Vincent and Elle may VIEW each other's decisions; answering stays
+        # the signed-in person's own (_inbox_answer is unchanged), so the other person's view is marked read_only.
+        want = str((q.get("role") or ["me"])[0] or "me").lower()
+        view = want if want in ("ceo", "coo") else role
+        r = IB.get(view)
         if r["payload"] is None:
             if r.get("error"):
                 return self._json({"error": "Inbox could not be built: " + r["error"]}, 500)
-            return self._json({"building": True, "role": role}, 202)
+            return self._json({"building": True, "role": view}, 202)
+        if view != role:
+            return self._v235_send(dict(r["payload"], read_only=True, viewer=who), r["etag"][:-1] + '-ro"')
         return self._v235_send(r["payload"], r["etag"])
 
     def _picks_get(self):
@@ -1552,6 +2076,29 @@ class Handler(BaseHTTPRequestHandler):
         if who not in IB.PERSON:
             return self._json({"error": "only Vincent or Elle have an Inbox"}, 403)
         return self._json(IB.mark_seen(who, body.get("keys") or []))
+
+    # ap1128 Task 0.2 (autopilot wiring plan 2026-11-28): the decision routes check who is asking with the same signed-in person
+    # check as _inbox_answer (_ops_person). Their callers (listed Nov 28): the pages in the signed-in person's own browser
+    # (hf-autopilot.js, hf-port-autopilot.js, hf-views.js, hf-next-steps.js, hf-test-popup.js, index.html). Bots never call them:
+    # the connector runs the same core functions in-process (planning_candidate/tools.py); a Marketing API token or the
+    # dashboard password alone names no person here, so it gets 403 on a decision. Elle = qualifying Tests only (war_decide).
+    _AL_VINCENT = {"sign", "save_rules", "unsign", "answer", "costs", "mode", "slack", "slack_test"}
+    _AL_EITHER = {"run", "lessons_reviewed"}
+    _CAMP_DECIDE = {"create", "new_version", "start_production", "fail", "unfail", "activate"}
+    _CAMP_VINCENT = {"start_production", "activate"}
+
+    def _decider(self, elle_ok: bool):
+        """(person, False) when the signed-in person may make this decision; else (person, True) after sending the 403."""
+        who = self._ops_person()
+        if who == "Vincent" or (who == "Elle" and elle_ok):
+            return who, False
+        if not who:
+            self._json({"error": "Sign in as Vincent or Elle: this is a decision, and only a person's own click counts "
+                                 "(a token or a bot cannot make it).", "code": "PERSON_REQUIRED"}, 403)
+        else:
+            self._json({"error": "This decision is Vincent's" + ("" if elle_ok else " (Elle decides Stage A Tests only)") + ".",
+                        "code": "NOT_YOURS"}, 403)
+        return who, True
 
     def _inbox_answer(self, body):
         """The owner's own click or words only (the signed-in HoleAI session; an agent token never resolves to a person here).
@@ -1580,6 +2127,19 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if it["answer_via"] == "card":
                 return self._inbox_card(it, who, (opt or {}).get("action") or ("reply" if text else None), text)
+            if it["answer_via"] == "stage_a":   # studio-1112-sa: Approve / Swap = the Tests board pick (pick:<profile_id>)
+                import tests_board as TB
+                if not (opt or {}).get("cluster"):
+                    return self._json({"error": "Tap Approve or one of the swaps."}, 400)
+                try:
+                    res = TB.pick(it["model"], it["profile_id"], opt["cluster"], who)
+                except (PermissionError, ValueError) as exc:
+                    return self._json({"error": str(exc)}, 400)
+                except Exception as exc:  # noqa: BLE001   (job_exclusions refusal and the like)
+                    return self._json({"error": f"Not picked: {exc}"}, 400)
+                self._v235_event("strategist", f"{who} picked {opt['cluster']} for the next Stage A: {it['title'][:80]}", key)
+                return self._json({"ok": True, "key": key, "author": who, "to": "Autopilot", "pick": res.get("pick"),
+                                   "switched_test": res.get("switched_test")})
             words = " — ".join(x for x in ((opt or {}).get("label") or "", text) if x)
             if not words:
                 return self._json({"error": "Pick an option or write a reply first."}, 400)
@@ -1590,10 +2150,15 @@ class Handler(BaseHTTPRequestHandler):
                 PB.update(key, action="snooze", by="owner (dashboard)", until=day, note=f"{who}: move to tomorrow" + (f" - {text}" if text else ""))
                 now = PB._now()
                 self._v235_event(it["bot"], f"{who} moved to tomorrow: {it['title'][:90]}", key)
+                wake = self._answer_wake(who, "problem", key, "tomorrow", text, it)   # R-ANSWER-WAKES
                 return self._json({"ok": True, "key": key, "author": who, "by": "owner (dashboard)", "at_ict": PB.ict_text(now), "at_utc": now,
-                                   "to": it["bot"], "action": "tomorrow"})
+                                   "to": it["bot"], "action": "tomorrow", "wake": wake})
             if it["answer_via"] == "problem":
-                return self._ops_answer({"problem_id": key, "text": words})
+                self._answer_item = it   # R-ANSWER-WAKES: the Inbox item (its re-check state) for the asking bot's wake
+                try:
+                    return self._ops_answer({"problem_id": key, "text": words})
+                finally:
+                    self._answer_item = None
             if it["answer_via"] == "exception":
                 if who != "Vincent":
                     return self._json({"error": "This one is Vincent's decision: only his own answer counts."}, 403)
@@ -1609,6 +2174,105 @@ class Handler(BaseHTTPRequestHandler):
             IB.invalidate(role)
         return self._json({"error": "unknown item type"}, 400)
 
+    def _calls_forget(self):
+        """calls-1125: an answer on the Board or on Bird's-eye clears the Today + Decide memos, so the next read of either
+        shows it gone in both places (one decision = one record)."""
+        for _m in ("today_view", "decide_view"):
+            try:
+                __import__(_m).forget()
+            except Exception:  # noqa: BLE001  a memo that can't be cleared runs out in 60 s
+                pass
+
+    def _decide_post(self, body):
+        """decide-1124 (Vincent Nov 24: a custom answer is not resolved at once; the bot answers on the same card; resolved only when
+        he approves). op=discuss: the person's words go to the asking bot over the HUD relay (core/decide_thread), nothing is solved.
+        op=approve: the bot's latest proposal becomes the person's own Inbox answer through the existing _inbox_answer path."""
+        import inbox as IB
+        import decide_thread as DT
+        import decide_view as DECV
+        who = self._ops_person()
+        role = IB.PERSON.get(who)
+        if not role:
+            return self._json({"error": "Sign in as Vincent or Elle."}, 403)
+        key, op = str(body.get("key") or ""), str(body.get("op") or "")
+        if op == "cap":   # actions-1124: the cap card the render guard reads (higgsfield_step.render_cap counts "Remake" answers)
+            if who != "Vincent":
+                return self._json({"error": "The render limit is Vincent's call."}, 403)
+            ec, choice = str(body.get("ec") or ""), str(body.get("choice") or "")
+            if choice not in ("Remake once more", "Skip this source", "Park"):
+                return self._json({"error": "Pick Remake once more, Skip this source or Park."}, 400)
+            h = next((r for r in DECV.held_reels() if r["ec"] == ec), None)
+            if not h:
+                return self._json({"error": "That Reel is not held at the limit any more."}, 404)
+            import problems as PB
+            r = PB.log(title=f"Bottleneck: S5 Reel factory. {ec} has {h['paid']} paid renders (cap {h['cap']}): remake once more, skip the source, or park?",
+                       owner="ceo", raised_by="Reel factory guard (R-RENDER-CAP)", kind="decision",
+                       details=f"{ec} is at its paid-render limit ({h['paid']} of {h['cap']}). Answered on the Board's Decide card.",
+                       asks_for=["Remake once more (one extra paid render)", "Skip this source (no more renders)", "Park (default)"],
+                       recommendation="Park (default)", severity="normal", links={"ec_id": ec}, key=f"hfcap-{ec}-{h['paid']}",
+                       actor="decide-1124 Board card")
+            pid = (r.get("problem") or {}).get("id")
+            out = self._ops_answer({"problem_id": pid, "text": choice})
+            DECV.forget(who)
+            return out
+        if op == "problem":   # actions-1124: answer an open card of his (e.g. the goal loop's) in his own click or words
+            pid, text = str(body.get("problem_id") or ""), str(body.get("text") or "").strip()
+            if not any(x.get("id") == pid for x in DECV.loop_cards(who)):
+                return self._json({"error": "That card is not open for you any more."}, 404)
+            out = self._ops_answer({"problem_id": pid, "text": text})
+            DECV.forget(who)
+            return out
+        it = next((x for x in IB.build(role)["items"] if x["key"] == key), None)
+        if not it:
+            return self._json({"error": "This is not in your Decide list any more (answered, moved, or not yours)."}, 404)
+        if op == "discuss":
+            import hud_relay as HR
+            try:
+                t = DT.discuss(who, key, str(it.get("title") or ""), str(it.get("bot") or ""),
+                               [o.get("label") for o in it.get("options") or [] if isinstance(o, dict)], str(body.get("text") or ""),
+                               lambda text, to: HR.send(text, to=to))
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+            except Exception as exc:  # noqa: BLE001  transport failure: nothing recorded as sent
+                return self._json({"error": f"Could not reach the bot ({type(exc).__name__}); nothing was sent."}, 502)
+            DECV.forget(who)
+            return self._json({"ok": True, "key": key, "to": t.get("bot"), "waiting_on": "bot"})
+        if op == "approve":
+            v = DT.view(key)
+            if not v or not v.get("proposal"):
+                return self._json({"error": "There is no proposal from the bot to approve yet."}, 409)
+            cap = {}
+            real = self._json
+
+            def _grab(obj, code=200):
+                cap["d"], cap["c"] = obj, code
+            self._json = _grab
+            try:
+                self._inbox_answer({"key": key, "text": "Approved your proposal: " + v["proposal"][:1800]})
+            finally:
+                self._json = real
+            if cap.get("c", 200) < 300:
+                DT.close(key)
+                DECV.forget(who)
+            return self._json(cap.get("d") or {"error": "no answer"}, cap.get("c", 500))
+        return self._json({"error": "op is discuss or approve"}, 400)
+
+    def _hud_answer(self, ans):
+        """empire-hud-1117 Task 5b: run the /api/decisions/v1/answer path (_inbox_answer, person Vincent) in-process and hand
+        back its (body, code) instead of writing it, so core/game_reply.py can record the result once."""
+        cap = {}
+
+        def _grab(obj, code=200):
+            cap["d"], cap["c"] = obj, code
+        self._json = _grab
+        self._decisions_person = "Vincent"
+        try:
+            self._inbox_answer(ans)
+        finally:
+            del self._json
+            self._decisions_person = None
+        return cap.get("d") or {"error": "the decisions answer gave no reply"}, cap.get("c", 500)
+
     def _v235_event(self, bot, title, key):
         try:   # the asking / owning bot's live log line at once (same events file as the v230 answer path)
             import dash_v2 as D2
@@ -1617,6 +2281,17 @@ class Handler(BaseHTTPRequestHandler):
                 fh.write(json.dumps({"at": PB._now(), "kind": "answer", "bot": str(bot or "").lower().split(" ")[0], "title": title, "item": key}) + "\n")
         except OSError:
             pass
+
+    def _answer_wake(self, who, via, key, how, words, item=None):
+        """R-ANSWER-WAKES (Vincent 2026-11-08: "Should we make the answer wake it?" -> yes; "if a bot have multiple questions ,
+        make it wait until i decide all questions of it before sedning otherwise it waste tokens"): the asking bot gets ONE
+        wake with the person's exact words once its last open question to that person is decided (core/answer_wake.py ->
+        state/wake_oneoff.json, normal wake caps). Runs after the answer was saved; it never fails the answer."""
+        try:
+            import answer_wake as AW
+            return AW.on_answer(person=who, via=via, key=key, how=how, words=words or "", item=item)
+        except Exception as exc:  # noqa: BLE001
+            return {"state": "error", "text": f"Answer saved; the bot wake was not queued ({type(exc).__name__})"}
 
     def _inbox_card(self, it, who, action, text):
         from datetime import datetime, timedelta, timezone as _tz
@@ -1655,8 +2330,9 @@ class Handler(BaseHTTPRequestHandler):
         if code != 200:
             return self._json({"error": f"The board refused this change ({res.get('code')}): {res.get('error')}", "card_refused": True}, code)
         self._v235_event(it["bot"], f"{who}: {req['reason'][:120]}", key)
+        wake = self._answer_wake(who, "card", key, action, text, it)   # R-ANSWER-WAKES
         return self._json({"ok": True, "key": key, "author": who, "by": "owner (dashboard)", "at_ict": at_ict, "at_utc": at_utc, "to": it["bot"],
-                           "action": action})
+                           "action": action, "wake": wake})
 
     def _ops_answer(self, body):
         import problems as PB
@@ -1690,8 +2366,9 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             pass
         a = r["problem"].get("answer") or {}
+        wake = self._answer_wake(who, "problem", pid, "answer", text, getattr(self, "_answer_item", None))   # R-ANSWER-WAKES
         return self._json({"ok": True, "problem_id": pid, "author": who, "by": by, "at_ict": a.get("at_ict"), "at_utc": a.get("at_utc"),
-                           "to": p.get("raised_by"), "exception": n})
+                           "to": p.get("raised_by"), "exception": n, "wake": wake})
 
     def _dash_stream(self, D2):
         """Live tab v2 event stream: one summary event per change, a comment every 15 s, closed after 10 min (max 5 at once)."""
@@ -1841,6 +2518,35 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
+        _eg = self._elle_guard(u.path)   # lights3-1202 C-HB15 (A60): Elle never opens money or positioning
+        if _eg:
+            return self._json({"error": _eg}, 403)
+        if u.path == "/api/business-sync/wait":
+            # instant HUD texts (Vincent 2026-11-17): long poll, Self's own HUD token only, 10 waiters max (core/game_wait.py)
+            import game_reply as GR
+            _ok = self._authed()
+            _who = (self._ops_person() if (self.headers.get("X-Holeai-Mkt-User") or "").strip() else "Vincent") if _ok else None
+            _d, _c = GR.http(u.path, None, authed=_ok, person=_who, answer_fn=None, hud_token=self.headers.get("X-Hud-Token", ""),
+                             query=parse_qs(u.query))
+            return self._json(_d, _c)
+        if u.path.startswith("/api/decisions/v1/"):
+            # 2026-11-07 Vincent: "the Decision inbox suppose to live on hole.bot server and is sync with hole.fm"
+            return self._decisions_sync("GET", u, None)
+        if u.path.startswith("/api/warmap/v2/bot/"):
+            # 2026-11-07 Vincent (War Map idea bank + bets): bots drop ideas / read bets with the War Map bot token only
+            import war_map_v2 as WM2
+            _d, _c = WM2.bot_http("GET", u.path, None, self.headers.get("Authorization", ""))
+            return self._json(_d, _c)
+        if u.path.startswith("/api/backup/v1/"):
+            # 2026-11-10 Vincent: Backup page on HoleBot /backup/ (status + Google Drive sign-in), Review token, owner only
+            import backup_page as BKP
+            _d, _c = BKP.http("GET", u.path, parse_qs(u.query), None, self.headers.get("Authorization", ""))
+            return self._json(_d, _c)
+        if u.path.startswith("/api/review/v1/"):
+            # 2026-11-07 Vincent: COO Reels Review queue (TikTok style) lives on HoleBot /review/, synced here by its own token
+            import review_queue as RQ
+            _d, _c = RQ.http("GET", u.path, parse_qs(u.query), None, self.headers.get("Authorization", ""))
+            return self._json(_d, _c)
         if u.path.startswith("/api/kie/assets/"):
             return self._kie_asset(u.path.split("/api/kie/assets/", 1)[1])
         if u.path.startswith("/media/s/"):
@@ -1878,12 +2584,271 @@ class Handler(BaseHTTPRequestHandler):
         if not self._authed() and not self._usr_reader(u.path) and not self._funnel_token("GET", u.path) and not self._org_token("GET", u.path):
             return self._unauth()
         q = parse_qs(u.query)
+        if u.path.startswith("/api/birdseye/v2/"):
+            # ab-campaigns-1208: Custom A/B Campaigns (Vincent ONLY; 403 for Elle/anon)
+            if u.path == "/api/birdseye/v2/ab-campaigns":
+                if self._ops_person() != "Vincent":
+                    return self._json({"ok": False, "error": "forbidden"}, 403)
+                import ab_campaigns as ABC
+                _inc_arch = str((q.get("include_archived") or ["1"])[0]).lower() not in ("0", "false", "no")
+                return self._json(ABC.list_campaigns(include_archived=_inc_arch), 200)
+            # telegram-funnel-1208: Telegram Funnel Tracker (Vincent ONLY; 403 for Elle/anon)
+            if u.path == "/api/birdseye/v2/telegram-funnel":
+                if self._ops_person() != "Vincent":
+                    return self._json({"ok": False, "error": "forbidden"}, 403)
+                import telegram_funnel as TGF
+                try:
+                    _days = int((q.get("days") or ["7"])[0])
+                except (TypeError, ValueError):
+                    _days = 7
+                _refresh = str((q.get("refresh") or ["0"])[0]).lower() in ("1", "true", "yes")
+                return self._json(TGF.get_funnel_summary(days=_days, refresh_health=_refresh), 200)
+            # birdseye-cockpit-v2-1207: Bird's-Eye Cockpit v2 API (core/birdseye_cockpit.py; strict CEO vs COO auth)
+            import birdseye_cockpit as BEC2
+            if u.path == "/api/birdseye/v2/media":
+                _mf, _mc, _me = BEC2.media_file(q, self._ops_person())
+                return self._file(_mf) if _mf else self._json({"ok": False, "error": _me or "not found"}, _mc)
+            _d, _c = BEC2.api_get(u.path, q, self._ops_person())
+            return self._json(_d, _c)
+        if u.path.startswith("/api/sourcing/v1/"):
+            # Sourcing (PC Claude 2026-11-07; Vincent: "we put the handles in and it scrapes and embed every reels in a Sourcing
+            # dashboard for us to watch ... and outlier score"): list / handles, logic in core/sourcing.py
+            import sourcing as SO
+            data, code = SO.api_get(u.path, q, self._ops_person())
+            return self._json(data, code)
+        if u.path.startswith("/api/bank/v1"):
+            # upbank-1125 Phase 3: the cluster bank, its done notices (automatic moves, Owner answer 2), the battlefield and the upstream
+            # numbers, read by the Board cards (Phase 6). Logic + person checks in core/cluster_bank.api_get (Elle: names + states only).
+            import cluster_bank as CBANK
+            if u.path.rstrip("/") == "/api/bank/v1":   # speed1127: 11 s CPU alone, 49-90 s in here; bank moves are weekly/hourly + a save drops it
+                _vp = self._ops_person()
+                _vf = _vc_read("bank", _vp, q)   # vb1128: the builder's fresh file first
+                if _vf is not None:
+                    return self._json(_vf)
+                data, code = _view_swr("bank", _vp, q, 300, lambda: _view_build("bank", _vp, q), max_stale=1800)
+                return self._json(data, code)
+            data, code = CBANK.api_get(u.path, q, self._ops_person())
+            return self._json(data, code)
+        if u.path.startswith("/api/model-sheet/v1"):
+            # upbank-1125 (Vincent Nov 25): the model sheet's data (Board, picture-first; page = Phase 6). core/model_sheet.py checks the
+            # person (Elle: assets, clusters, profile snapshot; no positioning numbers); pictures only from state/own_profiles/
+            import model_sheet as MSHEET
+            if u.path == "/api/model-sheet/v1/img":
+                if self._ops_person() not in ("Vincent", "Elle"):
+                    return self._json({"error": "sign in"}, 403)
+                f = MSHEET.img_file(q)
+                return self._file(f) if f else self._json({"error": "not found"}, 404)
+            if u.path.rstrip("/") == "/api/model-sheet/v1":   # speed1127: 12 s cold (Bird's-eye)
+                _vp = self._ops_person()
+                _vf = _vc_read("sheet", _vp, q)   # vb1128
+                if _vf is not None:
+                    return self._json(_vf)
+                data, code = _view_swr("sheet", _vp, q, 60, lambda: _view_build("sheet", _vp, q), max_stale=600)
+                return self._json(data, code)
+            data, code = MSHEET.api_get(q, self._ops_person())
+            return self._json(data, code)
+        if u.path.rstrip("/") in _BE_PATHS:   # ap1129BEL: the Bird's-eye guides, read only; switch OFF = 404; Elle stripped server-side
+            return self._json(*_be_get(u.path.rstrip("/"), q, self._ops_person()))
+        if u.path.startswith("/api/model-after/v1"):
+            # upbank-1125 Task 5.3: candidates to test for one half of a persona version (Vincent only; core/model_after.py)
+            import model_after as MAFTER
+            data, code = MAFTER.api_get(q, self._ops_person())
+            return self._json(data, code)
+        if u.path.startswith("/api/models/v1/"):
+            # models-1111 (PC Claude 2026-11-10; Vincent: "support multiple Models and Positoning ... each model get accounts"): core/models_page.py
+            import models_page as MODELSP
+            if u.path == "/api/models/v1/pic":   # models-1111 part 10: her picture (phone-sized copy)
+                f = MODELSP.pic_file(q)
+                return self._file(f) if f else self._json({"error": "not found"}, 404)
+            data, code = MODELSP.api_get(u.path, q, self._ops_person())
+            return self._json(data, code)
+        if u.path.startswith("/api/brand-store/v1"):
+            # brand-store-v1 (PC Claude 2026-11-08; Vincent: "a proper brandcore/usr page that store our Oufits , Background / Locations and shit , US items"): core/brand_store.py
+            import brand_store as BRANDST
+            if u.path == "/api/brand-store/v1/image":
+                f = BRANDST.image_file(q)
+                return self._file(f) if f else self._json({"error": "not found"}, 404)
+            data, code = BRANDST.api_get(u.path, q, self._ops_person())
+            return self._json(data, code)
+        if u.path.startswith("/api/money/v1/"):
+            # money-views-v1 (PC Claude 2026-11-07; Nov 7 gap review: no screen for spend vs the R-SPEND caps or for fans):
+            # read-only Spend + Fans views for #money (core/money_views.py), behind the dashboard login
+            import money_views as MV
+            data, code = MV.api_get(u.path, q)
+            return self._json(data, code)
         if u.path == "/api/inbox":
             # v235 (Vincent 2026-10-29 09:06 + 09:07 ICT): the signed-in person's own Inbox (core/inbox.py), ETag 304
             return self._inbox_get(q)
         if u.path == "/api/producer-picks":
             # v235 (Vincent 2026-10-29 09:02 ICT): what the Producer picked, read-only (core/producer_picks.py), ETag 304
             return self._picks_get()
+        if u.path == "/api/health/v1":   # health-1108
+            # Vincent 2026-11-08: "move me and elles workout and deficits tracker ( health tracker) and sleep and shit to the daily
+            # planner but hide it behind a Health Tracker button". The Daily Planner's Health Tracker (core/health_tracker.py): Self's
+            # health readings + the planner's day record; ?person= follows the drawer's Vincent | Elle switch, default = the signed-in
+            # person; can_edit only for their own log.
+            import health_tracker as HT
+            _who = self._ops_person()
+            _hq = parse_qs(u.query)
+            _p = (_hq.get("person") or [""])[0]
+            try:
+                _days = int((_hq.get("days") or ["30"])[0])
+            except ValueError:
+                _days = 30
+            try:
+                return self._json(HT.cached(_p if _p in HT.PEOPLE else _who, _who, _days))
+            except Exception as exc:  # noqa: BLE001  the drawer says why
+                return self._json({"error": f"The health log could not be built ({type(exc).__name__})."}, 500)
+        if u.path == "/api/day/v1/report":   # morning-report-planner-v1
+            # Vincent 2026-11-07: "oh the daily report suppose to go in daily planner not decision sorry". The Morning Report for the
+            # Daily Planner (core/morning_report.py), straight from hole.fm behind the dashboard sign-in; ?person= follows the
+            # Planner's Vincent | Elle switch, default = the signed-in person. Read-only.
+            import morning_report as MR
+            _who = self._ops_person()
+            _p = (parse_qs(u.query).get("person") or [""])[0]
+            _p = _p if _p in MR.PEOPLE else (_who if _who in MR.PEOPLE else "Vincent")
+            try:
+                return self._json({**MR.cached(_p), "viewer": _who, "viewing": _p, "can_answer": _who == _p})
+            except Exception as exc:  # noqa: BLE001  the Planner still shows; the card says why
+                return self._json({"error": f"The morning report could not be built ({type(exc).__name__})."}, 500)
+        if u.path == "/api/qualflow/v1/status":   # Retired Dec 7 2026: Qualification merged into Stage A
+            return self._json({"retired": True, "reason": "Qualification merged into Stage A (Dec 7 2026)"})
+        if u.path == "/api/day/v1/tests":   # tests-report-v1
+            # Vincent 2026-11-08 ~12:00 ICT: "in daily planner reports i need to see ongoing test , planned and results of the test if it
+            # working". The Morning Report's Tests section (core/tests_report.py, 60 s cache): Ongoing / Planned / Results from the
+            # Tests tab's own rows (this process's shared operating state, _os_state), the Test + Production timelines and the
+            # auto-verdict log. Read-only; same for both people.
+            import tests_report as TR
+            import operating_state as OS
+            try:
+                return self._json(TR.cached(lambda: _os_state(OS)))
+            except Exception as exc:  # noqa: BLE001  the card says why and offers Try again
+                return self._json({"error": f"The Tests could not be read ({type(exc).__name__})."}, 500)
+        if u.path == "/api/day/v1/warroom/propose":   # war-room v6 (Nov 15): the proposed declaration for a test (read only)
+            import test_variables as TV
+            try:
+                return self._json(TV.propose((parse_qs(u.query).get("test_id") or [""])[0]))
+            except ValueError as exc:
+                return self._json({"error": str(exc)[:300]}, 400)
+            except Exception as exc:  # noqa: BLE001  review fix: a broken episode_cards.json answers JSON, never a bare 500
+                return self._json({"error": f"The proposal could not be read ({type(exc).__name__})."}, 500)
+        if u.path == "/api/day/v1/empire-map":   # game-map-1117: the HUD's Empire map for the War Room, read-only
+            try:
+                import game_events as _GE
+                from datetime import datetime as _dt, timezone as _tz, timedelta as _td
+                _m = _GE._stored_map() or {"districts": [], "properties": []}
+                try:
+                    _mt = _dt.fromtimestamp(_GE.MAP.stat().st_mtime, _tz(_td(hours=7))).strftime("%b %-d %H:%M ICT")
+                except OSError:
+                    _mt = ""
+                return self._json({"map": _m, "objective": _GE._objective_cached(), "read_ict": _mt})
+            except Exception as exc:  # noqa: BLE001
+                return self._json({"error": f"The map could not be read ({type(exc).__name__})."}, 500)
+        if u.path == "/api/day/v1/steer":   # steer-1116: the cockpit (wheel, changeover progress, throttle, gauge), read-only
+            import steer as STR
+            try:
+                return self._json({**STR.view(model=(parse_qs(u.query).get("model") or [None])[0]), "you": self._ops_person() or ""})   # steer-models-1117
+            except Exception as exc:  # noqa: BLE001
+                return self._json({"error": f"The cockpit could not be read ({type(exc).__name__})."}, 500)
+        if u.path == "/api/day/v1/warroom":   # war-room-1113: the Daily Planner's RTS War Room (core/war_room.py, read-only, 60 s)
+            import push as PU
+            import war_room as WR
+            _who = self._ops_person()
+            _p = (parse_qs(u.query).get("person") or [""])[0]
+            _p = _p if _p in PU.PEOPLE else (_who if _who in PU.PEOPLE else "Vincent")
+            try:
+                return self._json(WR.cached(_p, _who, lambda p, v: WR.push_peek(PU, p, v)))   # reuse the Push bar's list, never rebuild it here
+            except Exception as exc:  # noqa: BLE001  the Planner still shows; the War Room says why
+                return self._json({"error": f"The War Room could not be read ({type(exc).__name__})."}, 500)
+        if u.path == "/api/day/v1/push":   # push-1108 (R-PUSH)
+            # Vincent 2026-11-08 ~15:35 ICT: "lets add a push button to the morning report that wakes agent up to solves anything that
+            # is behind". What is behind on this report, its owner, the push kind, each push's live status and yesterday's pushes
+            # (core/push.py, 20 s cache). ?person= follows the Planner's switch; who may push = the signed-in person (Elle: her
+            # agents' items only, the rest is not even listed for her).
+            import push as PU
+            _who = self._ops_person()
+            _p = (parse_qs(u.query).get("person") or [""])[0]
+            _p = _p if _p in PU.PEOPLE else (_who if _who in PU.PEOPLE else "Vincent")
+            try:
+                return self._json(PU.cached_view(_p, _who, tests_fn=_push_tests))
+            except Exception as exc:  # noqa: BLE001  the report still shows; the Push bar stays away
+                return self._json({"error": f"Push could not be read ({type(exc).__name__})."}, 500)
+        if u.path == "/api/day/v1":
+            # Day planner (Vincent 2026-11-06: "we need a loop where it plan on my calendar"): today's blocks for Vincent / Elle,
+            # their check-in, and the Add sources box (core/day_planner.py, core/source_add.py); read-only
+            import day_planner as DP
+            import source_add as SA
+            who = self._ops_person()
+            try:   # 2026-11-07 COO Reels Review queue: waiting count for Elle's am-qc step (core/review_queue.py)
+                import review_queue as RQ
+                _rq = {"waiting": RQ.count(), "page": RQ.PAGE}
+            except Exception:  # noqa: BLE001
+                _rq = None
+            return self._json({**DP.for_person(who), "sources": SA.view(who), "review": _rq})
+        if u.path == "/api/warmap/v2/today":
+            # The Daily Planner's "Today's MITs": the person's own Self priorities for today (one list with Self and the War Map)
+            import war_map_v2 as WM2
+            _p = (parse_qs(u.query).get("person") or [""])[0]
+            return self._json(WM2.today_list(_p, self._ops_person()))
+        if u.path == "/api/bots/v1/day":   # bot-day-v1
+            # Vincent 2026-11-07: "We need to add the feature where i can see the bot works and task on the calendar as part of the
+            # report". One day of people + bot lanes: the Calendar read model + bridge jobs + posts (core/bot_day.py). Read-only.
+            import bot_day as BD
+            from datetime import date as _date
+            try:
+                _d = (parse_qs(u.query).get("date") or [""])[0]
+                return self._json(BD.cached(_date.fromisoformat(_d) if _d else None, self._ops_person()))
+            except ValueError:
+                return self._json({"error": "date must be YYYY-MM-DD"}, 400)
+        if u.path.startswith("/api/calendar/v1"):
+            # Calendar (PC Claude 2026-11-07; Vincent 2026-11-07: "use the Weekday source code to build our own", "We can see which bots are schedules when and they have their own block"): people + bot lanes + War Map markers,
+            # own events + Google (core/calendar_board.py). The person comes from the sign-in only (_ops_person).
+            import calendar_board as CB
+            _cp = self._ops_person()
+            if u.path.rstrip("/") == "/api/calendar/v1":   # vb1128: the HUD's day view (start=end=today ICT) from the builder's file first
+                _vf = _vc_read("calendar", _cp, parse_qs(u.query))
+                if _vf is not None:
+                    return self._json(_vf)
+            _k, _v, _c = CB.http("GET", u.path, parse_qs(u.query), None, _cp)
+            if _k == "redirect":
+                self.send_response(302)
+                self.send_header("Location", _v)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            return self._json(_v, _c)
+        if u.path in ("/api/warmap/v1/bets", "/api/warmap/v2/bets"):
+            # War Map monthly bets for the Morning Report / Daily Planner: name, week x of N, on track / at risk / kill check
+            import war_map_v2 as WM2
+            return self._json({"bets": WM2.active_bets(), "review": WM2.review_info(WM2._today()), "max_per_month": WM2.MAX_BETS})
+        if u.path == "/api/warmap/v2":
+            # War Map v2 (PC Claude 2026-11-07; Vincent: "did u look at self os war map and the war map excel at all"): the port of
+            # his Self OS War Map + paper War Map (core/war_map_v2.py, state/war_map_v2.json); can_edit only for the signed-in Vincent
+            import war_map_v2 as WM2
+            return self._json(WM2.view(self._ops_person()))
+        if u.path == "/api/warmap/v1/weekboard":   # weekboard-1114: this week's targets, live KPIs, tasks (core/week_targets.py)
+            import week_targets as WT
+            return self._json(WT.view(self._ops_person()))
+        if u.path == "/api/warmap/v1":
+            # War Map (PC Claude 2026-11-07; Vincent: "I srill want a dedicated war map", "weekly we plan the war maps with COS"):
+            # quarter goals (NET path + body), this week's top 3 + one fix, the month of won days (core/war_map.py)
+            import war_map as WM
+            return self._json(WM.view(self._ops_person()))
+        if u.path == "/api/myweek/v1":
+            # Week board (Vincent 2026-11-07: "we need a week board for both ceo and coo as well, showing meetings and any due
+            # meeting"): each seat's week, meetings, job and today's study (core/week_board.py, read-only, cached 60 s)
+            import week_board as WB
+            return self._json(WB.view())
+        if u.path == "/api/week/v1":
+            # Week dashboard (Vincent 2026-11-06 "Build it"): input scorecard with owners, outputs, service levels, issues,
+            # one fix, meeting modes, capacity (core/week_scorecard.py, read-only here)
+            import week_scorecard as WS
+            return self._json(WS.view(self._ops_person()))
+        if u.path == "/api/how/v1":
+            # How we work (Vincent 2026-11-06: "a place for me and elle to study"): systems, flowcharts, rules, playbooks, weekly digest
+            import how_we_work as HW
+            return self._json(HW.for_person(self._ops_person()))
         if u.path.startswith("/api/conquer/v1/"):
             # v234 (Vincent 2026-10-29 08:28 + 08:35 ICT): Conquer CEO / COO / ALL views, read-only, ETag 304 (core/conquer_view.py)
             return self._conquer_get(u.path, q)
@@ -1930,6 +2895,13 @@ class Handler(BaseHTTPRequestHandler):
                     v = F.evaluate_campaign(c)
                 except Exception as exc:
                     v = {"gate_status": "INVALID", "reason": str(exc)[:200]}
+                try:
+                    import carousel_flow as CF   # Vincent 2026-11-08 "1 post decides": the flow judges a one-post Test, the pinned scorer wants 9
+                    if CF.kind_of(c) in ("stage_a", "usr_repair"):
+                        _d = CF.decide(c)
+                        v = {**v, "gate_status": _d["code"], "next_action": _d["next"], "reason": _d["why"], "next_package": None, "missing": _d.get("missing") or []}
+                except Exception:  # noqa: BLE001  the tab still shows the scorer's word
+                    pass
                 m = c.get("ofm_metrics") or {}
                 rows.append({"id": c["id"], "name": c.get("name"), "profile_id": c.get("profile_id"),
                              "account": labels.get(c.get("profile_id"), c.get("profile_id")),
@@ -1941,19 +2913,8 @@ class Handler(BaseHTTPRequestHandler):
                              "validation": c.get("ofm_validation") or {}, "verdict": v})
             return self._json({"tests": rows, "rules": CO.RULES, "kpi_targets": CO.KPI_TARGETS,
                                "packages": CO.NEXT_PACKAGE, "slide_map": CO.SLIDE_MAP})
-        if u.path == "/api/carousel-qualification":
-            import carousel_qualification as CQ
-            import funnels as F
-            import carousel_intelligence as CARI
-            try:
-                data = CQ.dataset(q.get("profile_id", [None])[0])
-                data["accounts"] = [{"id": p["id"], "label": p.get("label") or p["id"]}
-                                    for p in F.profiles() if not p.get("archived")]
-                data["clusters"] = [{"id": c["id"], "label": c.get("label") or c["id"]}
-                                    for c in CARI.clusters()]
-                return self._json(data)
-            except ValueError as exc:
-                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/carousel-qualification":   # Retired Dec 7 2026
+            return self._json({"retired": True, "reason": "Qualification merged into Stage A (Dec 7 2026)", "posts": [], "accounts": []})
         if u.path in {"/api/usr-packages", "/api/usr-read"}:
             import usr_workflow as U
             import state as S
@@ -2035,7 +2996,7 @@ class Handler(BaseHTTPRequestHandler):
             carousels = carousel_data.get("carousels", [])
             known_urls = {str(row.get("url") or "") for row in dataset.get("reels", [])}
             pending = []
-            for group in board_data.market().get("formats", []):
+            for group in swr("bd-market:", 120, _market_data, 6 * 3600).get("formats", []):   # pos-nav-1112 / market-proc-1112
                 if str(group.get("name") or "").lower() != "uncategorized":
                     continue
                 for reel in group.get("embeds", []):
@@ -2180,16 +3141,22 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 from dashboard import task_sync as TS
                 bv = (_OC.business_view if _OC else BV.view)(max_age=0 if q.get("fresh", ["0"])[0] == "1" else 60)   # v233: one build at a time
-                return self._json({**bv, "tasks": TS.filter_tasks(bv.get("tasks"))})
+                return self._json(TS.self_gate({**bv, "tasks": TS.filter_tasks(bv.get("tasks"))}))   # R-ONE-SCHEDULER (Vincent 2026-11-07)
             except Exception as exc:
                 return self._json({"error": "The business view could not be built: " + str(exc)[:200]}, 502)
         if u.path == "/api/business-sync":
             # One task list (owner 2026-10-21): Self polls this cheap stamp + Weekly work + people's automatic tasks.
             from dashboard import task_sync as TS
             try:
-                return self._json(TS.view())
+                body = TS.view()
             except Exception as exc:
                 return self._json({"error": "The task sync could not be built: " + str(exc)[:200]}, 502)
+            try:   # empire-hud-1117: + `game` (last 48 h of HUD events, the objective, read_at) for Self; core/game_events.py
+                import game_events as _GE
+                body = _GE.with_game(body)
+            except Exception:  # noqa: BLE001  the HUD game never breaks the task sync
+                pass
+            return self._json(body)
         if u.path == "/api/codex-cli":
             # holefm.py: the CLI + MCP server a Codex uses with a Marketing API token (stdlib Python, one file).
             body = (ROOT / "dashboard" / "assets" / "hole" / "holefm.py").read_bytes()
@@ -2271,6 +3238,23 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 return
             return self._json(TM.view())
+        if u.path == "/api/goals-banner":
+            # Goals banner (2026-11-04): read-only view from core/goals_banner.py; ?fresh=1 rebuilds now.
+            import goals_banner as GB
+            try:
+                return self._json(GB.cached(fresh=q.get("fresh", ["0"])[0] == "1"))
+            except Exception as exc:  # noqa: BLE001
+                traceback.print_exc()
+                return self._json({"error": str(exc)[:300]}, 500)
+        if u.path == "/api/goals-board":
+            # OKR + KPI board (brief 2026-11-05): 13 weeks x OUTPUT/FUNNEL/PIPELINE/MONEY from core/goals_board.py; writes go
+            # through POST /api/goals-banner (the same guarded goal tools).
+            import goals_board as GK
+            try:
+                return self._json(GK.cached(fresh=q.get("fresh", ["0"])[0] == "1"))
+            except Exception as exc:  # noqa: BLE001
+                traceback.print_exc()
+                return self._json({"error": str(exc)[:300]}, 500)
         if u.path == "/api/goals":
             # Weekly KPIs / monthly OKRs (core/goals.py): this week's targets vs actuals; ?week=YYYY-MM-DD&fresh=1.
             import goals as G
@@ -2332,19 +3316,135 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/control":
             import control_center
             return self._json(control_center.build_demo() if q.get("demo", [""])[0] == "stages"
-                              else control_center.build())
+                              else swr("control", 20, control_center.build))   # [PC Claude 2026-11-07] shared 20 s
         if u.path == "/api/production-factory":
             import control_center
             profile_id = q.get("profile_id", [""])[0]
-            account = next((row for row in control_center.build().get("accounts", [])
+            account = next((row for row in swr("control", 20, control_center.build).get("accounts", [])
                             if str(row.get("id")) == str(profile_id)), None)
             return self._json({"factory": (account or {}).get("factory")}, 200 if account else 404)
         if u.path == "/api/board":
             return self._json(board())
+        if u.path == "/api/pipeline/v1":   # pipe-1121: the pipeline card (core/pipeline_view.py, read-only); own causes marked per person
+            import pipeline_view as PV
+            _vp = self._ops_person()   # speed1127: the Pipeline card + the move part read it at once
+            data, code = _view_swr("pipeline", _vp, q, 30, lambda: PV.api_get(_vp, model=(q.get("model") or [None])[0]), max_stale=300)   # pipe-1121c
+            return self._json(data, code)
+        if u.path == "/api/plain/v1":   # hud-plain-1125: names + plain-word rules for the HUD's own task titles (read-only)
+            import plain_names as PNM
+            data, code = PNM.api_get(self._ops_person())
+            return self._json(data, code)
+        if u.path == "/api/coo/v1":   # coohud-1122 Task 5: Elle's COO HUD (core/coo_hud.py, records only, 60 s memo); Vincent may open it
+            import coo_hud as COOH
+            data, code = COOH.api_get(self._ops_person())
+            return self._json(__import__('plain_names').plain_tree(data, __import__('plain_names').names()) if code == 200 else data, code)   # tomorrow-1124: no codes in what people read
+        if u.path == "/api/coo/v1/review":   # coohud-1122 Task 13: Review tab items from the warm snapshots (core/review_cache.py)
+            import review_cache as RCACHE
+            data, code = RCACHE.api_get(self._ops_person(), q)
+            return self._json(__import__('plain_names').plain_tree(data, __import__('plain_names').names()) if code == 200 else data, code)   # tomorrow-1124
+        if u.path == "/api/coo/v1/board":   # coo-board-1122 (mockup coo-board-v4): Elle's COO Board (core/coo_hud.board_get, records only)
+            import coo_hud as COOH
+            data, code = COOH.board_get(self._ops_person())
+            return self._json(__import__('plain_names').plain_tree(data, __import__('plain_names').names()) if code == 200 else data, code)   # tomorrow-1124
+        if u.path == "/api/coo/v1/music":   # coohud-1122 Task 18: the music list (core/music_list.py)
+            import music_list as MUSL
+            _c, _d = MUSL.api_get(self._ops_person())
+            return self._json(_d, _c)
+        if u.path == "/api/account-demand/v1":   # coohud-1122 Task 3: account demand snapshot (core/account_demand.py)
+            import account_demand as ADM
+            return self._json(*ADM.api_get(self._ops_person()))
+        if u.path in ("/api/model-maker/v1", "/api/model-maker/v1/img"):   # ap1129MM: model maker (core/model_maker.py); switch state/model_maker.on, OFF = 404; Vincent only
+            import model_maker as MMK
+            if u.path == "/api/model-maker/v1/img":
+                _mf = MMK.img_file(q, self._ops_person())
+                return self._file(_mf) if _mf else self._json({"error": "not found"}, 404)
+            _d, _c = MMK.api_get(self._ops_person(), q)
+            return self._json(_d, _c)
+        if u.path == "/api/model-start/v1":   # start-model-1122: Start a model, step 2 rows + can_start (Vincent only) (core/model_start.py)
+            import model_start as MST
+            _d, _c = MST.api_get(self._ops_person(), start_from=(q.get("from") or [None])[0])
+            return self._json(_d, _c)
+        if u.path == "/api/dayshape/v1":   # daycaps-1122: capped day plan per person (core/day_shape.py)
+            import day_shape as DSH
+            _d, _c = DSH.api("GET", q, self._ops_person())
+            return self._json(_d, _c)
+        if u.path == "/api/chain/v1":   # chain-1121: the bird's-eye (core/chain_view.py, read-only); each person gets their own
+            _vp = self._ops_person()   # speed1127: 3 Board parts read it at once
+            _vf = _vc_read("chain", _vp, q)   # vb1128; the build itself is _view_build("chain") (moved there unchanged)
+            if _vf is not None:
+                return self._json(_vf)
+            data, code = _view_swr("chain", _vp, q, 30, lambda: _view_build("chain", _vp, q), max_stale=300)
+            return self._json(data, code)
+        if u.path == "/api/settings/v1/caps":   # caps-1122: HUD Settings · caps (core/caps_settings.py), Vincent only
+            import caps_settings as CAPS
+            data, code = CAPS.api_get(self._ops_person())
+            return self._json(data, code)
+        if u.path in ("/api/stagea/v1", "/api/stagea/v1/sources"):   # stagea-1120: the Stage A decide page (core/stagea_page.py, read-only)
+            import stagea_page as SP
+            data, code = SP.api_get(u.path, q, self._ops_person())
+            return self._json(data, code)
+        if u.path == "/api/weekclock/v1":   # clock-1121: the week on the clock (War Map -> Clock), the signed-in person's own
+            import week_clock as WKC
+            data, code = WKC.api("GET", u.path, parse_qs(u.query), None, self._ops_person())
+            return self._json(data, code)
+        if u.path == "/api/chatloop/v1":   # chatloop-1122: the chat loop card (core/chat_loop_view.py, read-only, 300 s memo)
+            import chat_loop_view as CLV
+            data, code = CLV.api_get(self._ops_person())
+            return self._json(data, code)
+        if u.path in ("/warmap", "/warmap/"):
+            self.send_response(302)
+            self.send_header("Location", "/assets/hole/warmap.html")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
+        if u.path == "/api/daily-top5":
+            import daily_top5 as DT5
+            _who = self._ops_person()
+            if not _who:
+                return self._json({"error": "Sign in to hole.fm required."}, 401)
+            try:
+                _days_q = (parse_qs(u.query).get("days") or [""])[0].strip()
+                if _days_q:
+                    _dlist = [x.strip() for x in _days_q.split(",") if x.strip()][:7]
+                    _out = {DT5.parse_day(x): DT5.get_day(_who, x) for x in _dlist}
+                    return self._json({"person": _who, "days": _out, "today": DT5.today_str(), "tomorrow": DT5.tomorrow_str()})
+                _day_q = (parse_qs(u.query).get("day") or ["today"])[0]
+                return self._json(DT5.get_day(_who, _day_q))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/month-warmap":
+            import daily_top5 as DT5
+            _who = self._ops_person()
+            if not _who:
+                return self._json({"error": "Sign in to hole.fm required."}, 401)
+            try:
+                _m = (parse_qs(u.query).get("month") or [""])[0]
+                return self._json(DT5.get_month(_who, _m or None))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/warmap-week/v1":   # warmap-week-1122: War Map week panel (core/warmap_week.py, files only)
+            import warmap_week as WWK
+            _vp = self._ops_person()   # speed1127: 3 Board parts read it at once; a week save (POST) drops the saver's copy
+            data, code = _view_swr("warmap", _vp, None, 30, lambda: WWK.view(_vp), max_stale=300)
+            return self._json(data, code)
+        if u.path == "/api/pmf/v1":   # pmf-1121: the PMF ladder per model (core/pmf_ladder.py, read-only, files only)
+            import pmf_ladder as PMF
+            _vp = self._ops_person()   # speed1127
+            data, code = _view_swr("pmf", _vp, None, 30, lambda: PMF.api_get(_vp), max_stale=300)
+            return self._json(data, code)
+        if u.path == "/api/tests-flight/v1":   # tests-flight-1121: Z-Z Tests tab (core/tests_flight.py, read-only, two state files)
+            import tests_flight as TFL
+            data, code = TFL.api_get(self._ops_person())
+            return self._json(data, code)
         if u.path == "/api/market":
             import board_data
             w = q.get("window", [None])[0]
-            return self._json(board_data.market(window_days=int(w) if w and str(w).isdigit() else None))
+            wd = int(w) if w and str(w).isdigit() else None   # pos-nav-1112: shared cache per window
+            return self._json(swr(f"bd-market:{wd or ''}", 900, lambda: board_data.market(window_days=wd), 6 * 3600))
         if u.path == "/api/competitors":
             import board_data
             return self._json(board_data.competitors())
@@ -2374,17 +3474,31 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(BC.view(q.get("window", ["month"])[0] or "month"))
         if u.path == "/api/work-planning":
             # owner 2026-10-22: goal tasks name the exact gap and action (dashboard/task_todo.py; read only)
-            _wp = _work_planning_request("GET", query=q)
-            try:
-                from dashboard import task_todo as _TT
-                _wp = (_TT.annotate(_wp[0]),) + tuple(_wp[1:]) if isinstance(_wp, tuple) else _TT.annotate(_wp)
-            except Exception:
-                pass
+            def _wp_build():
+                _wp = _work_planning_request("GET", query=q)
+                try:
+                    from dashboard import task_todo as _TT
+                    _wp = (_TT.annotate(_wp[0]),) + tuple(_wp[1:]) if isinstance(_wp, tuple) else _TT.annotate(_wp)
+                except Exception:
+                    pass
+                return _wp
+            # [PC Claude 2026-11-07, wp-cache-v1] the unfiltered list (every page load, 7-18 s to build) is shared for 60 s and
+            # rebuilt at once when the planner or campaigns file changes, the day changes, or the page saves (POST)
+            _wp = (_stamped("work-planning", _wp_stamp(), 60, _wp_build,
+                            keep=lambda v: not isinstance(v, tuple) or (len(v) > 1 and v[1] == 200)) if not q else _wp_build())
             return self._json(*_wp) if isinstance(_wp, tuple) else self._json(_wp)
         if u.path == "/api/production-runway":
             # owner 2026-10-21: days of finished Reels ready vs what the accounts and open tests need
             from dashboard import prod_runway as PR
             return self._json(PR.view())
+        if u.path == "/api/system-tracker":
+            # System Tracker (brief 2026-11-05, COS for Vincent; built by PC Claude): live output checks, read only,
+            # snapshot of reels-system-tracker.timer (core/system_tracker.py, every 5 min, zero model calls)
+            import system_tracker as ST
+            try:
+                return self._json(ST.snapshot())
+            except Exception as e:
+                return self._json({"error": str(e)[:300]}, 500)
         if u.path == "/api/system-map":
             # v227 (task_v227, Vincent 2026-10-28 23:04 ICT): the System map, read only (snapshot of reels-system-map.timer)
             import system_map as SM
@@ -2392,13 +3506,53 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(SM.snapshot())
             except Exception as e:
                 return self._json({"error": str(e)[:300]}, 500)
-        if u.path == "/api/qual-bank":
-            # v228 (task_v228, Vincent 2026-10-28 23:06 / 23:12 ICT): Qualification bank count + newest, read only
-            import qual_bank as QB
+        if u.path == "/api/qual-bank":   # Retired Dec 7 2026: Qualification merged into Stage A
+            return self._json({"retired": True, "reason": "Qualification merged into Stage A (Dec 7 2026)"})
+        if u.path == "/api/market/v1/plans":   # plans-1112: saved battle-map dots (read)
+            import market_supply as MSU
+            return self._json(MSU.plans_load())
+        if u.path == "/api/market/v1/cockpit":   # cockpit-1112: the 5 panels (file from reels-market-cache) + panel 4 from the cached Tests report
+            import json as _json
+            import market_supply as MSU
             try:
-                return self._json(QB.summary())
-            except Exception as e:
-                return self._json({"error": str(e)[:300]}, 500)
+                ck = _json.loads((ROOT / "state" / "market_cockpit.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return self._json({"error": "The cockpit is still being built (every 15 minutes). Open it again in a minute."}, 503)
+            try:
+                import operating_state as OS
+                import tests_report as TR
+                rep = TR.cached(lambda: _os_state(OS))
+                rows = (rep.get("ongoing") or []) + (rep.get("results") or [])
+                ck["said_vs_got"] = MSU.said_vs_got(rows, ck)
+            except Exception as exc:  # noqa: BLE001
+                ck["said_vs_got_error"] = f"The Tests could not be read ({type(exc).__name__})."
+            return self._json(ck)
+        if u.path == "/api/market/v1/supply":   # supply-1112: supply and demand by desire, persona, face and body (read only)
+            import market_supply as MSU
+            try:
+                return self._json(MSU.view())
+            except Exception as exc:  # noqa: BLE001
+                return self._json({"error": f"supply view failed ({type(exc).__name__})"}, 500)
+        if u.path in ("/api/market/v1/poscards", "/api/market/v1/poscard", "/api/market/v1/drill", "/api/market/v1/codebook"):
+            # poscards-1122 Task 7/11: the map from checked cards, one card, the drill-down, the codebook (read only, built file)
+            import market_poscards as MPC
+            try:
+                return self._json(*MPC.api_get(u.path, q))
+            except Exception as exc:  # noqa: BLE001
+                return self._json({"error": f"positioning map failed ({type(exc).__name__})"}, 500)
+        if u.path == "/api/market/v1/digest":   # poscards-1122 Task 8/11: this week's codebook changes (Undo is Vincent's only)
+            import positioning_values as PV
+            try:
+                d = PV.api_digest()
+                d["can_undo"] = self._ops_person() == "Vincent"
+                return self._json(d)
+            except Exception as exc:  # noqa: BLE001
+                return self._json({"error": f"digest failed ({type(exc).__name__})"}, 500)
+        if u.path == "/api/story-inputs/v1":   # R-STORY-SOURCING (Task 17): Story inputs queue, signed-in Vincent or Elle only
+            import story_inspo as SI
+            _b = {k: (v[0] if isinstance(v, list) and v else v) for k, v in q.items()}
+            _c, _d = SI.api("GET", self._ops_person(), _b)
+            return self._json(_d, _c)
         if u.path == "/api/desire-pos":
             # v225 (task_v225, Vincent 2026-10-28 22:36 ICT): the Desire / POS / Model view, read only
             import market_desire as MD
@@ -2457,6 +3611,41 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(out)
             except Exception as e:
                 return self._json({"error": str(e)[:300]}, 400)
+        if u.path == "/api/food/v1":   # food-1123: the Food calendar (core/food_plan.py): stock + the week planned from it
+            import food_plan as FPL
+            return self._json(*FPL.api_get(self._ops_person(), q))
+        if u.path == "/api/pop/v1":   # popup-1124: one read-only view per object for the Board's popups (core/pop_views.py)
+            import pop_views as POPV
+            return self._json(*POPV.api_get(self._ops_person(), q))
+        if u.path == "/api/day/v1/plan":   # plan-1124: the Next box's pick list (core/test_plan.py, read-only)
+            import test_plan as TPL
+            return self._json(*TPL.api_get(q, self._ops_person()))
+        if u.path == "/api/today/v1":   # today-1124: the Board's "Today, in order" steps (core/today_view.py)
+            _vp = self._ops_person()   # speed1127: served at once from the last build while one rebuild runs behind it
+            _vf = _vc_read("today", _vp, None)   # vb1128
+            if _vf is not None:
+                return self._json(_vf)
+            return self._json(*_view_swr("today", _vp, None, 60, lambda: _view_build("today", _vp, None), max_stale=600))
+        if u.path == "/api/decide/v1":   # decide-1124: the Board's picture-first Decide now (core/decide_view.py, read-only)
+            _vp = self._ops_person()   # speed1127; an answer (POST) drops the person's copy, so it is gone at once
+            _vf = _vc_read("decide", _vp, None)   # vb1128; the build is _view_build("decide") (moved there unchanged)
+            if _vf is not None:
+                return self._json(_vf)
+            return self._json(*_view_swr("decide", _vp, None, 60, lambda: _view_build("decide", _vp, None), max_stale=600))
+        if u.path == "/api/profile-setup/v1":   # profsetup-1123: Elle's "Set up her profile" card (core/profile_setup.py)
+            import profile_setup as PSET
+            return self._json(*PSET.api_get(self._ops_person(), q))
+        if u.path == "/api/content/v1":   # content-1123: the Content calendar week (core/content_calendar.py, read-only)
+            import content_calendar as CCAL
+            return self._json(*CCAL.api_get(self._ops_person(), q))
+        if u.path == "/api/content/v1/thumb":   # content-1123: a post's picture (160 px, made once, kept)
+            import content_calendar as CCAL
+            if self._ops_person() not in CCAL.PEOPLE:
+                return self._json({"error": "sign in"}, 401)
+            f = CCAL.thumb_path((q.get("id") or [""])[0])
+            if not f:
+                return self._json({"error": "no picture"}, 404)
+            return self._file(f)
         if u.path == "/api/board-media":
             import ec_board as EB
             f = EB.media_path((q.get("p") or [""])[0])
@@ -2880,12 +4069,107 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
+        _eg = self._elle_guard(u.path)   # lights3-1202 C-HB15 (A60): Elle never opens money or positioning
+        if _eg:
+            return self._json({"error": _eg}, 403)
+        if u.path == "/api/stacked/webhook":
+            # empire-hud-1117 Task 6: Stacked's signed (Svix) webhook, no login: the signature is the check (core/stacked_webhook.py);
+            # Caddy @stackedWebhook lets only this path + POST skip the HoleAI sign-in. Answers fast; the sale is written after.
+            import stacked_webhook as SW
+            try:
+                n = int(self.headers.get("Content-Length", 0) or 0)
+            except ValueError:
+                n = -1
+            if n < 0 or n > SW.MAX_BODY:
+                return self._json({"ok": False, "error": "bad or too large body"}, 413)
+            _d, _c = SW.handle(self.rfile.read(n) if n else b"", self.headers)
+            return self._json(_d, _c)
+        if u.path.startswith("/api/decisions/v1/"):
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                _b = json.loads(self.rfile.read(min(n, 64 * 1024)) or b"{}") if n else {}
+            except ValueError:
+                _b = None
+            return self._decisions_sync("POST", u, _b if isinstance(_b, dict) else None)
+        if u.path.startswith("/api/warmap/v2/bot/"):
+            # 2026-11-07 Vincent (War Map idea bank + bets): a bot drops an idea / checks in on a bet, War Map bot token only
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                _b = json.loads(self.rfile.read(min(n, 32 * 1024)) or b"{}") if n else {}
+            except ValueError:
+                _b = None
+            import war_map_v2 as WM2
+            _d, _c = WM2.bot_http("POST", u.path, _b if isinstance(_b, dict) else None, self.headers.get("Authorization", ""))
+            return self._json(_d, _c)
+        if u.path.startswith("/api/backup/v1/"):
+            # 2026-11-10 Vincent: Backup page actions (connect Google Drive, upload now), Review token, owner only (core/backup_page.py)
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                _b = json.loads(self.rfile.read(min(n, 16 * 1024)) or b"{}") if n else {}
+            except ValueError:
+                _b = None
+            import backup_page as BKP
+            _d, _c = BKP.http("POST", u.path, None, _b if isinstance(_b, dict) else None, self.headers.get("Authorization", ""))
+            return self._json(_d, _c)
+        if u.path.startswith("/api/review/v1/"):
+            # 2026-11-07 Vincent: COO Reels Review queue (approve / send back), HoleBot's token only (core/review_queue.py)
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                _b = json.loads(self.rfile.read(min(n, 64 * 1024)) or b"{}") if n else {}
+            except ValueError:
+                _b = None
+            import review_queue as RQ
+            _d, _c = RQ.http("POST", u.path, {}, _b if isinstance(_b, dict) else None, self.headers.get("Authorization", ""))
+            return self._json(_d, _c)
         if u.path == "/api/dash/v1/ingest/pixel-reader":
             # owner 2026-10-26: the PC's redacted Pixel reader summary; its own token, nothing else accepted here
             import dash_live as DL
             n = int(self.headers.get("Content-Length", 0) or 0)
             data, code = DL.ingest(self.headers.get("X-Ingest-Token", ""), self.rfile.read(min(n, 300 * 1024)) if n else b"")
             return self._json(data, code)
+        if u.path == "/api/dash/v1/ingest/phone-metrics":
+            # ap1128 Task 1.3: the PC phone reader per-Reel profile visits, bio taps, US share (core/phone_metrics.py);
+            # same X-Ingest-Token check as /ingest/pixel-reader above
+            import phone_metrics as PMX
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            data, code = PMX.ingest(self.headers.get("X-Ingest-Token", ""), self.rfile.read(min(n, 300 * 1024)) if n else b"")
+            return self._json(data, code)
+        if u.path in ("/api/business-sync/reply", "/api/business-sync/seen"):
+            # empire-hud-1117 Task 5b (Vincent 2026-11-17: "if a bot texts me I can reply to it from the notification"): Self's HUD
+            # answers a bot text / marks texts seen with the SAME login as GET /api/business-sync (self._authed(), behind HoleAI's
+            # Marketing-token check). Decisions go through _inbox_answer as Vincent, once per mutationId (core/game_reply.py).
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                _b = json.loads(self.rfile.read(min(n, 16 * 1024)) or b"{}") if n else {}
+            except ValueError:
+                _b = None
+            import game_reply as GR
+            _ok = self._authed()
+            _who = (self._ops_person() if (self.headers.get("X-Holeai-Mkt-User") or "").strip() else "Vincent") if _ok else None
+            # gap A (2026-11-17): plus X-Hud-Token = Self's own HUD token (any other Marketing token holder gets 403)
+            _d, _c = GR.http(u.path, _b if isinstance(_b, dict) else None, authed=_ok, person=_who, answer_fn=self._hud_answer,
+                             hud_token=self.headers.get("X-Hud-Token", ""))
+            return self._json(_d, _c)
+        if u.path == "/api/business-sync/notify":
+            # gap B (Vincent 2026-11-17 "the notifications need to be instant"): the HoleBot wake-bridge pokes this right after the
+            # COS writes to the hud inbox (Caddy @hudNotify skips the HoleAI sign-in); Bearer = the hud relay key. Empty body.
+            import hud_relay as HR
+            if not HR.key_ok(self.headers.get("Authorization", "")):
+                return self._json({"error": "unauthorized"}, 401)
+            import game_wait as GW
+            _d, _c = GW.notify()
+            return self._json(_d, _c)
+        if u.path == "/api/telegram-funnel/webhook":
+            # telegram-funnel-1208: Telegram Bot API webhook (secret-token verified; 403 when unset or mismatched)
+            import telegram_funnel as TGF
+            if not TGF.verify_webhook_secret(self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")):
+                return self._json({"ok": False, "error": "forbidden"}, 403)
+            _wn = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                _wb = json.loads(self.rfile.read(min(_wn, 256 * 1024)) or b"{}") if _wn else {}
+            except ValueError:
+                return self._json({"ok": False, "error": "invalid json"}, 400)
+            return self._json(TGF.ingest_telegram_update(_wb if isinstance(_wb, dict) else {}), 200)
         if not self._authed() and not self._funnel_token("POST", u.path) and not self._org_token("POST", u.path) and not self._factory_token("POST", u.path):
             return self._unauth()
         # Owner 2026-10-20: any saved change (cluster / USR confirm, task, read...) must show in Next steps at once.
@@ -2899,6 +4183,8 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         if u.path.startswith("/api/bridge/") and length > 1024 * 1024:
             return self._json({"error": "request exceeds 1 MB"}, 413)
+        if u.path.startswith("/api/birdseye/v2/") and length > 15 * 1024 * 1024:
+            return self._json({"ok": False, "error": "request exceeds 15 MB"}, 413)
         if u.path == "/api/whiteboard/board":
             print(f"WHITEBOARD_SAVE begin request_bytes={length}", flush=True)
         if u.path.startswith("/api/whiteboard/") and length > 17 * 1024 * 1024:
@@ -2907,12 +4193,349 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length) or "{}")
         except Exception:
             body = {}
+        if u.path.startswith("/api/birdseye/v2/"):
+            # ab-campaigns-1208: Custom A/B Campaigns mutations (Vincent ONLY; 403 for Elle/anon)
+            if u.path == "/api/birdseye/v2/ab-campaigns/save":
+                if self._ops_person() != "Vincent":
+                    return self._json({"ok": False, "error": "forbidden"}, 403)
+                import ab_campaigns as ABC
+                try:
+                    return self._json(ABC.mutate_campaign(body if isinstance(body, dict) else {}), 200)
+                except ValueError as _exc:
+                    return self._json({"ok": False, "error": str(_exc)}, 400)
+            # telegram-funnel-1208: Telegram Funnel sync & event endpoints (Vincent ONLY; 403 for Elle/anon)
+            if u.path == "/api/birdseye/v2/telegram-funnel/sync":
+                if self._ops_person() != "Vincent":
+                    return self._json({"ok": False, "error": "forbidden"}, 403)
+                import telegram_funnel as TGF
+                _rh = True if not isinstance(body, dict) else bool(body.get("refresh_health", True))
+                return self._json(TGF.sync_telegram_updates(refresh_health=_rh), 200)
+            if u.path == "/api/birdseye/v2/telegram-funnel/event":
+                if self._ops_person() != "Vincent":
+                    return self._json({"ok": False, "error": "forbidden"}, 403)
+                import telegram_funnel as TGF
+                try:
+                    return self._json(TGF.record_event(body if isinstance(body, dict) else {}), 200)
+                except ValueError as _exc:
+                    return self._json({"ok": False, "error": str(_exc)}, 400)
+            # birdseye-cockpit-v2-1207: Bird's-Eye Cockpit v2 writes (core/birdseye_cockpit.py; strict CEO vs COO auth)
+            import birdseye_cockpit as BEC2
+            _d, _c = BEC2.api_post(u.path, body if isinstance(body, dict) else {}, self._ops_person())
+            return self._json(_d, _c)
+        if u.path.startswith("/api/calendar/v1/"):
+            # Calendar writes (PC Claude 2026-11-07): own events (owner only), the Google key (Vincent only, the secret is never
+            # sent back or logged), Google disconnect. core/calendar_board.py checks the signed-in person.
+            import calendar_board as CB
+            _k, _v, _c = CB.http("POST", u.path, None, body if isinstance(body, dict) else {}, self._ops_person())
+            return self._json(_v, _c)
+        if u.path.startswith("/api/sourcing/v1/"):
+            # Sourcing: add / remove creators (Vincent only), Refresh now (1 per creator per hour), Send to Analyst / cluster
+            # (cluster_intelligence.add_reel = marketing_cluster_reel_add without scores); signed-in person via _ops_person()
+            import sourcing as SO
+            data, code = SO.api_post(u.path, body if isinstance(body, dict) else {}, self._ops_person())
+            try:   # models-1111 part 6: a creator added while a model is selected belongs to that model
+                import model_scope as _MSC
+                if code == 200:
+                    _MSC.after_post(self.path, body if isinstance(body, dict) else {}, data, self._ops_person())
+            except Exception:  # noqa: BLE001
+                pass
+            return self._json(data, code)
+        if u.path.startswith("/api/bank/v1/"):
+            # upbank-1125 Phase 3: Undo / Override / release / revive / unmerge (Vincent only) and Add all passed (Elle or Vincent,
+            # Owner answer 10); core/cluster_bank.api_post checks the signed-in person
+            import cluster_bank as CBANK
+            data, code = CBANK.api_post(u.path, body if isinstance(body, dict) else {}, self._ops_person())
+            if code < 300:
+                self._calls_forget()   # calls-1125
+            return self._json(data, code)
+        if u.path == "/api/model-after/v1/ask":
+            # upbank-1125 Task 5.3: Vincent asks the Market bot for 2-3 options of one half, modeled after 1-3 creators
+            import model_after as MAFTER
+            data, code = MAFTER.api_post(body if isinstance(body, dict) else {}, self._ops_person())
+            return self._json(data, code)
+        if u.path.startswith("/api/models/v1/"):
+            # models-1111: an account model + role, Vincent or Elle only, recorded with who (core/models.set_account)
+            import models_page as MODELSP
+            data, code = MODELSP.api_post(u.path, body if isinstance(body, dict) else {}, self._ops_person())
+            return self._json(data, code)
+        if u.path.startswith("/api/brand-store/v1/"):
+            # brand-store-v1: add / edit / retire / bring back a look, Vincent or Elle only, recorded with who (core/brand_store.py)
+            import brand_store as BRANDST
+            data, code = BRANDST.api_post(u.path, body if isinstance(body, dict) else {}, self._ops_person())
+            return self._json(data, code)
+        if u.path == "/api/health/v1/save":   # health-1108
+            # Health Tracker writes: the signed-in person's own day only (today / yesterday): Self first (metric:log, sleep:save as
+            # that person), then the planner record (workout / deficit / weight + the Workout step); core/health_tracker.py checks
+            import health_tracker as HT
+            try:
+                return self._json(HT.save(self._ops_person(), body if isinstance(body, dict) else {}))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/warmap/v2/save":
+            # War Map v2 writes (notes, goals, inputs, projects, tasks, MITs, quarter start): Vincent only, checked in war_map_v2.save
+            import war_map_v2 as WM2
+            try:
+                return self._json(WM2.save(self._ops_person(), body if isinstance(body, dict) else {}))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/warmap/v1/weekboard":   # weekboard-1114: targets / tasks / push, signed-in Vincent or Elle only
+            import week_targets as WT
+            try:
+                return self._json(WT.save(self._ops_person(), body if isinstance(body, dict) else {}))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/warmap/v1/week":
+            # War Map: this week's top 3 + one fix, set by the signed-in Vincent / Elle only (core/war_map.py)
+            import war_map as WM
+            try:
+                return self._json(WM.set_week(self._ops_person(), body.get("top3") or [], str(body.get("fix") or "")))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/qualflow/v1/hold":   # Retired Dec 7 2026: Qualification merged into Stage A
+            return self._json({"retired": True, "reason": "Qualification merged into Stage A (Dec 7 2026)"})
+        if u.path == "/api/coo/v1":   # coohud-1122 Task 5: Start new account / override / set target (Vincent only) -> account_demand
+            import coo_hud as COOH
+            return self._json(*COOH.api_post(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/food/v1":   # food-1123: add cooked food, Ate it (logs in Self), swap, portions, targets
+            import food_plan as FPL
+            return self._json(*FPL.act(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/today/v1":   # today-1124: Elle / Vincent tick a Facebook "Reel published?" row in Rounds
+            import today_view as TODV
+            return self._json(*TODV.api_post(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/today/v1/scope":   # ap1128 3.3: the Board switch, Vincent only: who runs one model's step (You / Shadow /
+            import today_view as TODV        # Autopilot) -> autopilot_scope.set_mode as the signed-in person (today_view.scope_post)
+            return self._json(*TODV.scope_post(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/decide/v1":   # decide-1124: your own words to the asking bot (card stays open) / approve its proposal
+            _r = self._decide_post(body if isinstance(body, dict) else {})
+            self._calls_forget()   # calls-1125
+            return _r
+        if u.path == "/api/profile-setup/v1":   # profsetup-1123: tick / untick one profile item on one account (Elle or Vincent)
+            import profile_setup as PSET
+            return self._json(*PSET.api_post(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/winner-milk/v1":   # ap1129BEL: Vincent / Elle tick "Trial Reel option shows" on one account; the only write; switch OFF = 404
+            return self._json(*_be_tick(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/content/v1":   # content-1123: move / cancel one post on the Content calendar (Elle or Vincent)
+            import content_calendar as CCAL
+            return self._json(*CCAL.act(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/coo/v1/posting":   # postswitch-1123: pause / resume one account, Stop all / Resume all, Vincent's AdsPower switch-on
+            import coo_hud as COOH
+            return self._json(*COOH.posting_post(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/coo/v1/taps":   # gaps-1122: Elle / Vincent enter a phone Story's link-sticker taps (R-STORY-TAPS) -> stories.record
+            import coo_hud as COOH
+            return self._json(*COOH.taps_post(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/coo/v1/review":   # coohud-1122 Task 13: approve / fix / reject from the COO HUD Review tabs
+            import review_cache as RCACHE
+            return self._json(*RCACHE.api_post(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/coo/v1/music":   # coohud-1122 Task 18: add / remove a track
+            import music_list as MUSL
+            _c, _d = MUSL.api_post(self._ops_person(), body if isinstance(body, dict) else {})
+            return self._json(_d, _c)
+        if u.path == "/api/account-demand/v1":   # coohud-1122 Task 4: account demand actions (core/account_demand.py)
+            import account_demand as ADM
+            return self._json(*ADM.api_post(self._ops_person(), body if isinstance(body, dict) else {}))
+        if u.path == "/api/model-maker/v1":   # ap1129MM: model maker writes (core/model_maker.py); switch OFF = 404; Vincent only; paid work runs in its own process
+            import model_maker as MMK
+            _d, _c = MMK.api_post(self._ops_person(), body if isinstance(body, dict) else {})
+            return self._json(_d, _c)
+        if u.path == "/api/model-start/v1":   # start-model-1122: preview / start / undo, Vincent only (core/model_start.py)
+            import model_start as MST
+            _d, _c = MST.api_post(body if isinstance(body, dict) else {}, self._ops_person())
+            return self._json(_d, _c)
+        if u.path == "/api/day/v1/steer":   # steer-1116: cockpit writes as the signed-in person (wheel + throttle: Vincent; visits: Elle too)
+            import steer as STR
+            try:
+                return self._json({"ok": True, **STR.act(self._ops_person() or "", body if isinstance(body, dict) else {})})
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except (ValueError, TypeError) as exc:
+                return self._json({"error": str(exc)[:300]}, 400)
+        if u.path == "/api/day/v1/warroom/declare":   # war-room v6 (Nov 15): declare what a running test changes (test_variables.declare)
+            import war_decide as WD
+            import war_room as WR
+            try:
+                _b = body if isinstance(body, dict) else {}
+                _r = WD.declare(self._ops_person(), str(_b.get("test_id") or ""), _b.get("changed") if isinstance(_b.get("changed"), list) else [],
+                                str(_b.get("hypothesis") or ""))
+                WR._MEMO.clear()
+                return self._json({"ok": True, "declared": _r})
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except (ValueError, TypeError) as exc:
+                return self._json({"error": str(exc)[:300]}, 400)
+        if u.path == "/api/day/v1/plan":   # plan-1124: plan an account's next first test (the Tests board pick) / Undo
+            import test_plan as TPL
+            return self._json(*TPL.api_post(body if isinstance(body, dict) else {}, self._ops_person()))
+        if u.path == "/api/day/v1/warroom/decide":   # war-room v5 (Nov 15, R-Q1/Q3): decide a test that is ready to judge
+            # body {test_id, outcome: pass|fail|iterate, size, reason, numbers}; the person is the signed-in one (never the body):
+            # Elle decides qualifying tests only (403 otherwise). One existing write per outcome (core/war_decide.py).
+            import war_decide as WD
+            import war_room as WR
+            try:
+                _b = body if isinstance(body, dict) else {}
+                _r = WD.decide(self._ops_person(), str(_b.get("test_id") or ""), str(_b.get("outcome") or ""), size=str(_b.get("size") or ""),
+                               reason=str(_b.get("reason") or ""), numbers=_b.get("numbers") if isinstance(_b.get("numbers"), dict) else {})
+                WR._MEMO.clear()
+                self._calls_forget()   # calls-1125
+                return self._json({"ok": True, "decision": _r})
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except (ValueError, TypeError) as exc:
+                return self._json({"error": str(exc)[:300]}, 400)
+        if u.path == "/api/day/v1/push":   # push-1108 (R-PUSH): wake the owner of what is behind, as the signed-in person
+            # body {person: the report viewed, keys: [item keys], dry?}; Elle may push only her agents' items (403 otherwise)
+            import push as PU
+            try:
+                _b = body if isinstance(body, dict) else {}
+                _r = PU.push(self._ops_person(), str(_b.get("person") or ""), _b.get("keys") or [], dry=bool(_b.get("dry")),
+                             tests_fn=_push_tests)
+                PU.forget()
+                return self._json(_r)
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/settings/v1/caps":   # caps-1122: change one whitelisted cap (Vincent only; logged with why)
+            import caps_settings as CAPS
+            data, code = CAPS.api_post(self._ops_person(), body if isinstance(body, dict) else None)
+            return self._json(data, code)
+        if u.path == "/api/weekclock/v1":   # clock-1121: move / resize / wake time / habit, as the signed-in person, own clock only
+            import week_clock as WKC
+            data, code = WKC.api("POST", u.path, {}, body if isinstance(body, dict) else {}, self._ops_person())
+            return self._json(data, code)
+        if u.path in ("/api/day/v1/tick", "/api/day/v1/checkin", "/api/day/v1/donemeans", "/api/sources/v1/add"):
+            # Day planner tick / evening check-in, and Add sources (Vincent 2026-11-06 "where do i send the sources to?"):
+            # only the signed-in Vincent / Elle; a tick closes the board card, which closes the Self copy
+            import day_planner as DP
+            import source_add as SA
+            who = self._ops_person()
+            try:
+                if u.path.endswith("/tick") and body.get("card"):   # a card from the person's Self list (one list)
+                    return self._json(DP.tick_card(who, str(body.get("card")), bool(body.get("done"))))
+                if u.path.endswith("/tick"):
+                    return self._json(DP.tick(who, str(body.get("block") or ""), bool(body.get("done"))))
+                if u.path.endswith("/donemeans"):   # done-means prompt for a task made in Self
+                    return self._json(DP.set_done_means(who, str(body.get("card") or ""), str(body.get("text") or "")))
+                if u.path.endswith("/checkin"):
+                    # My day (PC Claude 2026-11-07): the evening day review rides along (core/day_sop.py; absent = unchanged)
+                    return self._json(DP.checkin(who, body.get("blocks") or {}, str(body.get("blocked") or ""), str(body.get("drift") or ""),
+                                                 review=body.get("review")))
+                # merge-1107 (Vincent 2026-11-07 "Ok merge"): the Add-sources box is gone and nothing else posted here;
+                # creators are added on the Sourcing page only (Creators drawer, same logged core/source_add path)
+                return self._json({"error": "Add creators on the Sourcing page (#sourcing, Creators -> Add). The Add-sources box was removed "
+                                            "on 2026-11-07 (one place to add creators)."}, 410)
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/market/v1/plans":   # plans-1112: add / delete a battle-map plan (Vincent or Elle)
+            import market_supply as MSU
+            try:
+                return self._json(MSU.plan_save(self._ops_person(), body))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/story-inputs/v1":   # R-STORY-SOURCING (Task 17): send / skip / unskip a Story input, Vincent or Elle only
+            import story_inspo as SI
+            _c, _d = SI.api("POST", self._ops_person(), body if isinstance(body, dict) else {})
+            return self._json(_d, _c)
+        if u.path == "/api/market/v1/digest/undo":   # poscards-1122 Task 8/11: Undo one codebook change (Vincent only)
+            import positioning_values as PV
+            try:
+                return self._json(PV.api_undo(self._ops_person(), body if isinstance(body, dict) else {}))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path in ("/api/week/v1/resolve", "/api/week/v1/assign", "/api/week/v1/review", "/api/week/v1/fix"):
+            # Week dashboard: only the signed-in Vincent / Elle; the weekly fix needs Vincent's words and goes into the Monday window
+            import week_scorecard as WS
+            who = self._ops_person()
+            dry = bool(body.get("dry"))
+            try:
+                if u.path.endswith("/resolve"):
+                    return self._json(WS.resolve(who, str(body.get("id") or ""), str(body.get("decision") or ""), dry=dry,
+                                                 owner=str(body.get("owner") or "")))   # ownerdrop-1112
+                if u.path.endswith("/assign"):
+                    return self._json(WS.assign(who, str(body.get("id") or ""), str(body.get("owner") or ""), dry=dry))
+                if u.path.endswith("/review"):
+                    return self._json(WS.review_done(who, str(body.get("kind") or ""), str(body.get("note") or ""), dry=dry))
+                return self._json(WS.one_fix(who, str(body.get("id") or ""), str(body.get("rule") or ""), str(body.get("text") or ""),
+                                             str(body.get("words") or ""), str(body.get("reason") or ""), str(body.get("area") or ""), dry=dry))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/how/v1/study-tick":
+            # Vincent 2026-11-07: "make this tickable instead of auto like this": the signed-in person ticks a study card
+            import how_we_work as HW
+            try:
+                return self._json(HW.study_tick(self._ops_person(), body.get("card"), bool(body.get("done", True))))
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 403)
+        if u.path in ("/api/how/v1/read", "/api/how/v1/quiz"):
+            # How we work: the signed-in Vincent / Elle tick the weekly digest read and take the 5-question check
+            import how_we_work as HW
+            who = self._ops_person()
+            try:
+                if u.path.endswith("/read"):
+                    return self._json(HW.mark_read(who))
+                return self._json(HW.submit_quiz(who, body.get("answers") or []))
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 403)
         if u.path == "/api/conquer/v1/confirm":
             # v234: Elle's one tap on a person-only launch checklist item, through the existing account-setup update path
             return self._conquer_confirm(body)
+        if u.path == "/api/daily-top5":
+            import daily_top5 as DT5
+            _who = self._ops_person()
+            if not _who:
+                return self._json({"error": "Sign in to hole.fm required."}, 401)
+            _b = body if isinstance(body, dict) else {}
+            try:
+                _kw = {}
+                for _k in ("items", "op", "slot", "title", "done", "time", "project", "note", "self_task_id", "target_day"):
+                    if _k in _b:
+                        _kw[_k] = _b[_k]
+                return self._json(DT5.set_day(_who, _b.get("day", "today"), **_kw))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/month-warmap":
+            import daily_top5 as DT5
+            _who = self._ops_person()
+            if not _who:
+                return self._json({"error": "Sign in to hole.fm required."}, 401)
+            _b = body if isinstance(body, dict) else {}
+            try:
+                _kw = {k: v for k, v in _b.items() if k not in ("month", "op")}
+                return self._json(DT5.update_month(_who, _b.get("month"), op=str(_b.get("op") or ""), **_kw))
+            except PermissionError as exc:
+                return self._json({"error": str(exc)}, 403)
+            except ValueError as exc:
+                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/warmap-week/v1":   # warmap-week-1122: Accept / Edit / + Goal, Accept heist / + Heist (Vincent only)
+            import warmap_week as WWK
+            data, code = WWK.post(self._ops_person(), body if isinstance(body, dict) else {})
+            return self._json(data, code)
+        if u.path == "/api/pmf/v1/qual-pick":   # pmf-1121: Vincent / Elle pick a model's qualification cluster -> one Producer one-off
+            import pmf_ladder as PMF
+            data, code = PMF.api_pick(body if isinstance(body, dict) else {}, self._ops_person())
+            return self._json(data, code)
         if u.path == "/api/inbox/answer":
             # v235: answer in place, only the signed-in Vincent / Elle, through the existing v230 answer path / board path
-            return self._inbox_answer(body)
+            _r = self._inbox_answer(body)
+            self._calls_forget()   # calls-1125
+            return _r
         if u.path == "/api/inbox/seen":
             # v235: per-person read state (dashboard-only file state/inbox_reads.json)
             return self._inbox_seen(body)
@@ -2924,29 +4547,34 @@ class Handler(BaseHTTPRequestHandler):
             import autoloop as AL
             try:
                 action = body.get("action")
+                if action in self._AL_VINCENT or action in self._AL_EITHER:   # ap1128 Task 0.2: who is asking
+                    _who, _refused = self._decider(elle_ok=action in self._AL_EITHER)
+                    if _refused:
+                        return None
+                    _by = f"owner (dashboard: {_who})"   # autoloop reads answered_by.startswith("owner"); the person is named
                 if action == "sign":
                     if str(body.get("words") or "").strip().lower() != "i sign":
                         raise ValueError('type "I sign" to sign the rules')
-                    return self._json({"ok": True, "policy": AL.sign(body.get("rules") or {}, by="owner (dashboard)", words="I sign")})
+                    return self._json({"ok": True, "policy": AL.sign(body.get("rules") or {}, by=_by, words="I sign")})
                 if action == "save_rules":
                     # owner 2026-10-25: save values without signing (signed rules that change go back to preview)
-                    return self._json({"ok": True, "policy": AL.save_rules(body.get("rules") or {}, by="owner (dashboard)")})
+                    return self._json({"ok": True, "policy": AL.save_rules(body.get("rules") or {}, by=_by)})
                 if action == "unsign":
-                    return self._json({"ok": True, "policy": AL.unsign(by="owner (dashboard)")})
+                    return self._json({"ok": True, "policy": AL.unsign(by=_by)})
                 if action == "answer":
-                    return self._json({"ok": True, "question": AL.answer(int(body.get("n")), body.get("text") or "", by="owner (dashboard)")})
+                    return self._json({"ok": True, "question": AL.answer(int(body.get("n")), body.get("text") or "", by=_by)})
                 if action == "costs":
                     import money as MO
-                    return self._json({"ok": True, "costs": MO.save_costs(body.get("items") or [], by="owner (dashboard)")})
+                    return self._json({"ok": True, "costs": MO.save_costs(body.get("items") or [], by=_by)})
                 if action == "mode":
                     # owner 2026-10-25: Autopilot mode (Slack for edge cases only) and its day guards
                     on = body.get("on")
                     sets = {k: int(body[k]) for k in ("daily_spend_usd", "jobs_per_day") if body.get(k) is not None}
-                    return self._json({"ok": True, "mode": AL.set_mode(None if on is None else bool(on), by="owner (dashboard)", **sets)})
+                    return self._json({"ok": True, "mode": AL.set_mode(None if on is None else bool(on), by=_by, **sets)})
                 if action == "lessons_reviewed":
-                    return self._json({"ok": True, "lessons": AL.lessons_reviewed(by="owner (dashboard)")})
+                    return self._json({"ok": True, "lessons": AL.lessons_reviewed(by=_by)})
                 if action == "slack":
-                    return self._json({"ok": True, "slack": AL.set_slack(body.get("webhook") or "", by="owner (dashboard)")})
+                    return self._json({"ok": True, "slack": AL.set_slack(body.get("webhook") or "", by=_by)})
                 if action == "slack_test":
                     err = AL._slack_send("hole.fm autopilot: Slack is connected. You will only hear from me here for edge cases.")
                     if err:
@@ -2988,32 +4616,8 @@ class Handler(BaseHTTPRequestHandler):
                                    "verdict": F.evaluate_campaign(camp)})
             except (KeyError, TypeError, ValueError) as exc:
                 return self._json({"error": str(exc)}, 400)
-        if u.path == "/api/carousel-qualification":
-            import carousel_qualification as CQ
-            import carousel_intelligence as CARI
-            import funnels as F
-            try:
-                action = body.get("action")
-                if action == "save":
-                    post = body.get("post") or {}
-                    if not F.profile(post.get("profile_id")):
-                        raise ValueError("select an existing account")
-                    cluster = next((c for c in CARI.clusters() if c["id"] == (post.get("cluster") or {}).get("id")), None)
-                    if cluster is None:
-                        raise ValueError("select an existing Carousel Cluster; create an equivalent explicitly in Market if needed")
-                    post["cluster"] = {"id": cluster["id"], "label": cluster.get("label") or cluster["id"]}
-                    return self._json({"post": CQ.save_post(post, record_id=body.get("id"), expected_revision=body.get("expected_revision"))})
-                if action == "read":
-                    return self._json({"read": CQ.add_read(body.get("id"), body.get("measurement"), body.get("expected_revision"))})
-                if action == "review":
-                    return self._json({"review": CQ.review(body.get("id"), body.get("next_action"), body.get("note"), body.get("expected_revision"))})
-                if action == "archive":
-                    return self._json({"post": CQ.archive(body.get("id"), body.get("archived"), body.get("expected_revision"))})
-                raise ValueError("unknown Carousel Qualification action")
-            except CQ.U.Conflict as exc:
-                return self._json({"error": str(exc), "conflict": True}, 409)
-            except (KeyError, TypeError, ValueError) as exc:
-                return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/carousel-qualification":   # Retired Dec 7 2026
+            return self._json({"retired": True, "reason": "Qualification merged into Stage A (Dec 7 2026)", "posts": [], "accounts": []})
         if u.path in {"/api/usr-packages", "/api/usr-read"}:
             import usr_workflow as U
             import state as S
@@ -3047,6 +4651,27 @@ class Handler(BaseHTTPRequestHandler):
             import reel_workspace as RW
             try:
                 ec, rv, out, test = (str(body.get(k) or "") for k in ("ec_id", "rv_id", "output", "test_id"))
+                # ap1128 builder O: a Reel output must be the video file. A bridge job PAGE (/bridge/jobs/<id>) or any link that is
+                # not a video was attached as output on 5 Reels (Nov 28) and they waited for ever. Refused before anything changes.
+                # ap1128 B1: the one rule lives in core/video_link (the hand-off rescue asks it too); no inline copy here.
+                import video_link as _VL
+                _bad = _VL.problem(out)
+                if _bad:
+                    raise ValueError(_bad)
+                # fa2-1129 P1: the job's Reel id -> this card's own version id ("RV1" -> "{EC}-RV1"; "NEW-RV1" -> what core/rv_rename
+                # renamed it to), BEFORE the model / engine check, so that check sees the real version. Never another card or version:
+                # an id of another card, an ambiguous id or a stale rename is refused with the reason (core/rv_resolve, pure).
+                import rv_resolve as _RVR
+                _c0 = next((c for c in RW._read()["cards"] if c.get("id") == ec), None)
+                rv, _bad = _RVR.resolve(ec, rv, _c0, _RVR.load_log(ROOT / "state" / "rv_rename.json")
+                                        if _c0 and rv.strip().startswith("NEW-") else None)
+                if _bad:
+                    raise ValueError(_bad)
+                rv = str(rv or "")
+                import engine_rule as _ER   # ap1128 E, R-ENGINE-WAN: a render on another engine than the server chose is refused
+                _bad = _ER.factory_problem(ec, rv, output=out, test_id=test or None)   # ap1129 FX2: the model check needs the file and Test
+                if _bad:
+                    raise ValueError(_bad)
                 def _rev():
                     card = next((c for c in RW._read()["cards"] if c.get("id") == ec), None)
                     if not card:
@@ -3057,8 +4682,17 @@ class Handler(BaseHTTPRequestHandler):
                 if test and test not in tests:
                     RW.assign_test(ec, test, expected_revision=rev)
                     card, rev = _rev()
+                _v1 = next((v for v in card.get("variants") or [] if isinstance(v, dict) and v.get("id") == rv), None)
+                if _RVR.already_on(_v1, out):   # fa2-1129: a re-tried hand-off of a file already on this version changes nothing
+                    return self._json({"ok": True, "ec_id": ec, "rv_id": rv, "revision": rev, "already": (
+                        f"this video is already on {rv} (QA {_v1.get('qa_status') or 'not recorded'}): left as it is, so a"
+                        " person's Review or decision on it stands")})
                 card = RW.attach_output(ec, rv, output=out, qa_status="passed", expected_revision=rev, actor="dot-bridge auto (job QA)")
-                return self._json({"ok": True, "ec_id": ec, "rv_id": rv, "revision": int((card.get("workspace") or {}).get("revision") or 0)})
+                _res = {"ok": True, "ec_id": ec, "rv_id": rv, "revision": int((card.get("workspace") or {}).get("revision") or 0)}
+                if not test:   # fa2-1129 P2: no test_id sent: a card with no Test gets the ONE Test this hand-off's job names (never
+                    import handoff_rescue as _HR   # over a Test, never across models; a refusal never undoes the attach)
+                    _res.update(_HR.carry_test(ec, _HR.job_for_output(ec, out)))
+                return self._json(_res)
             except Exception as exc:
                 return self._json({"error": str(exc)[:300]}, 400)
         if u.path == "/api/reel-workspace":
@@ -3121,15 +4755,35 @@ class Handler(BaseHTTPRequestHandler):
             import research_workspace as RW
             try:
                 action = str(body.get("action") or "")
+                # sourcing-fix-1107 (Vincent 2026-11-07 "Yes, fix all"; R-ADD-SOURCES): staging / tagging / scheduling creators and
+                # assigning Reels need the signed-in Vincent or Elle; each change is logged with who made it (core/source_add.log_event)
+                _sp = body.get("patch") if isinstance(body.get("patch"), dict) else {}
+                _src_who = None
+                if action in ("stage_creators", "assign_reel") or (
+                        action == "update_creator" and set(_sp) & {"notes", "schedule_mode", "scheduled_for", "recurring"}):
+                    import source_add as _SADD
+                    _src_who = self._ops_person()
+                    if _src_who not in _SADD.PEOPLE:
+                        return self._json({"error": "sign in as Vincent or Elle: only they add creators or assign source Reels"
+                                                    " (R-ADD-SOURCES)"}, 403)
                 if action == "stage_creators":
-                    return self._json(RW.stage_creators(
+                    _res = RW.stage_creators(
                         body.get("handles"), reel_count=body.get("reel_count", 15),
                         cooldown_days=body.get("cooldown_days", 14),
                         schedule_mode=body.get("schedule_mode", "manual"),
                         scheduled_for=body.get("scheduled_for"),
-                    ), 201)
+                    )
+                    _SADD.log_event(_src_who, "stage_creators", list(_res.get("added") or []) + list(_res.get("updated") or []),
+                                    "watchlist", {"added": _res.get("added"), "updated": _res.get("updated"),
+                                                  "schedule_mode": body.get("schedule_mode", "manual")}, via="dashboard Research page")
+                    return self._json(_res, 201)
                 if action == "update_creator":
-                    return self._json(RW.update_creator(body.get("handle"), body.get("patch") or {}))
+                    _res = RW.update_creator(body.get("handle"), _sp)
+                    if _src_who:
+                        _SADD.log_event(_src_who, "update_creator", [body.get("handle")], "watchlist",
+                                        {"patch": {k: (str(v)[:300] if k == "notes" else v) for k, v in _sp.items()}},
+                                        via="dashboard Research page")
+                    return self._json(_res)
                 if action == "remove_creator":
                     return self._json(RW.remove_creator(body.get("handle")))
                 if action == "queue_scrape":
@@ -3156,9 +4810,15 @@ class Handler(BaseHTTPRequestHandler):
                     cluster_id = str(body.get("cluster_id") or "").strip()
                     content_id = str(body.get("content_id") or "").strip()
                     known = {str(row.get("content_id")) for row in CI.dataset().get("reels", [])}
+                    _rl = body.get("reel") if isinstance(body.get("reel"), dict) else {}
                     if content_id and content_id in known:
-                        return self._json(CI.update_reel(content_id, {"normalized_cluster_id": cluster_id}))
-                    return self._json(CI.add_reel(cluster_id, body.get("reel") or {}), 201)
+                        _res, _code = CI.update_reel(content_id, {"normalized_cluster_id": cluster_id}), 200
+                    else:
+                        _res, _code = CI.add_reel(cluster_id, body.get("reel") or {}), 201
+                    _SADD.log_event(_src_who, "assign_reel", [content_id or str(_rl.get("content_id") or _rl.get("url") or "")],
+                                    cluster_id, {"existing": _code == 200, "creator": str(_rl.get("creator") or "")[:60]},
+                                    via="dashboard Research page")   # sourcing-fix-1107
+                    return self._json(_res, _code)
                 if action == "assign_carousel":
                     import carousel_intelligence as CARI
                     return self._json(CARI.assign_carousel(
@@ -3224,16 +4884,32 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(CI.create_cluster(body.get("cluster") or {}), 201)
                 if action == "update_cluster":
                     return self._json(CI.update_cluster(body.get("cluster_id"), body.get("patch") or {}))
+                _cp = body.get("patch") if isinstance(body.get("patch"), dict) else {}
+                _src_who = None
+                if action == "add_reel" or (action == "update_reel" and "normalized_cluster_id" in _cp):
+                    import source_add as _SADD   # sourcing-fix-1107 (R-ADD-SOURCES): Vincent / Elle only, logged with who
+                    _src_who = self._ops_person()
+                    if _src_who not in _SADD.PEOPLE:
+                        return self._json({"error": "sign in as Vincent or Elle: only they put Reels into a cluster (R-ADD-SOURCES)"}, 403)
                 if action == "update_reel":
-                    return self._json(CI.update_reel(body.get("content_id"), body.get("patch") or {}))
+                    _res = CI.update_reel(body.get("content_id"), body.get("patch") or {})
+                    if _src_who:
+                        _SADD.log_event(_src_who, "update_reel", [str(body.get("content_id") or "")], str(_cp.get("normalized_cluster_id") or ""),
+                                        {"patch_keys": sorted(_cp)}, via="dashboard /api/clusters")
+                    return self._json(_res)
                 if action == "add_reel":
-                    return self._json(CI.add_reel(body.get("cluster_id"), body.get("reel") or {}), 201)
-                if action == "create_carousel_cluster":
-                    return self._json(CARI.create_cluster(body.get("cluster") or {}), 201)
-                if action == "update_carousel_cluster":
-                    return self._json(CARI.update_cluster(
-                        body.get("cluster_id"), body.get("patch") or {}
-                    ))
+                    _rl = body.get("reel") if isinstance(body.get("reel"), dict) else {}
+                    _res = CI.add_reel(body.get("cluster_id"), body.get("reel") or {})
+                    _SADD.log_event(_src_who, "add_reel", [str(_rl.get("content_id") or _rl.get("url") or "")], str(body.get("cluster_id") or ""),
+                                    {"creator": str(_rl.get("creator") or "")[:60]}, via="dashboard /api/clusters")
+                    return self._json(_res, 201)
+                if action in ("create_carousel_cluster", "update_carousel_cluster"):
+                    # [cclist-1108] carousel clusters live only in Elle's registry (state/carousel_clusters.json, core/carousel_plan.py);
+                    # the list this used to write is a derived copy (confirmed clusters only), rewritten every tick
+                    return self._json({"error": "Carousel clusters live in Elle's carousel cluster registry: the Strategist "
+                                                "proposes one (CLUSTER_PROPOSE), Elle confirms / edits / retires it through "
+                                                "Rosie. Pick a confirmed carousel cluster.",
+                                       "code": "CAROUSEL_CLUSTER_REGISTRY"}, 409)
                 if action == "assign_carousel":
                     return self._json(CARI.assign_carousel(
                         body.get("content_id"), body.get("cluster_id")
@@ -3333,9 +5009,11 @@ class Handler(BaseHTTPRequestHandler):
             import brand_assets as BA
             try:
                 action = str(body.get("action") or "save")
-                if action == "save":
-                    core = BA.save_core(body.get("core") or {},
-                                        owner_approved=body.get("owner_approved") is True)
+                if action == "save":   # face-lock-1130: a live model's identity = Vincent's session only
+                    _why, _ok = _bc_guard(BA, body.get("core") or {}, self._ops_person(), body.get("owner_approved") is True)
+                    if _why:
+                        return self._json({"ok": False, "error": _why}, 403)
+                    core = BA.save_core(body.get("core") or {}, owner_approved=_ok)
                     return self._json({"ok": True, "core": core})
                 if action == "resolve":
                     return self._json(BA.resolve_assets(body.get("job") or {},
@@ -3349,9 +5027,11 @@ class Handler(BaseHTTPRequestHandler):
                         asset_status=body.get("asset_status") or "experiment",
                         merge_existing=body.get("merge_existing") is not False,
                     )
-                    if body.get("save") is True:
-                        result["core"] = BA.save_core(
-                            result["core"], owner_approved=body.get("owner_approved") is True)
+                    if body.get("save") is True:   # face-lock-1130: same guard as "save"
+                        _why, _ok = _bc_guard(BA, result["core"], self._ops_person(), body.get("owner_approved") is True)
+                        if _why:
+                            return self._json({"ok": False, "error": _why}, 403)
+                        result["core"] = BA.save_core(result["core"], owner_approved=_ok)
                         result["saved"] = True
                     return self._json({"ok": True, **result})
                 return self._json({"error": "unknown Brand Core action"}, 400)
@@ -3486,8 +5166,13 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/qualification-read/decision":
             # The owner's call on a qualification test: {test_id, value: QUALIFY|V2|REPLACE|null, basis}. Overrides the KPI score.
             import reel_schedule as RS
-            try:
-                return self._json({"ok": True, "decision": RS.set_decision(str(body.get("test_id") or ""), body.get("value"), body.get("basis") or "")})
+            import state as _ST
+            _tid = str(body.get("test_id") or "")   # ap1128 Task 0.2: Vincent, or Elle on a qualifying Test (war_decide parity)
+            _who, _refused = self._decider(elle_ok=str((_ST.get_campaign(_tid) or {}).get("ofm_stage") or "") == "account_qualification")
+            if _refused:
+                return None
+            try:   # the pinned writer keeps by="owner"; the person is named at the start of the basis
+                return self._json({"ok": True, "decision": RS.set_decision(_tid, body.get("value"), f"{_who}: " + str(body.get("basis") or "owner decision on the Tests page"))})
             except ValueError as exc:
                 return self._json({"error": str(exc)}, 400)
         if u.path == "/api/qualification-read/override":
@@ -3565,6 +5250,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "result": TH.record(body or {})})
             except ValueError as exc:
                 return self._json({"error": str(exc)}, 400)
+        if u.path == "/api/goals-banner":
+            # Goals banner v2 (2026-11-04): edit in place. The same guarded writes COS uses through the goals MCP
+            # (owner words, reason, new request_id, current revision; archive only; never rules, caps, Autopilot, mappings).
+            import goals_banner as GB
+            GB.IN_DASH = True
+            fn = GB.TOOLS.get(str(body.get("tool") or ""))
+            if not fn:
+                return self._json({"ok": False, "error": "unknown tool"}, 400)
+            try:
+                return self._json(fn(body.get("args") or {}))
+            except ValueError as exc:
+                return self._json({"ok": False, "error": str(exc)}, 400)
         if u.path == "/api/goals":
             # Goals page / Today "This week": account cadence, monthly OKRs, and logging posts made outside Zernio.
             import goals as G
@@ -3724,7 +5421,13 @@ class Handler(BaseHTTPRequestHandler):
                 elif action == "account_status":
                     # Gate 2: what Instagram Settings > Account Status shows (ok / restricted / action_blocked / ...).
                     import tracking_check as TCK
-                    account = TCK.record_account_status(body.get("profile_id"), body.get("value"), body.get("note") or "")
+                    # ap1129 L1: Instagram's "can be recommended to non-followers" answer (true / false) goes through to the record,
+                    # where the posting status guard (core/post_switch) reads it; sent at the top level or inside "check". Not sent
+                    # (or null) = absent, as before; anything but true / false is refused by tracking_check.
+                    _chk = body.get("check") if isinstance(body.get("check"), dict) else {}
+                    _rec = body["recommended_to_non_followers"] if "recommended_to_non_followers" in body else _chk.get("recommended_to_non_followers")
+                    account = TCK.record_account_status(body.get("profile_id"), body.get("value"), body.get("note") or "",
+                                                        **({"check": {"recommended_to_non_followers": _rec}} if _rec is not None else {}))
                 elif action == "discard":
                     # A failed account: archived with a reason, so it and its tests leave the dashboard (Restore brings it back).
                     account = F.discard_profile(body.get("profile_id"), body.get("reason") or "")
@@ -3866,8 +5569,26 @@ class Handler(BaseHTTPRequestHandler):
             existing = ST.get_campaign(body.get("id")) if act != "create" else None
             if existing and existing.get("archived"):
                 return self._json({"error": "Restore this archived Test in Test management before editing it.", "code": "TEST_ARCHIVED"}, 409)
+            _who = None
+            if act in self._CAMP_DECIDE or body.get("owner_approved") is True:   # ap1128 Task 0.2: who is asking
+                _stage = str((body if act == "create" else (existing or {})).get("ofm_stage") or "")
+                _who, _refused = self._decider(elle_ok=act not in self._CAMP_VINCENT and body.get("owner_approved") is not True
+                                               and _stage == "account_qualification")
+                if _refused:
+                    return None
             if act == "create":
                 try:
+                    if str(body.get("evidence_domain") or "") == "carousel":
+                        # [cclist-1108] a carousel Test only on a carousel cluster Elle confirmed (state/carousel_clusters.json)
+                        import carousel_plan as CPL
+                        _sc = body.get("strategy_cluster") if isinstance(body.get("strategy_cluster"), dict) else {}
+                        _cl = next((c for c in CPL.confirmed_clusters(CPL.load_registry())
+                                    if c.get("cluster_id") == str(_sc.get("id") or "")), None)
+                        if _cl is None:
+                            raise ValueError("select a carousel cluster Elle confirmed (carousel cluster registry); "
+                                             f"{_sc.get('id') or 'no cluster'} is not one")
+                        body = dict(body)
+                        body["strategy_cluster"] = {"id": _cl["cluster_id"], "label": _cl.get("name") or _cl["cluster_id"]}
                     if body.get("stage_source") == "account_master":
                         import control_center as CC
                         profile_id = str(body.get("profile_id") or "")
@@ -3915,7 +5636,9 @@ class Handler(BaseHTTPRequestHandler):
             elif act in ("fail", "unfail"):
                 # The owner marks a test failed with a reason (or undoes it); it leaves Today and shows under the Failed filter.
                 try:
-                    c = F.fail_campaign(body.get("id"), body.get("reason") or "", act == "fail")
+                    _reason = str(body.get("reason") or "")   # ap1128: the pinned writer keeps by="owner"; the person leads the reason
+                    c = F.fail_campaign(body.get("id"), f"{_who}: {_reason}" if _who and act == "fail" and _reason.strip() else _reason,
+                                        act == "fail")
                     for name in ("business_view", "core.business_view"):
                         module = sys.modules.get(name)
                         if module is not None:
@@ -4169,6 +5892,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(F.campaign_defaults())
         if u.path == "/api/settings":
             try:
+                _why = _ref_image_refusal(body, self._ops_person())
+                if _why:
+                    return self._json({"error": _why}, 403)
                 return self._json(save_mc_settings(body))
             except Exception as e:
                 return self._json({"error": str(e)}, 400)
@@ -4296,14 +6022,29 @@ class Handler(BaseHTTPRequestHandler):
         if not path.exists():
             return self._json({"error": "not found"}, 404)
         ctype = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
+        # [PC Claude 2026-11-07, etag-file-v1] dashboard speed: an ETag on every file (304 when unchanged); a file asked
+        # for with a version (?v=) may be kept 1 h by the browser; HTML stays no-store so a new version shows at once.
+        st = path.stat()
+        etag = f'"f-{st.st_mtime_ns:x}-{st.st_size:x}"'
+        html = path.suffix.lower() == ".html"
+        versioned = "v=" in (self.path.split("?", 1)[1] if "?" in self.path else "")
+        cache = ("no-store, max-age=0" if html else "private, max-age=3600" if versioned
+                 else "no-cache" if path.suffix.lower() in (".js", ".css") else None)
+        if not html and self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            if cache:
+                self.send_header("Cache-Control", cache)
+            self.end_headers()
+            return
         data = path.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        if path.suffix.lower() == ".html":
-            self.send_header("Cache-Control", "no-store, max-age=0")
-        elif "hole" in path.parts and path.suffix.lower() in (".js", ".css"):
-            self.send_header("Cache-Control", "no-cache")
+        if cache:
+            self.send_header("Cache-Control", cache)
+        if not html:
+            self.send_header("ETag", etag)
         self.end_headers()
         self.wfile.write(data)
 
@@ -4357,11 +6098,165 @@ if _OC is not None:
     _post = Handler.do_POST
 
     def _post_then_fresh(self):
+        try:   # vb1128: marked before the save runs as well (the finally below runs after the answer is sent)
+            _vc_mark_save(self._ops_person())
+        except Exception:  # noqa: BLE001
+            pass
         try:
             return _post(self)
         finally:
             _OC.invalidate()
+            _keep = {k: (time.time() - 901, v[1]) for k, v in list(_SWR.items()) if k.startswith("bd-market:")}   # keep-market-1112: the Market data
+            try:   # speed1127: who saved (their own view answers are dropped; others' are aged)
+                _who = self._ops_person()
+            except Exception:  # noqa: BLE001
+                _who = None
+            _swr_after_post(_who)   # [PC Claude 2026-11-07, swr-bg-v1] the next read after a page action is built fresh
+            _SWR.update(_keep)   # keep-market-1112: served at once as stale and rebuilt in the background (a cold build takes 2-3 min)
+            _OS_CACHE["state"] = None   # [PC Claude 2026-11-07, os-state-bg-v1] same for /api/operating-state
+            _STAMPED.clear()   # [PC Claude 2026-11-07, wp-cache-v1] and for the shared planner list
     Handler.do_POST = _post_then_fresh
+
+
+
+def _warm_caches():
+    """[PC Claude 2026-11-07, warm-v1] Right after a restart, build the shared answers the first page asks for (Conquer views,
+    the Control page, the Live summary, the business view) one after another, before the first visitor. A page that arrives
+    meanwhile waits for the build already running (single flight) instead of starting its own; before this, the first ALL
+    load after a restart started all of them at once and took 185-214 s."""
+    time.sleep(3)
+    steps = (("review lists", lambda: [__import__("review_queue").list_payload(p) for p in ("Vincent", "Elle")]),   # listcache-1122: HoleBot /review/ answers at once
+             ("coo view", lambda: [__import__("coo_hud").view_payload(p) for p in ("Vincent", "Elle")]),
+             ("board today", lambda: [__import__("today_view").api_get(p) for p in ("Vincent", "Elle")]),   # tomorrow-1124: first Board open answers at once   # gaps-1122: the COO HUD's first open answers at once
+             ("conquer", lambda: __import__("conquer_view").get("all", wait_s=0)),
+             ("control", lambda: swr("control", 20, __import__("control_center").build)),
+             ("live summary", lambda: __import__("dash_v2").summary()),
+             ("business view", lambda: _OC.business_view(max_age=60) if _OC else None),
+             )   # market-proc-1112: the Market data is built by its own process now, never at dashboard startup
+    for name, fn in steps:
+        t0 = time.time()
+        try:
+            fn()
+            print(f"warm {name}: {time.time() - t0:.1f} s", file=sys.stderr)
+        except Exception as exc:  # noqa: BLE001
+            print(f"warm {name} failed: {exc}", file=sys.stderr)
+
+
+# heavy-gate-1108 (PC Claude 2026-11-08; Vincent's Sourcing "it took more than 30 s", measured 35-44 s with a page load's ~85 calls together, 0.1 s alone).
+# These reads run on every page load whatever tab is open. They take turns so they stop starving the page being looked at. Same total work, less thread thrashing.
+# Never a hard block: after 45 s a request runs anyway. Only these exact paths are held; everything else, every POST and every stream is untouched.
+_HEAVY_PATHS = ("/api/next-steps", "/api/test-timeline", "/api/test-labels", "/api/dash/v2/systems", "/api/dash/v2/timeline", "/api/ec-board", "/api/control", "/api/work-planning",
+                "/api/production-runway", "/api/production-timeline", "/api/board", "/api/daily-ops", "/api/roadmap", "/api/producer-picks", "/api/bonus-channels", "/api/fb-feed",
+                "/api/carousels/week", "/api/goals-banner", "/api/myweek/v1", "/api/operating-state")   # chat-memo-1111: Conquer answers from its own cache in ms; in this line it waited behind slow reads and timed out
+_HEAVY_GATE = _threading.BoundedSemaphore(2)
+_HEAVY_WAIT_S = 45.0
+_do_GET_open = Handler.do_GET
+
+
+# gate-gone-1110 (PC Claude 2026-11-10; Vincent: "seems like the dashboard keep timing out", measured 78 requests waiting at this gate).
+# The page gives up after 15 s and asks again. The old request stayed in line up to 45 s and was then built in full for nobody,
+# so the line only grew. A request whose caller has hung up is dropped the moment its turn comes: no work, no answer.
+_GATE_STATS = {"dropped": 0, "served": 0}
+
+
+def _client_gone(conn) -> bool:
+    """True only when the caller closed the connection (a readable socket that gives no bytes). Any doubt = still there."""
+    try:
+        import select as _sel
+        import socket as _sock
+        ready, _, _ = _sel.select([conn], [], [], 0)
+        if not ready:
+            return False
+        return conn.recv(1, _sock.MSG_PEEK | _sock.MSG_DONTWAIT) == b""
+    except (ConnectionResetError, BrokenPipeError):
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _do_GET_gated(self):
+    if self.path.split("?", 1)[0] not in _HEAVY_PATHS:
+        return _do_GET_open(self)
+    got = _HEAVY_GATE.acquire(timeout=_HEAVY_WAIT_S)
+    try:
+        if _client_gone(self.connection):
+            _GATE_STATS["dropped"] += 1
+            self.close_connection = True
+            return None
+        _GATE_STATS["served"] += 1
+        return _do_GET_open(self)
+    finally:
+        if got:
+            _HEAVY_GATE.release()
+
+
+Handler.do_GET = _do_GET_gated
+
+# chat-memo-1111 (PC Claude 2026-11-11; Vincent: Conquer "timed out after 15 s" again). Measured: core/polaris._chatting asks HoleAI's
+# stats server and takes 8-23 s per call; the goals banner, next steps and the funnel each call it several times inside one page
+# read, and those reads hold the two heavy slots. polaris.py is pinned, so the memory is put around it here, at start:
+# the same question (same start, end rounded to 10 minutes) is asked ONCE per 10 minutes, callers that arrive together wait for
+# that one answer, and when the stats server fails the last answer (up to 6 hours old) is used instead of nothing.
+_CHAT_TTL, _CHAT_STALE = 600.0, 6 * 3600.0
+_CHAT_MEMO, _CHAT_LOCKS, _CHAT_GUARD = {}, {}, _threading.Lock()
+_CHAT_STATS = {"asked": 0, "memo": 0, "stale": 0}
+
+
+def _chat_memo_wrap(raw, now=time.time):
+    import copy as _copy
+
+    def _key(start, end):
+        e = end.timestamp()
+        return (start.strftime("%Y-%m-%dT%H:%M"), int(e // _CHAT_TTL))
+
+    def chatting(start, end):
+        k = _key(start, end)
+        hit = _CHAT_MEMO.get(k)
+        if hit and now() - hit[0] < _CHAT_TTL:
+            _CHAT_STATS["memo"] += 1
+            return _copy.deepcopy(hit[1])
+        with _CHAT_GUARD:
+            lk = _CHAT_LOCKS.setdefault(k, _threading.Lock())
+        with lk:
+            hit = _CHAT_MEMO.get(k)
+            if hit and now() - hit[0] < _CHAT_TTL:
+                _CHAT_STATS["memo"] += 1
+                return _copy.deepcopy(hit[1])
+            try:
+                _CHAT_STATS["asked"] += 1
+                val = raw(start, end)
+            except Exception:
+                old = [v for kk, v in _CHAT_MEMO.items() if kk[0] == k[0] and now() - v[0] < _CHAT_STALE]
+                if old:
+                    _CHAT_STATS["stale"] += 1
+                    return _copy.deepcopy(max(old, key=lambda v: v[0])[1])
+                raise
+            _CHAT_MEMO[k] = (now(), val)
+            for kk in [x for x, v in _CHAT_MEMO.items() if now() - v[0] > _CHAT_STALE]:
+                _CHAT_MEMO.pop(kk, None); _CHAT_LOCKS.pop(kk, None)
+            return val
+    return chatting
+
+
+try:
+    import polaris as _PL_MEMO
+    if not getattr(_PL_MEMO._chatting, "_memo", False):
+        _PL_MEMO._chatting = _chat_memo_wrap(_PL_MEMO._chatting)
+        _PL_MEMO._chatting._memo = True
+except Exception as _exc:  # noqa: BLE001  the dashboard starts without the memory rather than not at all
+    print(f"chat memo not installed: {_exc}", file=sys.stderr)
+
+
+# BIRTHGATE round 2 (Vincent Nov 30: Elle sees no positioning): the signed-in person is the viewer for core/plain_names, so a vertical's
+# name carries its desire word on Vincent's views only. Cleared at the start of every request; set when the request asks who is signed in.
+try:
+    import plain_names as _PN_VIEW
+    if not getattr(Handler._ops_person, "__wrapped__", None):
+        Handler._ops_person = _PN_VIEW.viewer_wrap(Handler._ops_person)
+        Handler.do_GET = _PN_VIEW.viewer_wrap(Handler.do_GET, reset=True)
+        Handler.do_POST = _PN_VIEW.viewer_wrap(Handler.do_POST, reset=True)
+except Exception as _exc:  # noqa: BLE001  without it every view reads the safe names (no desire word)
+    print(f"viewer wrap not installed: {_exc}", file=sys.stderr)
 
 
 def main():
@@ -4375,6 +6270,7 @@ def main():
         print(msg.encode("ascii", "replace").decode("ascii"))
     # Pages load many thumbnails and videos at once: the default listen queue (5) overflowed and Caddy dropped requests
     # (502s, a lost Goals save, 2026-10-14). A deep queue and daemon threads keep every request served.
+    threading.Thread(target=_warm_caches, daemon=True, name="dash-warm").start()   # [PC Claude 2026-11-07, warm-v1]
     class _Server(ThreadingHTTPServer):
         request_queue_size = 512
         daemon_threads = True

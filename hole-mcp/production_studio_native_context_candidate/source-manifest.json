@@ -26,7 +26,7 @@
     "production_vault_transport_candidate/port.py": "8866c9d6f516d12392b94f964dd89c37e6655720ffe039bb6d196857b79b07e0",
     "production_vault_transport_candidate/proof.py": "b04b4059970345982497036ea35dd466a90824a3e32c1f373fac4096d02e24ff",
     "production_vault_transport_candidate/child_exec.py": "5eaa08c551b7296183a51e600be230f87cf7c70ce7c7003b1c0a448caf567948",
-    "production_vault_transport_candidate/frozen-manifest.json": "72008512ed77b17746e8973d7192f3396edffbbe9c5a15e52690f4571b0d96c7",
+    "production_vault_transport_candidate/frozen-manifest.json": "44b9918a2155303bd9960273dfbe49ed025a44ef8397c737422944268b44c3fd",
     "production_vault_candidate/frozen-manifest.json": "012e50a0d1c120598ce9ee7b36af0970168295d5b761185c47cd14e8f7a0cad1"
   },
   "private_port_pins": {

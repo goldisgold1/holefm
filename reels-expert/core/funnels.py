@@ -46,7 +46,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 OFM_STAGE_LABELS = [
     {"id": "account_qualification", "name": "Account Qualification"},
-    {"id": "stage_a", "name": "Stage A - validate Cluster x Format"},
+    {"id": "stage_a", "name": "Stage A - validate Vertical x Format"},
     {"id": "stage_b", "name": "Stage B - fresh EC supply"},
     {"id": "c1", "name": "C1 - treatment optimization"},
     {"id": "c2", "name": "C2 - matched Format test"},
@@ -219,6 +219,9 @@ def profiles(*, include_archived: bool = False, include_bonus: bool = False) -> 
     if not include_bonus:
         rows = [row for row in rows if not row.get("bonus_of")]
     return rows if include_archived else [row for row in rows if not row.get("archived")]
+
+
+_profiles_real = profiles
 
 
 def bonus_profiles(*, include_archived: bool = False) -> list[dict]:
@@ -422,6 +425,10 @@ def _check_bonus(candidate: dict, rows: list[dict], *, current_id: str | None = 
 
 
 def profile(pid: str) -> dict | None:
+    if profiles is _profiles_real and hasattr(FA, "read_profile"):
+        # speed2-1203: one row copied from the shared accounts.json parse, not a full re-parse per call (a replaced
+        # funnels.profiles is honoured below). Same rows as profiles(include_archived=True, include_bonus=True).
+        return FA.read_profile(pid, fallback=lambda: list(C.get("funnels.profiles", []) or []))
     for p in profiles(include_archived=True, include_bonus=True):
         if p.get("id") == pid:
             return p
@@ -1475,7 +1482,9 @@ def _account_usr_history(camp: dict, policy: dict) -> dict:
     profile_id = str(camp.get("profile_id") or "").strip()
     if not current_id or not profile_id:
         return policy
-    campaigns = [row for row in S.get_campaigns() if isinstance(row, dict)]
+    # v280 (funnels accessor): the shared read-only list, not a full private copy per Test (the cost grew with Tests squared).
+    # Read only here: rows are compared and passed to iterative_campaign_payload, which copies what it keeps.
+    campaigns = [row for row in getattr(S, "campaigns_readonly", S.get_campaigns)() if isinstance(row, dict)]
     by_id = {str(row.get("id") or "").strip(): row for row in campaigns if row.get("id")}
     current_created = str(camp.get("created") or "")
     current_start = str(camp.get("start") or "")[:10]

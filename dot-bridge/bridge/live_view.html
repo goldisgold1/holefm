@@ -1424,14 +1424,15 @@
       const dlg=$('drawer'),busy=dlg.contains(document.activeElement)&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
       if(f&&f.r&&!busy&&f.r._changed){const keepText=$('dMsg')?$('dMsg').value:'';fillDrawer(f.a,f.r,keepText);}}
     first=false;}
-  function tickClock(){const s=$('sub'),t=$('subt');if(!lastOk){return;}
+  let authMsg=null;  // 2026-11-05: the HoleAI sign-in lasts 24 h; say so instead of "Reconnecting"
+  function tickClock(){const s=$('sub'),t=$('subt');if(authMsg){s.classList.add('stale');t.textContent=authMsg;return;}if(!lastOk){return;}
     const age=Math.round((Date.now()-lastOk)/1000),stale=age>12;s.classList.toggle('stale',stale);
     t.textContent=(stale?'Reconnecting · last update ':'Live · updated ')+(age<2?'just now':age+'s ago');}
   setInterval(tickClock,1000);
   async function poll(){
-    try{const r=await fetch('/bridge/jobs/live.json',{credentials:'same-origin',cache:'no-store'});
-      if(r.ok){render(await r.json());lastOk=Date.now();tickClock();recap().then(()=>{setTimeout(markSeen,4000);});}
-      else{$('subt').textContent=r.status===403||r.status===401?'Signed out — sign in to the hole.fm dashboard, then reload.':'Could not refresh ('+r.status+'), retrying…';$('sub').classList.add('stale');}}
+    try{const r=await fetch('/bridge/jobs/live.json?r=1',{credentials:'same-origin',cache:'no-store'});
+      if(r.ok){render(await r.json());authMsg=null;lastOk=Date.now();tickClock();recap().then(()=>{setTimeout(markSeen,4000);});}
+      else{if(r.status===403||r.status===401){authMsg='Signed out (the hole.fm sign-in lasts 24 hours) — sign in again at ai.holeacquisition.com, then reload.';tickClock();}else $('subt').textContent='Could not refresh ('+r.status+'), retrying…';$('sub').classList.add('stale');}}
     catch(e){$('subt').textContent='Connection lost, retrying…';$('sub').classList.add('stale');}
     setTimeout(poll,document.hidden&&!settings.notify?10000:3000);}
   if(location.hash==='#production'){section='production';}else if(location.hash==='#tests'){section='test';}

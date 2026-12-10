@@ -3,7 +3,8 @@
 // analytics) get Stacked data in the shapes they already use. Every write goes through one gate: with "Dashboard
 // actions" off (the default) a write is a logged dry run and nothing changes on Stacked.
 import {randomUUID} from 'node:crypto';
-import {baseConfig} from './base.ts';
+import {baseConfig} from './base.ts';void baseConfig;
+import {startingSettings} from './setup-copy.ts';
 import type {Engine} from './engine.ts';
 import type {Store} from './store.ts';
 import type {StackedSync} from './stacked-sync.ts';
@@ -53,8 +54,11 @@ export class StackedDashboard {
       const id=STACKED_PREFIX+c.userId,linkedElsewhere=Object.entries(links).some(([local,remote])=>remote===c.userId&&local!==id);
       if(!this.store.get('creator',id)){
         const name=c.displayName||c.username;
-        const creator:Creator={id,name,platform:'Stacked',revision:1,config:{...INITIAL_CONFIG,contentMode:'adult',...baseConfig(this.store),creatorName:name,humanChatters:false}};
-        this.store.transaction(()=>{this.store.put('creator',id,creator,id);this.store.put('scripts',id,[],id);this.store.put('catalog',id,[],id);});created.push(id);
+        // PKG5 1130: a new page starts from the owner's selling settings (base.ts), in the main workspace too; never prices or voice.
+        const start=startingSettings(this.store);
+        const creator:Creator={id,name,platform:'Stacked',revision:1,config:{...INITIAL_CONFIG,contentMode:'adult',...start.config,creatorName:name,humanChatters:false}};
+        this.store.transaction(()=>{this.store.put('creator',id,creator,id);this.store.put('scripts',id,[],id);this.store.put('catalog',id,[],id);
+          if(start.from)this.store.put('meta',`setup_base:${id}`,{from:start.from,at:Date.now()},id);});created.push(id);
       }
       // Never two local pages on one Stacked creator: the poller would import and answer each chat twice.
       if(!links[id]&&!linkedElsewhere)links[id]=c.userId;
@@ -169,6 +173,9 @@ export class StackedDashboard {
   }
   /** Adds the fan to the AI pilot (the AI chats with him) or takes him off it; no pilot fans left also stops live sending. */
   setPilot(fanUserId:string,on:boolean){
+    // An empty list means every fan (owner 2026-10-13). Turning one fan on must not shrink "everyone" to that fan
+    // (owner 2026-11-25: one click on Oct 24 left the AI answering a single fan for a month).
+    if(on&&!this.sync.config().pilotFanUserIds.length){this.store.audit('stacked_pilot_added',{fanUserId,everyFan:true});return this.sync.config();}
     const ids=this.sync.config().pilotFanUserIds.filter(id=>id!==fanUserId);
     if(on){if(ids.length>=50)throw new Error('The AI pilot holds 50 fans at most');ids.push(fanUserId);}
     this.store.audit(on?'stacked_pilot_added':'stacked_pilot_removed',{fanUserId});

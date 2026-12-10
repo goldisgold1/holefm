@@ -17,7 +17,7 @@ FILE = ROOT / "state" / "job_exclusions.json"
 # The dot-bridge service cannot read /home (systemd InaccessiblePaths): it reads this mirror, refreshed by mirror() on
 # every hourly autopilot run (and at deploy).
 MIRROR = Path("/var/lib/dot-bridge/job_exclusions.json")
-_TOKEN = re.compile(r"\bC\d{1,3}\b")
+_TOKEN = re.compile(r"\b(?:V-?\d{1,3}|N?C\d{1,3})\b", re.I)
 
 
 def _load() -> dict:
@@ -34,13 +34,9 @@ def clusters() -> dict:
 
 
 def cluster_id(value) -> str | None:
-    """'C10', 'c10', 'C10 · Small Gesture', {'id': 'C10', ...} -> 'C10'."""
-    if isinstance(value, dict):
-        value = value.get("id") or value.get("cluster_id")
-    if value is None:
-        return None
-    m = _TOKEN.match(str(value).strip().upper())
-    return m.group(0) if m else None
+    """'C10', 'c10', 'C10 · Small Gesture', 'V-1', 'V1', {'id': 'V-1', ...} -> 'C10' | 'V-1'."""
+    import vertical_id as _VID
+    return _VID.norm_id(value)
 
 
 def excluded(value) -> str | None:

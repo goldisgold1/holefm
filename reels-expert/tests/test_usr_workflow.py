@@ -50,6 +50,11 @@ class UsrTests(unittest.TestCase):
                                   (RW, "CARDS", "episode_cards.json"), (RW, "LOCK", ".cards.lock")]:
             p = patch.object(module, key, root / name); p.start(); self.addCleanup(p.stop)
 
+        # 1115t: create/upsert_campaign now run fresh_accounts.require_campaign_ready; these tests are about USR, not account setup,
+        # so the fixture accounts count as ready (the readiness rule has its own tests)
+        p = patch.object(F.FA, "require_campaign_ready", lambda camp: None)
+        p.start(); self.addCleanup(p.stop)
+
     def jobs(self, camp=None):
         camp = camp or campaign()
         return U.prepare_jobs(camp, lineage(camp))
@@ -82,7 +87,9 @@ class UsrTests(unittest.TestCase):
     def test_real_test_binding_immutable_and_independent_accounts(self):
         p = U.save_package({"thesis": "shared"}); ref = {"id": p["id"], "version": 1}
         for i in range(5):
-            U.bind_test(campaign(f"account-{i}", f"test-{i}"), ref)
+            c = campaign(f"account-{i}", f"test-{i}")
+            F.S.upsert_campaign(c)   # 1115t: bind_test revalidates against the stored Test, so it must exist in the store
+            U.bind_test(c, ref)
         self.assertEqual(5, len(U.read()["bindings"]))
         bad = campaign(); bad["profile_id"] = None
         with self.assertRaises(ValueError): U.bind_test(bad, ref)
@@ -184,7 +191,7 @@ class UsrTests(unittest.TestCase):
         rows=lineage(c); rows[0]["published_at"]="2030-01-01T23:30:00+00:00"
         c=F.activate_qualification_clock(c,rows)
         self.assertEqual("2030-01-02",c["qualification_window"]["day1"])
-        self.assertEqual("2030-01-06",c["qualification_window"]["deadline"])
+        self.assertEqual("2030-01-05",c["qualification_window"]["deadline"])   # 1115t: last Reel day + 3 (owner 2026-10-20)
         with self.assertRaises(ValueError): F.update_campaign(c["id"],{"qualification_window":{"day1":"2030-01-03"}})
 
     def test_current_v2_requires_nine_and_legacy_policy_remains_readable(self):

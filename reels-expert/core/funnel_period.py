@@ -44,7 +44,7 @@ KPI_SPECS = [
     ("attention", "Attention floor", 6, None, "×", None, None, None,
      "The approved Production-health policy sets the views/reach baseline floor and same-age review window."),
     ("usr", "Organic US reach", 6, 30, "%", None, None, None,
-     "Organic US share in each active cluster's complete Production-health window; use the saved policy target."),
+     "Organic US share in each active vertical's complete Production-health window; use the saved policy target."),
     ("pvr", "Profile curiosity", 6, 2.5, "%", "profile_visits", "reach", None,
      "The approved Production-health policy defines the complete same-age Reel window; period totals do not score it."),
     ("bio_link", "Bio-link conversion", 7, 30, "%", "link_taps", "profile_visits", 200,
@@ -229,7 +229,7 @@ def _context(p, src, per):
         elif any(c.get("failed") for c in mine):
             stage.update(key="failed", label="Failed", next="Review the recorded failure; downstream KPIs do not apply")
         elif records:
-            stage.update(key="paused", label="Production inactive", next="No active protected Production cluster")
+            stage.update(key="paused", label="Production inactive", next="No active protected Production vertical")
     return stage, prod, records
 
 
@@ -422,7 +422,7 @@ def _saved_checks(checks, pid, prod, campaigns, src, errors):
                 status = "unscored"
             target = targets[weakest] if weakest is not None and targets[weakest] is not None else check["target"]
             check.update(value=value, target=target, status=status, source_test_id=", ".join(prod["test_ids"]),
-                         reason="Latest completed Production-health window per active cluster, under the approved monitoring policy. The weakest cluster is shown; every cluster must meet its own target. Period totals remain descriptive.")
+                         reason="Latest completed Production-health window per active vertical, under the approved monitoring policy. The weakest vertical is shown; every vertical must meet its own target. Period totals remain descriptive.")
     mapping = {"link_clicks": "bio_link", "card_clicks": "platform_card", "fanvue_clicks": "platform_arrival"}
     for c in sorted(campaigns, key=lambda c: str(c.get("created") or "")):
         pids = set(c.get("profile_ids") or []) | {c.get("profile_id")}
@@ -502,7 +502,7 @@ def build(key="30", date_from=None, date_to=None, *, sources=None, now=None, max
         if stage["key"] not in FUNNEL_STAGES:
             continue
         applicable = prod["state"] == "active"
-        reason = {"not_started": "Not applicable until this account has a protected Production cluster.",
+        reason = {"not_started": "Not applicable until this account has a protected Production vertical.",
                   "start_missing": "Production exists, but its start timestamp is missing; counting is withheld.",
                   "outside_period": "This period is before the account entered Production."}.get(prod["state"], "")
         v, coverage, gaps = {}, {}, []

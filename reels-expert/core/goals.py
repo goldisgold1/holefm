@@ -50,7 +50,7 @@ METRICS = {
     "ecs_made": ("ECs made", "pipeline", "flow", "EC cards (Reels page)"),
     "ecs_original": ("Original ECs", "pipeline", "flow", "EC cards not adapted from a market source"),
     "ecs_remix": ("Remix ECs", "pipeline", "flow", "EC cards adapted from a market source"),
-    "clusters_tested": ("Clusters tested", "pipeline", "flow", "Stage A tests started (distinct Clusters)"),
+    "clusters_tested": ("Verticals tested", "pipeline", "flow", "Stage A tests started (distinct verticals)"),
     "tests_decided": ("Tests decided", "pipeline", "flow", "Your calls and Failed marks on tests"),
     "accounts_created": ("Accounts created", "growth", "flow", "Accounts page"),
     "accounts_qualified": ("Accounts qualified", "growth", "level", "Tests record (now)"),
@@ -76,7 +76,7 @@ SUGGEST = {
     "2": [("ecs_made", 6, "the first qualification package: 3 ECs × 2 RVs (Test design)")],
     "3": [("accounts_qualified", 3, "exit: 3 qualified accounts (owner rule)"), ("accounts_created", 2, "spares in case one fails")],
     "3.5": [("accounts_roles", 3, "each qualified account gets its role and a Stage A test")],
-    "4": [("clusters_tested", 3, "one Stage A Cluster per Tester account"), ("ecs_made", 6, "3 ECs × 2 RVs per Stage A (Test design)"),
+    "4": [("clusters_tested", 3, "one Stage A vertical per Tester account"), ("ecs_made", 6, "3 ECs × 2 RVs per Stage A (Test design)"),
           ("tests_decided", 3, "read and decide each Stage A")],
     "5": [("accounts_producing", 1, "a Stage A PASS starts Production"), ("ecs_made", 36, "fresh Stage B ECs"),
           ("ecs_original", 24, "new stories"), ("ecs_remix", 12, "coherent remixes"), ("normal_reels", 90, "3 Normal Reels a day")],
@@ -366,20 +366,31 @@ def _funnel_actuals(accounts: list[dict], start: datetime, end: datetime, now: d
 
 
 def _money_actuals(start: datetime, end: datetime) -> dict | None:
-    import funnels as F
+    """R-NET (staged by PC Claude 2026-11-07, leak audit, Vincent "Yes, fix all"): NET from the Stacked ledger, the number the Goals
+    banner shows (core/stacked_month.net_between); subscribers and first buyers from Stacked (core/stacked_fans.between, R-RENEWAL);
+    whales still from the chat stats when they answer (None otherwise). The old link-attributed chat-stats NET showed $0."""
+    out = {"subs": None, "first_buyers": None, "net": None, "whales": None}
+    e = min(end, datetime.now(TZ))
+    try:
+        import stacked_month as SM
+        v, _ = SM.net_between(start, e)
+        out["net"] = round(float(v), 2) if v is not None else None
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import stacked_fans as SF
+        for k in ("subs", "first_buyers"):
+            out[k] = SF.between(k, start, e)[0]
+    except Exception:  # noqa: BLE001
+        pass
     try:
         import polaris as PL
-        chat = PL._chatting(start.astimezone(timezone.utc), min(end, datetime.now(TZ)).astimezone(timezone.utc))
-    except Exception:
-        return None
-    # bonus accounts (Facebook / Snapchat, owner 2026-10-21) are real money too
-    mapped = {n for p in F.profiles(include_archived=True, include_bonus=True) for n in p.get("stacked_link_match") or []}
-    links = [l for l in chat.get("links") or [] if l.get("name") in mapped]
-    whales = chat.get("whales") or {}
-    return {"subs": sum(int(l.get("subscriptions") or 0) for l in links),
-            "first_buyers": sum(int(l.get("firstBuyers") or 0) for l in links),
-            "net": round(sum(int(l.get("netUnitAmount") or 0) for l in links) / 100, 2),
-            "whales": whales.get("new") if isinstance(whales, dict) else None}
+        chat = PL._chatting(start.astimezone(timezone.utc), e.astimezone(timezone.utc))
+        w = chat.get("whales") or {}
+        out["whales"] = w.get("new") if isinstance(w, dict) else None
+    except Exception:  # noqa: BLE001
+        pass
+    return None if all(v is None for v in out.values()) else out
 
 
 def _period_actuals(accounts, start, end, now, log, cache) -> dict:

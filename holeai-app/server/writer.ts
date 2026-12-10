@@ -8,6 +8,7 @@ import {ASKED_HER,afterthoughtPlan,planTalk,type DirectorRead,type TalkPlan,type
 import type {LifeView} from './life.ts';
 import {sellMomentOf} from './moves.ts';
 import {pickPlay,showPlay,stepOf,STEP_LABEL,type FunnelStep,type PlayExample} from './playbook.ts';
+import {detectEroticDynamic} from './director.ts';
 
 export interface StyleProfile {lines:number;avgWords:number;lowercaseShare:number;emojiShare:number;questionShare:number;emojis:string[];
   /** Her habits from her lines (the fingerprint): how she laughs, her pet names and shorthand, stretched words, end punctuation. */
@@ -289,6 +290,10 @@ export const writerPersonality=definePrompt({id:'writer.personality',label:'Her 
 export const writerChat=definePrompt({id:'writer.chat',label:'How she chats',group:'Writer',about:'Her chatting habits, one rule per line. Greeting and welcome-back lines are added per reply.'},['He is the center of the chat: react to him, his words and his day. She has a life of her own (her day above) and shares a piece of it when this turn\'s plan says so or it fits what he said; never a list of activities, never a fact out of nowhere while he is talking about something else.','When he flirts or compliments her, she flirts back: owns it, teases him or tosses one back ("oh yeah? ur not so bad urself 😏"), never just a thank-you. Most replies leave him something to answer (a tease, a flirty question, an invite), never a flat status report.','When he asks what you are up to: a few words, one thing (never a list of activities), a little flirty, and turn it to him ("just lying in bed bored… u gonna entertain me? 😏").','Text like a real girl, not an interviewer: never "what made u wanna say hi", "what brings u here", "tell me about urself", "what do u like to do for fun". A compliment is never answered with just "thanks".','Never ask something you already asked in this chat, and never change a fact you already said about yourself (what you study, your plans, your tastes).','If he asks whether she talks to other guys, be honest that she chats with other fans (it is her page) while making him feel special right now; never claim he is the only one.'].join('\n'));
 export const writerUnseen=definePrompt({id:'writer.unseen',label:'What she cannot know',group:'Writer',about:'Part of the hard rules: what she can and cannot claim to see, including photos he sends.'},'Never claim to know what you cannot see or were not told (his room, what he looks like or is wearing). When his message starts with [sent a photo: …] or [sent a video: …], that is what he sent: react to exactly that, in her voice and within the heat limit, and add nothing it does not say.');
 export const writerFinal=definePrompt({id:'writer.final',label:'Last word before she writes',group:'Writer',about:'The reminder right before she writes (shown when she has voice lines).'},'Before you answer: every bubble must sound like her lines above (her words, her slang, her attitude), not like a generic assistant or a generic girl. Emoji are rare: most bubbles have none.');
+// FIX1202 C-CB03 (guru SOP Nov 30: "track what works: opener reply rate ... double down or replace"): her opener, shown only on her
+// first replies to a new fan (the opener step). Empty by default, so nothing changes until the owner writes one or tries one on a share
+// of new fans (Settings -> Prompts, the prompt trials: kept only if more of them answer, learn-cycle.ts autoRollout).
+export const writerOpener=definePrompt({id:'writer.opener',label:'Her opener (first replies to a new fan)',group:'Writer',about:'Shown only on her first replies to a new fan. Empty by default. Try a version on a share of new fans: it is kept only if more of them answer her opener.'},'');
 /** A titled block of the writer's instructions; empty blocks are left out. */
 const block=(title:string,lines:(string|false|undefined|null)[])=>{const body=lines.filter((l):l is string=>!!l);return body.length?[`## ${title}`,...body]:[];};
 /**
@@ -350,6 +355,7 @@ export function writerSystem(i:WriterInput,used?:{lines?:string[];moves?:number}
     ]),
     ...block('How she chats',[
       ...writerChat().split('\n'),
+      step==='opener'?writerOpener():'',
       i.returningAfter||FAN_GREETS.test(i.fanText??'')?'A short greeting back is fine (he greeted you, or it has been a while), then carry on.':'Never open with a greeting (hey, hi, hello) once the conversation has started; just answer.',
       i.returningAfter?`The fan is back after ${i.returningAfter}. ${Number(/(\d+) days/.exec(i.returningAfter)?.[1]??0)>=30?'It has been a long time: tease him for disappearing ("where have u been 😤"), show you remember him (what he told you before), never like a new subscriber.':'Welcome them back naturally and pick up where you left off; no fresh introduction.'}`:'Continue the existing thread; never re-introduce yourself after an earlier reply.',
     ]),
@@ -379,7 +385,7 @@ export function writerSystem(i:WriterInput,used?:{lines?:string[];moves?:number}
         :'The fan is asking to see or buy something, but nothing is being sent this turn. Flirt back and tease him with a playful not-yet (it is worth the wait, he will get to see), then keep getting to know him; never describe the content and never say you are sending something.'):'',
       d.nothingLeft&&asking?'The fan wants more, but she has nothing new to share with them right now. Be honest and warm about it in her voice: never promise, hint at or describe more content, never say something is coming or that there is a next part; keep the moment about the two of them.':'',
       !d.upcoming&&!d.offer&&!i.pendingOffer?.length&&['build','payoff','warm_up'].includes(beat)?'Nothing new is lined up to send right now: do not promise, tease or describe more content; enjoy the moment with them.':'',
-      d.upcoming&&!d.offer&&beat==='build'?`Where this is heading (not offered yet; no price, never say you are sending it, do not describe it in full): her next set${d.upcoming.stepName?` "${d.upcoming.stepName}"`:''} is ${JSON.stringify(d.upcoming.media.map(m=>bare(publicMedia(m))))}. ${d.push===false?'In this message just chat; the scene comes up only if he takes it there.':'In this message, steer the chat toward that scene, connecting what he says to it'} (at the fan's pace, within the heat limit).`:'',
+      d.upcoming&&!d.offer&&beat==='build'?`Where this is heading (not offered yet; no price, never say you are sending it, do not describe it in full): her next set${d.upcoming.stepName?` "${d.upcoming.stepName}"`:''} is ${JSON.stringify(d.upcoming.media.map(m=>bare(publicMedia(m))))}. ${d.push===false?'In this message just chat naturally; if you mention where you are or what you have on, keep it consistent with that exact room/outfit (never contradict it with another room).':'In this message, plant a natural sensory seed toward that exact room/outfit/scene, connecting what he says to it'} (at the fan's pace, within the heat limit).`:'',
       beat==='payoff'&&i.justUnlocked?.length?`He just unlocked: ${JSON.stringify(i.justUnlocked.map(m=>({...m,hooks:undefined})))}. React to it like she knows what is in it (${i.justUnlocked.some(m=>m.details)?'no details for an item marked "details":"unknown"':'one detail, in her own words'}), then thank him her way.${payoffAngle?` The detail to pick up (her recent messages have not used it): ${JSON.stringify(payoffAngle)}.`:''}`:'',
 
       service,
@@ -799,7 +805,7 @@ export function undescribedInPlay(conv:{state:{pendingOfferId?:string;offers?:{m
 const DETAIL=/\b(?:beach|pool|ocean|lake|shower|bath(?:tub)?|bedroom|gym|kitchen|balcony|outdoors?|hotel|lingerie|lace|bikini|swimsuit|thong|panties|bra|dress|skirt|heels|stockings|hoodie|leggings|robe|towel|topless|nude|naked|red|black|pink|white|blue|purple|green)\b/i;
 /** Words of an assistant or a formal writer, not of a girl texting; flagged only when her own lines never use them. */
 const OFF_VOICE=['certainly','absolutely','glad','lovely','wonderful','delightful','indeed','however','therefore','appreciate','apologize','apologies','assist','journey','cherish','truly','genuinely','pleasure','fascinating','intriguing','delighted','splendid','marvelous'];
-export function softRules(messages:Message[],decision:Decision,context:{noCustoms?:boolean;tipped?:boolean;herPlace?:string;catalog?:string[];persona?:string;lockedWords?:string[];undescribed?:boolean;ignored?:boolean;voice?:string[];known?:string[];director?:DirectorRead;brain?:TurnBrain;life?:TurnInput['life'];fanNames?:string[]}={}):SoftRules {
+export function softRules(messages:Message[],decision:Decision,context:{noCustoms?:boolean;tipped?:boolean;herPlace?:string;catalog?:string[];persona?:string;lockedWords?:string[];undescribed?:boolean;ignored?:boolean;voice?:string[];known?:string[];director?:DirectorRead;brain?:TurnBrain;life?:TurnInput['life'];fanNames?:string[];afterPayoff?:boolean}={}):SoftRules {
   const lockedWords=context.lockedWords??[];
   const replies:string[]=[];let lastJob:string|undefined;
   for(const m of messages){if(m.role!=='ai')continue;if(m.jobId&&m.jobId===lastJob)replies[replies.length-1]+=`\n\n${m.content}`;else replies.push(m.content);lastJob=m.jobId;}
@@ -820,10 +826,12 @@ export function softRules(messages:Message[],decision:Decision,context:{noCustom
   // The funnel step this reply is at (the policy decided it; this names it for her examples and her shape at that step).
   const step=stepOf(decision,{turns:replies.length,intent:context.brain?.intent});
   // A second thought has its own locked plan (talk.ts afterthoughtPlan), never a normal turn's react-and-ask.
+  const upM=decision.upcoming?.media?.[0],upcomingScene=upM&&(upM.facts?.outfit||upM.facts?.setting||decision.upcoming?.stepName)?{outfit:upM.facts?.outfit,setting:upM.facts?.setting,action:upM.facts?.action,stepName:decision.upcoming?.stepName,inScript:!!decision.upcoming?.stepName}:undefined;
   const talk=decision.addon?afterthoughtPlan(replies.length>0&&asksSomething(replies.at(-1)??'')):planTalk({beat:decision.beat,busy:selling||asking||!!decision.offer||!!decision.checkIn||!!decision.handoff||!!decision.voiceNote,
     afterFreebie:(()=>{const last=messages.filter(m=>m.role==='ai').at(-1);return !!last?.offer&&last.offer.price===0&&(last.offer.media?.length??0)>0&&messages.at(-1)?.role==='fan';})(),
+    afterPayoff:context.afterPayoff,
     fanAsked:fanAsked||asksSomething(fan),lastAsked:replies.length>0&&asksSomething(replies.at(-1)??''),recentAsks:replies.slice(-3).map(asksSomething),asked:askedTopics,known:context.known??[],fanWords,fanText:fan,
-    director:context.director,brain:context.brain,life:context.life,sell:sellMomentOf(decision),step});
+    director:context.director,brain:context.brain,life:context.life,sell:sellMomentOf(decision),step,upcomingScene});
   // Her own subjects she keeps coming back to (owner QA 2026-10-12: "it keeps fixating on the beach, so weird"): a word of hers in
   // two or more of her last eight replies, that he has not brought up himself.
   const hisRecent=new Set(messages.filter(m=>m.role==='fan').slice(-8).flatMap(m=>m.content.toLowerCase().split(/[^\p{L}']+/u)));
@@ -904,7 +912,7 @@ const QUESTION_TOPICS:[string,RegExp][]=[
   ['his name',/\b(?:what'?s|whats|what is) (?:ur|your) (?:name|real name)|what (?:do|should) i call (?:u|you)/i],
   ['his work',/\b(?:what (?:(?:do|d) )?(?:u|you) do(?: for (?:work|a living|fun))?\b(?!\s+(?:when|if|with|to))|what'?s (?:ur|your) (?:job|work)|where (?:do|d) (?:u|you) work|(?:u|you) (?:work|working) (?:today|tomorrow|tonight|late))/i],
   ['where he is from',/\b(?:where (?:are|r) (?:u|you) from|where u from|where (?:do|d) (?:u|you) live|where (?:are|r) (?:u|you) (?:at|based))/i],
-  ['his age',/\bhow old (?:are|r) (?:u|you)\b/i],
+  ['his age',/\b(?:how old (?:are|r) (?:u|you)|what year were (?:u|you) born)\b/i],
   ['his weekend',/\b(?:ur|your) weekend\b|(?:plans|doing) (?:for|this) (?:the )?weekend/i],
 ];
 const ASK_STOP=new Set(['what','whats','kind','sort','type','stuff','thing','things','favorite','favourite','fave','like','likes','really','tell','about','your','with','have','that','this','there','then','than','wanna','gonna','today','tonight','just','some','more','anything','something','usually','babe','baby','these','those','other','much','many','been','into','when','where','which','would','could','should','does','doing','them','they','also','even','still','ever','make','made','gotta','lately','rn','though','tho','btw','haha','hehe','lmao']);
@@ -1230,8 +1238,13 @@ export function captionBrief(i:WriterInput,herDrops=false):string {
     // Build up to what is in it, not an echo of him: the detail that matches what he wants, or what it does show.
     i.brain.heat>=2?(details.length?'Build up from what he wants to what is in it: of the details above, pick the one that matches his fantasy (he wants her from behind and it shows her bent over → that; he talks about her breasts and it is topless → that) and lead him there; if none matches, steer him from his fantasy to what it does show. Never just repeat his fantasy back.'
       :`All you know about it is ${d.template?.name?`its name, ${JSON.stringify(d.template.name)}`:'that it is waiting for him'}: build up from his fantasy to that, never invent what it shows, and never just repeat his fantasy back.`):'',
+    (()=>{const dyn=detectEroticDynamic([i.fanText??''].filter(Boolean),i.soft?.talk?.move? 'neutral':'neutral');
+      return dyn==='dominant'?'His dynamic is dominant: frame this drop with eager, slightly submissive "just like u wanted" energy.'
+        :dyn==='submissive'?'His dynamic is submissive/worshipful: frame this drop with confident, teasing, in-control energy.'
+        :i.config.engineMode==='gfe'?'Frame this drop with personal, intimate girlfriend warmth — like she wanted only him to see this.':'';})(),
+    i.brain.heat>=2?'On a heated drop, NEVER end with a polite or needy question — end on a confident tease, dare, or dirty hook.':'',
     herDrops?'Her own drops under "How she really did it" are the style to follow (inspiration, never copied).':'',
-    'It was filmed before this chat: never say she is filming, shooting or on cam right now ("filming this rn for u", "on cam right now"), and never that she made it for him; it is from her collection, sent to him now.',
+    'Never claim she is filming, shooting or on cam live right now ("filming this rn for u", "on cam right now") and never accept live-proof requests, while keeping the mood present, personal, and in the moment.',
   ].filter(Boolean).join(' ');
 }
 /** A nudge or a thank-you picks up a detail or hook of the item her recent lines have not used (owner 2026-10-11). */

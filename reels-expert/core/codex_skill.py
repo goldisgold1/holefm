@@ -13,7 +13,7 @@ def skill_md() -> str:
     b = BASE.rstrip("/")
     return f"""---
 name: hole-fm-marketing
-description: Work in this agency's hole.fm Marketing dashboard (one agency account, any number of creators) over its API — read where the business is and what to do next, add and update Market research, Strategy Clusters, Execution Concepts, Brand Core, ICP / Position cards, accounts, tests (qualification, Stage A), Reel stats, posting logs, weekly goals and OKRs. Use whenever the agency owner or team asks about their Marketing dashboard, wants something added to any of its sections, asks what to do next, or after scheduling or publishing Reels. Never edit the dashboard's code: everything goes through the API below.
+description: Work in this agency's hole.fm Marketing dashboard (one agency account, any number of creators) over its API — read where the business is and what to do next, add and update Market research, verticals, Execution Concepts, Brand Core, ICP / Position cards, accounts, tests (qualification, Stage A), Reel stats, posting logs, weekly goals and OKRs. Use whenever the agency owner or team asks about their Marketing dashboard, wants something added to any of its sections, asks what to do next, or after scheduling or publishing Reels. Never edit the dashboard's code: everything goes through the API below.
 ---
 
 # hole.fm Marketing (API)

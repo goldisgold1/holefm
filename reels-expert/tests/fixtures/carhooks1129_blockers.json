@@ -1,0 +1,335 @@
+{
+ "note": "ap1129 CARHOOKS: read-only copies of the 6 real blocker records, state/problems.json Nov 29",
+ "problems": [
+  {
+   "id": "PB-B3CE55D47F",
+   "key": null,
+   "fingerprint": "6461a82eae31e7f3",
+   "sibling": "6461a82eae31e7f3",
+   "title": "Higgsfield credits under the 150 floor: Reel renders stopped",
+   "details": "job-20261114-camp0015-c2-ec25-rv1 (C2-PROD-20261027-EC25-RV1): first frame passed (86), wan3_0 14 s quote 24.5 credits, not rendered. Month to date 1706.75 credits on Higgsfield Reels.",
+   "owner": "ceo",
+   "raised_by": "Producer",
+   "kind": "spend",
+   "asks_for": [
+    "Top up Higgsfield credits, then redraft EC25-RV1 (frame reused)",
+    "Lower the credit_floor for the rest of the batch",
+    "Pause Reel renders until the plan renews"
+   ],
+   "recommendation": "Top up, then redraft; the passed frame and saved prompt make the redo a single ~25 credit render.",
+   "severity": "high",
+   "status": "parked",
+   "due": null,
+   "links": {
+    "ec_id": "C2-PROD-20261027-EC25"
+   },
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-14T13:25:18Z",
+   "updated_at": "2026-11-20T14:40:33Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "sync": {
+    "want": "open",
+    "want_rev": 2,
+    "want_owner": "ceo"
+   },
+   "request_id": "grok-producer-hf-floor-20261114-ec25",
+   "history": [
+    {
+     "at": "2026-11-14T13:25:18Z",
+     "action": "log",
+     "by": "mcp:Producer",
+     "note": "Higgsfield credits under the 150 floor: Reel renders stopped"
+    },
+    {
+     "at": "2026-11-20T14:40:33Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    }
+   ],
+   "parked_at": "2026-11-20T14:40:33Z"
+  },
+  {
+   "id": "PB-2624A885DB",
+   "key": "card:wp_5f1c7f8447e2e37296b3e5e6",
+   "fingerprint": "8f32a16d3d665268",
+   "sibling": "8f32a16d3d665268",
+   "title": "Sign in Google Drive for backups and Reels",
+   "details": "You asked to stop backing up to the PC and back up to Drive. Drive is not signed in yet (0 files ever uploaded), so until you sign in, the PC copy is the only off-site backup and it stays on.\nDo: open https://bot.holeacquisition.com/backup/ and press Connect Google Drive (or ask PC Claude to run the rclone sign-in with you).\nDone means: the backup page shows Drive connected and the first encrypted backup lands in Drive.",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "physical",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "parked",
+   "due": null,
+   "links": {
+    "weekly_task_id": "wp_5f1c7f8447e2e37296b3e5e6"
+   },
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-15T10:40:35Z",
+   "updated_at": "2026-11-21T12:40:35Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "sync": {
+    "want": "open",
+    "want_rev": 2,
+    "want_owner": "ceo",
+    "done_rev": 2,
+    "self_status": null,
+    "calendar_state": null,
+    "calendar_account": "you@example.com",
+    "state": "card made, waiting for Self sync (~15 s)"
+   },
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-15T10:40:35Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "Sign in Google Drive for backups and Reels"
+    },
+    {
+     "at": "2026-11-21T12:40:35Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    }
+   ],
+   "parked_at": "2026-11-21T12:40:35Z"
+  },
+  {
+   "id": "PB-AC527B4D05",
+   "key": "card:wp_663d91eafd03696155fd645a",
+   "fingerprint": "65170c078580414e",
+   "sibling": "65170c078580414e",
+   "title": "Log the HoleBots into the 6,000-credit Higgsfield account",
+   "details": "Higgsfield is under the 150-credit floor since Nov 14 13:11 UTC (about 114 left): 0 Reels made today, C5 made 0 of 8.\nDo: sign the HoleBot Producer / Image Producer Higgsfield connection into the 6,000-credit account.\nDone means: the Producer's next render passes the credit check.",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "decision",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "parked",
+   "due": null,
+   "links": {
+    "weekly_task_id": "wp_663d91eafd03696155fd645a"
+   },
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-15T10:40:35Z",
+   "updated_at": "2026-11-21T12:40:35Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "sync": {
+    "want": "open",
+    "want_rev": 2,
+    "want_owner": "ceo",
+    "done_rev": 2,
+    "self_status": null,
+    "calendar_state": null,
+    "calendar_account": "you@example.com",
+    "state": "card made, waiting for Self sync (~15 s)"
+   },
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-15T10:40:35Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "Log the HoleBots into the 6,000-credit Higgsfield account"
+    },
+    {
+     "at": "2026-11-21T12:40:35Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    }
+   ],
+   "parked_at": "2026-11-21T12:40:35Z"
+  },
+  {
+   "id": "PB-BD6C2FC00D",
+   "key": "card:wp_bab1d6f89f960e0ea1c35384",
+   "fingerprint": "69f0e032838ce42e",
+   "sibling": "69f0e032838ce42e",
+   "title": "Top up Gemini and turn on auto top-up",
+   "details": "Gemini's prepaid credit ran out Nov 13 23:02 UTC: 650 Reel descriptions failed, so the Analyst, the Market bot and the trends get no new facts.\nDo: Google AI Studio > Billing for the hole.fm Gemini key: add credit and switch on auto top-up.\nDone means: the next label run succeeds (no 402).",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "spend",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "parked",
+   "due": null,
+   "links": {
+    "weekly_task_id": "wp_bab1d6f89f960e0ea1c35384"
+   },
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-15T10:40:35Z",
+   "updated_at": "2026-11-21T12:40:35Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "sync": {
+    "want": "open",
+    "want_rev": 2,
+    "want_owner": "ceo",
+    "done_rev": 2,
+    "self_status": null,
+    "calendar_state": null,
+    "calendar_account": "you@example.com",
+    "state": "card made, waiting for Self sync (~15 s)"
+   },
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-15T10:40:35Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "Top up Gemini and turn on auto top-up"
+    },
+    {
+     "at": "2026-11-21T12:40:35Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    }
+   ],
+   "parked_at": "2026-11-21T12:40:35Z"
+  },
+  {
+   "id": "PB-E2E90F109F",
+   "key": "card:wp_bd945d53cae68adcc2090bd9",
+   "fingerprint": "041cfde7189ce515",
+   "sibling": "041cfde7189ce515",
+   "title": "Reconnect Google (3 Gmail accounts + Calendar)",
+   "details": "Gmail tokens expired for all 3 accounts: the Finances bot's money log failed every day Nov 10-14. The COS calendar sync (goldenbusiness2608) fails since Nov 12.\nDo: reconnect the 3 Gmail accounts and the Google Calendar in HoleBot.\nDone means: the next Finances run and the COS end-of-day calendar routine succeed.",
+   "owner": "ceo",
+   "raised_by": "Board card",
+   "kind": "decision",
+   "asks_for": [],
+   "recommendation": "",
+   "severity": "normal",
+   "status": "parked",
+   "due": null,
+   "links": {
+    "weekly_task_id": "wp_bd945d53cae68adcc2090bd9"
+   },
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-15T10:40:35Z",
+   "updated_at": "2026-11-21T12:40:35Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "sync": {
+    "want": "open",
+    "want_rev": 2,
+    "want_owner": "ceo",
+    "done_rev": 2,
+    "self_status": null,
+    "calendar_state": null,
+    "calendar_account": "you@example.com",
+    "state": "card made, waiting for Self sync (~15 s)"
+   },
+   "request_id": "",
+   "history": [
+    {
+     "at": "2026-11-15T10:40:35Z",
+     "action": "log",
+     "by": "auto_triage",
+     "note": "Reconnect Google (3 Gmail accounts + Calendar)"
+    },
+    {
+     "at": "2026-11-21T12:40:35Z",
+     "action": "park",
+     "by": "auto_triage",
+     "note": "A5: 72 h after the re-check with no owner answer"
+    }
+   ],
+   "parked_at": "2026-11-21T12:40:35Z"
+  },
+  {
+   "id": "PB-2F44FC62B6",
+   "key": "wslow:2026-11-29",
+   "fingerprint": "fc851ba3f3066a29",
+   "sibling": "fc851ba3f3066a29",
+   "title": "Top up WaveSpeed (1080p upscale) — $1 needed",
+   "details": "WaveSpeed balance $0.13 at 06:30 ICT is under the floor for the automatic 1080p upscale (today's plan: 6 job(s), upscale ~$0.01 per Reel, floor $0.25). WaveSpeed is used only for the 1080p upscale now (generation is Higgsfield only). Until topped up, finished Reels stay at 720p. Checked by the daily funds check; read-only, nothing was paid.",
+   "owner": "ceo",
+   "raised_by": "Production funds check",
+   "kind": "decision",
+   "asks_for": [
+    "Top up WaveSpeed by $1 (or check why the auto top-up did not run)",
+    "Leave it: Reels stay at 720p until the upscale can run"
+   ],
+   "recommendation": "Top up $1: the 1080p upscale cannot run without funds.",
+   "severity": "normal",
+   "status": "open",
+   "due": "2026-11-29",
+   "links": {},
+   "also": [],
+   "count": 1,
+   "lines": [],
+   "created_at": "2026-11-28T23:30:18Z",
+   "updated_at": "2026-11-28T23:30:18Z",
+   "solved_at": null,
+   "resolution_note": null,
+   "solved_by": null,
+   "answer": null,
+   "cal_event_id": null,
+   "self_task_id": null,
+   "war_map_id": null,
+   "sync": {
+    "want": "open",
+    "want_rev": 1,
+    "want_owner": "ceo"
+   },
+   "request_id": "v249-wslow-2026-11-29",
+   "history": [
+    {
+     "at": "2026-11-28T23:30:18Z",
+     "action": "log",
+     "by": "v249 funds check",
+     "note": "Top up WaveSpeed (1080p upscale) — $1 needed"
+    }
+   ]
+  }
+ ]
+}

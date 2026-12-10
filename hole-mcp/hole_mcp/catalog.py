@@ -155,7 +155,7 @@ class Catalog:
             from jsonschema import Draft202012Validator, FormatChecker
             errors = list(Draft202012Validator(tool.schema, format_checker=FormatChecker()).iter_errors(args))
             if errors:
-                raise Fault("invalid_arguments", "Arguments do not match the tool's strict schema")
+                raise Fault("invalid_arguments", "Arguments do not match the tool's strict schema: " + _schema_errors(errors))
             if args.get("since") and args.get("until") and args["since"] > args["until"]:
                 raise Fault("invalid_arguments", "since must not follow until")
             start = time.monotonic()
@@ -180,6 +180,16 @@ class Catalog:
         except Exception:
             self.audit.record(principal, name, "backend_error", args.get("request_id"), args.get("task_id"))
             raise Fault("backend_error", "The saved domain data is unavailable; no provider refresh was attempted", 503) from None
+
+
+def _schema_errors(errors, limit=3):
+    """reel-add-1107 (Vincent 2026-11-07 "Yes add that"), released in v269: name the failing field and rule so a bot can fix
+    its own call. Values echoed are the caller's own arguments, cut to 160 characters."""
+    rows = []
+    for e in sorted(errors, key=lambda e: [str(x) for x in e.absolute_path])[:limit]:
+        where = "/".join(str(x) for x in e.absolute_path) or "(arguments)"
+        rows.append(where + ": " + " ".join(str(e.message).split())[:160])
+    return "; ".join(rows) + (f" (+{len(errors) - limit} more)" if len(errors) > limit else "")
 
 
 def _member_handler(handler, directory, name, read_only=False):

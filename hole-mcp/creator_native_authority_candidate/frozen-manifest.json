@@ -8,9 +8,9 @@
     "resolver.mjs": "41b6e526e7185664cdefd0330f3ccb58c992d90cd87b3910da974aee639b89f4",
     "self_saved.mjs": "5038d3cdaa0b48492d84a6a1203b9e47b38a91e9676dddf0e81a987cd18c61c4",
     "server-contract.json": "8f8e4699a9000a9112467f9bc50cb57ec9df53901bd3b5929d9ff211df1db2b2",
-    "source-manifest.json": "c840391e04bdf01e1998024e7a08d62c2333bccceb404db712427666af10956a",
+    "source-manifest.json": "dbcf793953b6bb691c7d8727eabb0bc7845671b84568ed9c766ebd6aff901a6f",
     "test-output.txt": "88019738355674030f0f473ad74f50c1c64d0ffb224d228b2b8643e30b6c0bab",
     "test_resolver.mjs": "996a8584252f86580dee79ca93c30a61fd200280d0782a2e4bb7792d13fd3e5c"
   },
-  "source_manifest_sha256": "c840391e04bdf01e1998024e7a08d62c2333bccceb404db712427666af10956a"
+  "source_manifest_sha256": "dbcf793953b6bb691c7d8727eabb0bc7845671b84568ed9c766ebd6aff901a6f"
 }

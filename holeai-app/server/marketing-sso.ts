@@ -18,7 +18,7 @@ import type {Store} from './store.ts';
 import {userById,owner,type User} from './accounts.ts';
 
 const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
-const CODE_TTL=60_000,SESSION_TTL=30*86_400_000,COOKIE='holeai_mkt',MAX_TOKENS=10,UPSTREAM='X-Holeai-Mkt-Upstream';
+const CODE_TTL=60_000,SESSION_TTL=365*86_400_000,RENEW_BELOW=300*86_400_000,REVIVE_MS=30*86_400_000,COOKIE='holeai_mkt',MAX_TOKENS=10,UPSTREAM='X-Holeai-Mkt-Upstream';
 interface Code {userId:string;sessionKey:string;expires:number;tenant?:string}
 interface MktSession {userId:string;sessionKey:string;expires:number;tenant?:string}
 export interface MktToken {id:string;tenant:string;label:string;createdBy:string;createdAt:number;lastUsedAt?:number;hash:string}
@@ -47,10 +47,24 @@ export function marketingSso(o:{store:()=>Store;me:(req:IncomingMessage,tenant?:
     const token=cookieOf(req,COOKIE),s=token?o.store().get<MktSession>('marketing_session',digest(token)):undefined;
     if(!s||s.expires<Date.now())return undefined;const tenant=s.tenant||'main',ws=storeOf(tenant);if(!ws)return undefined;
     const hole=ws.get<{expires:number}>('session',s.sessionKey);const user=userById(ws,s.userId);
-    return hole&&hole.expires>Date.now()&&canMarket(user)?{...s,tenant,user:user!}:undefined;};
+    // Vincent 2026-11-08 ("at least make the sign in dont expire"): this sign-in and the HoleAI login behind it renew themselves
+    // while used; a HoleAI login that lapsed in the last 30 days (logins used to last 24 h) is brought back, not refused.
+    const now=Date.now();if(!hole||hole.expires<=now-REVIVE_MS||!canMarket(user))return undefined;
+    if(hole.expires-now<RENEW_BELOW)ws.put('session',s.sessionKey,{...hole,expires:now+SESSION_TTL});
+    if(s.expires-now<RENEW_BELOW)o.store().put('marketing_session',digest(token!),{...s,expires:now+SESSION_TTL});
+    return {...s,tenant,user:user!};};
   /** Handles the request when it is one of these addresses; false lets the app answer it. */
   return async(req:IncomingMessage,res:ServerResponse):Promise<boolean>=>{
     const url=new URL(req.url??'/','http://x'),path=url.pathname,main=o.store();
+    // Vincent 2026-11-09 ("hole.fm signin keep expiring everywhere"): app.ts is pinned and creates a 24 h login, so the login is made long here, when the app checks it.
+    // Only a real, live or recently lapsed login is touched; signing out removes the row, so it stays signed out.
+    if(req.method==='GET'&&(path==='/api/auth/status'||path==='/')){
+      const hs=cookieOf(req,'holeai_session'),hws=hs?storeOf(cookieOf(req,'holeai_t')||'main'):undefined,hkey=hs?digest(hs):'',hrow=hws?hws.get<{expires:number}>('session',hkey):undefined,hnow=Date.now();
+      if(hrow&&hrow.expires>hnow-REVIVE_MS){
+        if(hrow.expires-hnow<RENEW_BELOW)hws!.put('session',hkey,{...hrow,expires:hnow+SESSION_TTL});
+        res.setHeader('Set-Cookie',`holeai_session=${hs}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_TTL/1000}${req.headers['x-forwarded-proto']==='https'?'; Secure':''}`);
+      }
+    }
     // On HoleAI: signed in with the Marketing mode → a one-time code for the Marketing domain (this workspace's instance).
     if(path==='/api/auth/marketing'&&req.method==='GET'){
       const tenant=cookieOf(req,'holeai_t')||'main',ws=storeOf(tenant);
@@ -83,6 +97,10 @@ export function marketingSso(o:{store:()=>Store;me:(req:IncomingMessage,tenant?:
       main.audit('marketing_signed_in',{userId:c.userId,tenant});
       go(res,'/',`${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL/1000}`);return true;
     }
+    if(path==='/__holeai/renew'){   // the dashboard asks on load: the browser keeps the sign-in cookie for a year from now
+      const s=sessionOf(req),token=cookieOf(req,COOKIE);if(!s||!token){json(res,401,{error:'Sign in to HoleAI'});return true;}
+      res.writeHead(204,{'Cache-Control':'no-store','Set-Cookie':`${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL/1000}`});res.end();return true;
+    }
     if(path==='/__holeai/check'){
       // Codex: a Marketing API token opens its own workspace's Marketing only.
       const b=bearer(req);
@@ -91,7 +109,7 @@ export function marketingSso(o:{store:()=>Store;me:(req:IncomingMessage,tenant?:
         if(!t.lastUsedAt||Date.now()-t.lastUsedAt>300_000)main.put('marketing_token',t.id,{...t,lastUsedAt:Date.now()});
         res.writeHead(204,{'Cache-Control':'no-store',[UPSTREAM]:up});res.end();return true;}
       const s=sessionOf(req),up=s?upstreamOf(s.tenant):undefined;
-      if(s&&up){res.writeHead(204,{'Cache-Control':'no-store',[UPSTREAM]:up});res.end();return true;}
+      if(s&&up){res.writeHead(204,{'Cache-Control':'no-store',[UPSTREAM]:up,'X-Holeai-Mkt-User':`${s.tenant}.${s.user.id}`});res.end();return true;} // Nov 7: who is signed in, for the dashboard's own person checks (Caddy copies it, strips browser copies)
       // Not signed in: a page load goes to the HoleAI sign-in; the page's own data calls just get 401.
       const fetchMode=String(req.headers['sec-fetch-mode']??''),uri=String(req.headers['x-forwarded-uri']??'');
       if(fetchMode&&fetchMode!=='navigate'||uri.startsWith('/api/')){json(res,401,{error:'Sign in to HoleAI'});return true;}

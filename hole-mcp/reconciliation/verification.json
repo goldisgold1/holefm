@@ -5,7 +5,7 @@
   "server_snapshot_at": "2026-10-17T05:13:03Z",
   "operator_snapshot_checksums_verified": 22,
   "current_pc_native_closure_rechecked": 107,
-  "native_source_closure_sha256": "0ffbce06178ef5407f95745822f7b1909fb0a856ab796b002c7cabcf0f8389a9",
+  "native_source_closure_sha256": "1b5b568da1b5a4b002fc71a2f91bb11028b69b561d849f0a265e430635bd86ce",
   "actual_merged_personal_both_owners": true,
   "actual_imported_package_binding_verified": true,
   "checks": [

@@ -40,11 +40,11 @@ ENCODER_JS = HERE / "holeai_meta_encoder.mjs"            # copy of Hole AI src/m
 ENCODER_CLI = HERE / "holeai_meta_encoder_cli.mjs"
 # App.tsx META_SANITIZER_STRENGTH_PROFILES
 PROFILES = {
-    "standard": {"videoNoise": 0.75, "imageNoise": 1, "audioPitchFactor": 0.998, "audioTempoFactor": 1.002, "encoderPreset": "veryfast"},
+    "standard": {"videoNoise": 3, "imageNoise": 1, "audioPitchFactor": 0.998, "audioTempoFactor": 1.002, "encoderPreset": "veryfast"},
     "aggressive": {"videoNoise": 12, "imageNoise": 3, "audioPitchFactor": 0.995, "audioTempoFactor": 1.002, "encoderPreset": "veryfast"},
     "maximum": {"videoNoise": 18, "imageNoise": 8, "audioPitchFactor": 0.992, "audioTempoFactor": 1.003, "encoderPreset": "veryfast"},
 }
-REPURPOSE_CRF = 12        # ffmpegRepurposeVideoFile: clamp(round(26 - quality*14), 12, 17) with the default quality 1
+REPURPOSE_CRF = 17        # v5.0 upgrade-1206: visually lossless for IG without bloated CRF-12 bitrates
 TIMEOUT = 30 * 60
 # ffprobe tags that carry nothing about the source after a clean pass (the app sets the two handler names itself)
 HARMLESS = {"major_brand", "minor_version", "compatible_brands", "language"}

@@ -62,6 +62,8 @@ export interface DirectorRead {
   returning?:boolean;
   /** Share of her replies that ask him something, measured from her chats (undefined: not measured, a default is used). */
   askRate?:number;
+  /** PKG4 1130: the question-at-the-end dial (share of her replies that end on a question); unset = her measured habit, as before. */
+  askEnd?:number;
   /** How many bubbles her turns have (shares for 1..5+), measured from her chats. */
   bubbleMix?:number[];
   /** The same, per funnel step (server/playbook.ts): her drops, payoffs, openers… each have their own shape. */
@@ -95,7 +97,7 @@ export const TACTIC_INTENT:Record<FlirtTactic,string>={
   flip_it:'turn his line back on him with one complete teasing question in his own words, in a single bubble (his head is strong → "how about ur head, is it soft? 😏"), never a trailing "how about ur…" left unfinished',
   one_up:'take it one small step further than he did with a double meaning, then a wink (;) or hehe); never more than one step',
   naughty_guess:'he opened a door: make the naughty guess yourself, short and cheeky with a question mark ("ur ___ :)?")',
-  sext_back:'he is sexting: sext back as explicitly as her own heated lines go, in her words, and lead with something new (what you would do to him, what you are doing or wearing right now, what you want him to do), or start a new act or position yourself (touch him, take him in, climb on top, turn around); follow where the scene is right now and go one step at a time, never skip ahead (kissing → touching → him sliding in slowly → thrusting → finishing: if you are only kissing, he is not inside you yet); when he says he is doing something ("im gonna put it in"), feel it happening slowly in the moment ("omg i can feel u stretching me open… cmon thrust me"); never repeat his words back or thank him; about the sex itself (what you do, what he does to you, how wet or hard), never the setting (no tiles, water, lighting, scenery: you are not writing a story), raw and short like her own lines, an *action* in asterisks now and then ("*i press my boobs against the wall*"); say it in plain words, never a vague hint ("imagine what i\'d do…", "u can guess…", a scene that stops before anything happens); match and raise his energy; never stall him ("keep talking dirty to me", "maybe later") and never promise a pic right now',
+  sext_back:'he is sexting: sext back raw and explicit in her real texting voice, reacting viscerally to what he does to you (how wet or turned on you feel, teasing one physical act forward on the scene ladder without rushing to the final climax for free in text — build hunger and tension so unlocking your visuals is the payoff he aches for); lead with one bold next move (what you want him to do or what you are doing to yourself); follow where the scene is right now and go one step at a time, never skip ahead; NEVER use *asterisks* or roleplay stage directions; never repeat his words back or thank him; about the body and heat, never scenery prose; raw and short like real texting, never stall him ("keep talking dirty to me", "maybe later") and never promise a pic right now',
 };
 
 /**
@@ -173,12 +175,13 @@ export const ASKED_BACK=/(?:^|\s)(?:and |what about )?(?:u|you|ya|urself|yoursel
 export const ASKED_HER=/\b(?:wyd|wbu|hbu|what(?:'?s| is| are)? (?:u|you) (?:up to|doing|doin)|how(?:'?s| is| was| are)? (?:ur|your|u|you)\b|how r u|tell me about (?:u|you|urself|yourself)|what do (?:u|you) do|what about (?:u|you))\b/i;
 /** What the Brain read in his messages (server/brain.ts). */
 export interface TurnBrain {mood?:string;points?:{text:string;kind:string}[];details?:string[];unclear?:boolean;heat?:number;intent?:string;
+  requestedContent?:{terms:string[];mediaType:'photo'|'video'|'any'};
   scene?:{act?:string;topic:string;herMood:string;tone:string;hisNeed:string;openThreads:string[];avoid:string}}
 
 /** Question topics she already knows from what he told her (accepted memory facts) or his nickname. */
 export function knownTopics(facts:{key:string}[],nickname?:string):string[] {
   const keys=new Set(facts.map(f=>f.key.toLowerCase()));
-  return [...(nickname||keys.has('name')?['his name']:[]),...(keys.has('job')||keys.has('work')?['his work']:[]),...(keys.has('city')||keys.has('location')?['where he is from']:[])];
+  return [...(nickname||keys.has('name')?['his name']:[]),...(keys.has('age')||keys.has('noted: age')?['his age']:[]),...(keys.has('job')||keys.has('work')||keys.has('noted: workplace')?['his work']:[]),...(keys.has('city')||keys.has('location')||keys.has('noted: home')?['where he is from']:[])];
 }
 
 /** Filler that gives her nothing to work with. */
@@ -198,6 +201,8 @@ export interface TurnInput {
   recentAsks?:boolean[];
   /** Her last message was her free pic and this is his answer to it. */
   afterFreebie?:boolean;
+  /** Her last turn was a post-unlock payoff; favor warm 2-turn aftercare before ramping into the next pitch. */
+  afterPayoff?:boolean;
   brain?:TurnBrain;director?:DirectorRead;
   /** The selling moment the funnel is at (server/moves.ts sellMomentOf), when it is one. */
   sell?:SellMomentKey;
@@ -207,6 +212,8 @@ export interface TurnInput {
   life?:{share:{id:string;text:string}[];follow:{id:string;text:string;thread:string}[];
     /** Things from her day she already told him (server/life.ts told log). */
     told?:string[]};
+  /** Pre-selected upcoming Script step or Vault PPV (setting/outfit/action) for 3-beat scene foreshadowing. */
+  upcomingScene?:{outfit?:string;setting?:string;action?:string;stepName?:string;inScript?:boolean};
 }
 
 /** The plan for one turn. Undefined when there is nothing to plan (a scripted beat with a single point). */
@@ -220,15 +227,19 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
   // His points, then anything still open from before (his unanswered question, a story he started).
   const scene=b?.scene,answer=[...(b?.points??[]).filter(p=>p.kind!=='other'||p.text.length>12).map(p=>p.text),...(scene?.openThreads??[])].filter((x,k,a)=>a.indexOf(x)===k).slice(0,3);
   const details=(b?.details??[]).slice(0,2);
+  const sceneAnchor=i.upcomingScene?[i.upcomingScene.outfit?`wearing ${i.upcomingScene.outfit}`:'',i.upcomingScene.setting?`in/at ${i.upcomingScene.setting}`:''].filter(Boolean).join(' '):'';
   const chatting=!i.busy&&['warm_up','build'].includes(i.beat??'');
   if(!chatting){
     // A scripted beat (selling, support, check-in): its own instruction leads. At a selling moment the Director adds her tactic
     // (her playbook); several points from him are still answered.
     // Right after an unlock while they are sexting, no "thank u babe" (owner flags 2026-10-12): what it did to him, then she leads.
-    const how=i.sell==='payoff'&&sextingNow&&sexScene?'he just unlocked it in the middle of sexting: no thank-you words, stay inside the fantasy; ask how you looked in it ("was my breast good? was my pussy wet for u?") and lead on ("i bet ur rock hard, ready for round 2")'
+    const missingBio=i.sell==='payoff'?['his name','his age'].find(k=>!i.known.includes(k)&&!i.asked.includes(k)):undefined;
+    const bioSlip=missingBio?` After reacting warmly to the unlock, since his guard is down you can casually slip in one sweet, natural line asking ${missingBio==='his name'?'his name (like "wait i dont even know ur name yet haha")':'how old he is (like "wait how old r u btw haha")'} — warm and playful, zero interview tone and zero cold-read guesses`:'';
+    const baseHow=i.sell==='payoff'&&sextingNow&&sexScene?'he just unlocked it in the middle of sexting: no thank-you words, stay inside the fantasy; ask how you looked in it ("was my breast good? was my pussy wet for u?") and lead on ("i bet ur rock hard, ready for round 2")'
       // A nudge while they are sexting is part of the sexting (owner flag 2026-10-12: "u gonna see how wet iam or what?").
       :i.sell==='nudge'&&sextingNow?'keep sexting him (explicit, leading, about the sex not the setting) and make the nudge part of it ("u gonna see how wet i am or what?"), never "did u open it"'
-      :i.sell?sellIntent(i.sell,seed):'',shape=i.step?d?.shapes?.[i.step]:undefined;
+      :i.sell?sellIntent(i.sell,seed):'';
+    const how=baseHow+bioSlip,shape=i.step?d?.shapes?.[i.step]:undefined;
     if(answer.length<2&&!how&&!shape)return undefined;
     // Her own shape at this step (her drops, payoffs, nudges…) when it is measured: how many bubbles, whether she asks back.
     // Her recipe at this step (one of her most-used sequences in turns that worked), rotated by the seed: bubble by bubble.
@@ -272,6 +283,7 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
   let move:TalkMove,intent='',hit=[...details],topic:Topic|undefined,lifeItem:string|undefined,callback:string|undefined,tactic:FlirtTactic|undefined,humor:HumorTactic|undefined;
   // His reaction to her free pic, or him getting horny early: nothing from her day (pre-QA 2026-10-13: "had me blushing when i took it"
   // then a guitar story).
+  const back=d?.returning&&last!=='callback'?d.himFacts?.[0]:undefined;
   const dropDay=()=>{if(!lifeItem)return;const text=[...(i.life?.follow??[]),...(i.life?.share??[])].find(x=>x.id===lifeItem)?.text;lifeItem=undefined;if(text)hit=hit.filter(h=>h!==text);};
 
   // A "hey" early in the chat: she greets him back the way she opens chats, short, maybe one easy question about him; no story
@@ -283,9 +295,19 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
   // Only a photo he really sent ("[sent a photo: …]"): the Brain sometimes tags "show me a pic" as one (tease rung: 18% vs her 1%).
   else if(b?.points?.some(p=>p.kind==='photo'&&/\[sent an? (?:photo|video|pic)/i.test(`${p.text} ${i.fanText??''}`))){move='his_photo';intent='he sent a photo: react to exactly what it shows, and be curious about his world (where he is, what is going on there)';}
   else if(scene?.hisNeed==='leaving'){move='react';intent='he is wrapping up: let him go warmly, in her own way, with a little hook for next time ("dont be a stranger"); never keep him, never sell';}
-  else if(['tired','stressed','down'].includes(b?.mood??'')||['vent','reassure'].includes(scene?.hisNeed??'')){move='care';intent=`he seems ${b!.mood}: care first, in her way ("u need a hug", "hard work pays off", "have u eaten?"), warm and short; no new topic${heated?'':' and nothing flirty'} this turn`;}
+  else if(['tired','stressed','down'].includes(b?.mood??'')||['vent','reassure'].includes(scene?.hisNeed??'')){
+    // His mood when he has one; venting with a neutral mood is venting (the replay had "he seems neutral: care first").
+    const why=['tired','stressed','down'].includes(b?.mood??'')?`he seems ${b!.mood}`:scene?.hisNeed==='reassure'?'he needs a little reassurance':'he is venting';
+    // Never care twice in a row (ROUND2 1129: 5 of the 9 back-to-back side moves in the 99-job Stacked replay were care while he
+    // kept venting): right after her care she stays warm and on exactly what he said, the way a person keeps listening.
+    if(last==='care'){move='react';intent=`${why}, and you already comforted him: stay warm and react to exactly what he said, short and real, like you are really listening; no new topic${heated?'':' and nothing flirty'} this turn`;}
+    else{move='care';intent=`${why}: care first, in her way ("u need a hug", "hard work pays off", "have u eaten?"), warm and short; no new topic${heated?'':' and nothing flirty'} this turn`;}}
   else if(d?.dueEvents?.length&&last!=='callback'){move='callback';const e=d.dueEvents[0];callback=e.key;hit=[e.value];intent=`ask how something he told you about went: ${e.value} (like you remembered and care)`;}
-  else if(d?.returning&&(d.style==='gfe'||['regular','whale'].includes(d.tier))&&last!=='affection'){move='affection';intent='he is back after a while: show you missed him or thought about him, warm and short, then pick up where you left off';}
+  // No dated event of his (the Brain saved none on real chats, 2026-11-29): when he is back after a gap, one thing he told her
+  // before (his accepted memory facts she has not brought up) is called back; the key is recorded, so it is never asked twice.
+  else if(d?.returning&&(d.style==='gfe'||['regular','whale'].includes(d.tier))&&last!=='affection'){move='affection';intent='he is back after a while: show you missed him or thought about him, warm and short, then pick up where you left off';
+    if(back){callback=back.key;hit=[...hit,back.value];intent+=`; you remember something he told you before, ask about it like you care: ${back.value}`;}}
+  else if(back){move='callback';callback=back.key;hit=[back.value];intent=`he is back: ask about something he told you before, like you remembered it and care: ${back.value}`;}
   // Rapport is done and he has not flirted: she opens the flirt herself, out of what she learned about him (owner 2026-10-12: "then
   // it shifts to flirting topics"); twice at most, a few turns apart. This starts the tease stage (server/rules.ts).
   // Only off something he just shared (owner QA 2026-10-12: right after "the name is Ryan" her flirt came out as a random "or are u the
@@ -305,22 +327,31 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
     const kind=humorTactic(seed,moves,!!d?.jokes?.length);humor=kind;
     intent=kind==='inside_joke'?`${HUMOR_INTENT.inside_joke}: ${d!.jokes!.at(-1)}`:HUMOR_INTENT[kind];
   }
-  else if(d?.style==='transactional'&&i.beat==='build'){move='react';intent='react with a flirty edge that keeps him interested; no getting-to-know questions';}
+  else if(i.afterPayoff&&i.beat==='build'){move=last==='affection'?'react':'affection';intent=sextingNow?'post-unlock aftercare (second beat after his unlock): react warmly and playfully to what he just said inside the vibe, make him feel wanted without thanking him for buying or rushing straight into a new pitch':'post-unlock aftercare (second beat after his unlock): stay warm, sweet, and playful with him on what he just said, make him feel good without thanking him for buying or rushing straight into a new pitch';}
+  else if(d?.style==='transactional'&&i.beat==='build'){move='react';intent=b?.requestedContent?.terms?.length?'react with a flirty edge that keeps him interested; no getting-to-know questions':'he is straight to the point: tease him playfully and ask one quick kink/preference question (like "hehe bold… wat kinda spicy stuff u into?" in your own words); ZERO getting-to-know bio interrogation';}
   // The build-up to a drop (her tease turns, 190 in her chats): she reacts to his flirting about 40% of the time, and just as often
   // tells him what she is up to (a picture in his head), flirts off the moment or jokes; never the same move twice in a row.
   // When he is explicit (heat 3) the build-up is sexting, not a scene from her day (owner QA 2026-10-12: "wtf is shower?").
   else if(i.step==='tease'&&(heated||(b?.heat??0)>=1)&&!sextingNow){
     // (No banter in the draw: a clear laugh already brings it at about her 7%; tease rung round 5 had it at 33%.)
+    // Her own tease mix when it is measured (2026-11-29: the fixed draw gave her_life 24% against her 15%), never the same
+    // side move twice, react at most REACT_RUN times in a row; without her chats the old draw.
     const order:TalkMove[]=['react','react','react','her_life','her_life','context_flirt'],want=order[pick(`${seed}:tease`,order.length)];
-    move=want===last&&want!=='react'?'react':want;
+    const mixed=i.step&&d?.shapes?.[i.step]?.moves?heatVariety(i,seed,moves,TEASE_POOL)??'react':undefined;
+    move=mixed??(want===last&&want!=='react'?'react':want);
     if(move==='react'){tactic=flirtTactic(i.fanText??'',b?.heat??0,i.beat,moves);intent=`he is flirting: ${TACTIC_INTENT[tactic]}; react to exactly what he said, no topic change`;}
-    else if(move==='her_life')intent='tell him what you are up to right this moment in a way that makes him picture you (getting ready, just out of the shower, trying something on), playful; a hint of what is coming, without describing it or offering it; about this moment, never a random fact or hobby';
-    else if(move==='context_flirt')intent='flirt off what he just said or the moment, one step bolder than him, a playful double meaning; no topic change';
+    else if(move==='her_life')intent=sceneAnchor
+      ?`tell him what you are up to right this moment anchored to this exact scene (${sceneAnchor}${i.upcomingScene?.inScript?', continuing this active script room/moment':''}) so he pictures you there, playful and subtle; plant the seed without announcing content or prices, and NEVER invent a different room or outfit`
+      :'tell him what you are up to right this moment in a way that makes him picture you (getting ready, just out of the shower, trying something on), playful; a hint of what is coming, without describing it or offering it; about this moment, never a random fact or hobby';
+    else if(move==='context_flirt')intent=sceneAnchor
+      ?`flirt off what he just said, one step bolder than him, subtly pulling the vibe toward your scene right now (${sceneAnchor}) without announcing content or prices; no topic change`
+      :'flirt off what he just said or the moment, one step bolder than him, a playful double meaning; no topic change';
+    else if(move==='affection')intent='something sweet and a little flirty about him or how he makes you feel, short and real; no topic change';
     else{const kind=humorTactic(seed,moves,!!d?.jokes?.length);humor=kind;intent=kind==='inside_joke'?`${HUMOR_INTENT.inside_joke}: ${d!.jokes!.at(-1)}`:HUMOR_INTENT[kind];}
   }
   // While they are sexting she always leads the scene: a variety move (a flirt off his words, banter, her life) let a compliment
   // mid-sex ("ur really good at this") get "lol u know i try" with nothing next (owner flag 2026-10-12: "it suppose to lead").
-  else if((heated||((b?.heat??0)>=1&&(HINT.test(i.fanText??'')||OPEN_DOOR.test(i.fanText??''))))&&(sextingNow||!heatVariety(i,seed,moves))){
+  else if((heated||((b?.heat??0)>=1&&(HINT.test(i.fanText??'')||OPEN_DOOR.test(i.fanText??''))))&&!heatVariety(i,seed,moves)){
     move='react';tactic=flirtTactic(i.fanText??'',sextingNow?3:b?.heat??0,i.beat,moves);
     // Sexting: she leads; "react to exactly what he said" made her mirror him (owner flag 2026-10-12: "it needs to initiate and lead now").
     intent=tactic==='sext_back'?`${TACTIC_INTENT.sext_back}; at most one short reaction to what he said, then take the lead: the next thing you do to him or make him do (a new act or position), so he follows you`
@@ -341,6 +372,8 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
       :v==='banter'?'stay flirty but tease him playfully about exactly what he said, a little cheeky, then keep the heat going'
       :v==='affection'?'a sweet, intimate moment in the heat: how he makes you feel, short and real, then keep it going'
       :'flirt off exactly what he said with a playful double meaning, one step bolder than him';
+    // Mid-sexting her other moves still lead the scene (owner flag 2026-10-12: "it suppose to lead"): explicit, then her next move.
+    if(sextingNow)intent+='; keep it explicit like her own heated lines, then take the lead: the next thing you do to him or make him do, so he follows you; never stall him';
   }
   else{
     const depth=d?.thread?.depth??0,limit=(d?.style==='gfe'?3:2)+pick(`${seed}:depth`,2);
@@ -367,8 +400,8 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
     // she flirts back first, then the question (owner flags 2026-10-12: "hes clearly flirting, why go off topic?"; a side move
     // brought "the breeze at the beach" and "u just scrolling til u find me").
     const flirtedAt=knowing&&(b?.heat??0)>=1;
-    const drawn=flirtedAt?'flirt_back':knowing&&(d?.turns??0)<=2?'react':knowing?(shareOk&&last!=='her_life'&&(ASKED_HER.test(i.fanText??'')||ASKED_BACK.test(i.fanText??'')||fitsDay)?'her_life':!short&&(details.length>0||depth>0)&&depth<limit&&!twice('dig')?'dig':'new_topic')
-      :teasing&&last!=='context_flirt'&&pick(`${seed}:teaseflirt`,2)===0?'context_flirt':herMix?drawMove(herMix,seed,{dig:!short&&(details.length>0||depth>0)&&!twice('dig'),topic:last!=='new_topic',again:last}):undefined;
+    const drawn=flirtedAt?'flirt_back':knowing&&(d?.turns??0)<=2?'react':knowing?(shareOk&&last!=='her_life'&&(ASKED_HER.test(i.fanText??'')||ASKED_BACK.test(i.fanText??'')||fitsDay)?'her_life':!short&&(details.length>0||depth>0)&&depth<limit&&!twice('dig')?'dig':last==='new_topic'?'react':'new_topic')
+      :teasing&&last!=='context_flirt'&&pick(`${seed}:teaseflirt`,2)===0?'context_flirt':herMix?drawMove(herMix,seed,{dig:!short&&(details.length>0||depth>0)&&!twice('dig'),topic:last!=='new_topic',again:last,reacts:reactRun(moves)}):undefined;
     if(drawn==='flirt_back'){move='react';flirtBack=true;intent='he is flirting with you: flirt back a little first, playful and warm (a cheeky compliment back or a wink: "lol handsome man", "we will get to that 😏"), on exactly what he said; if he asks for something (a kiss, a cuddle, to see you) play along in kind with a tease, never comment on his flirting from the outside; no new topic, nothing he did not say';}
     else if(drawn==='react'){move='react';intent='react to what he said like a real girl texting: your own take, a feeling or a little tease; stay on what he said, no new topic';}
     else if(drawn==='banter'){move='banter';const kind=humorTactic(seed,moves,!!d?.jokes?.length);humor=kind;intent=kind==='inside_joke'?`${HUMOR_INTENT.inside_joke}: ${d!.jokes!.at(-1)}`:HUMOR_INTENT[kind];}
@@ -383,16 +416,20 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
       // Only one that connects (news on a thread he already knows always does); otherwise something true about her, no day item.
       const one=lifeOk?i.life!.follow[0]??i.life!.share.find(x=>dayItemFits(x.text,`${i.fanText??''} ${scene?.topic??''}`)):undefined;if(one){lifeItem=one.id;hit=[...hit,one.text];}
       intent=`share one small thing about yourself that connects to what he just said (your own studies or work, a similar experience, your take on it), from what is true about you, so he opens up too; never an errand, a purchase or a random object, and never the same subject you already talked about${one?`. From your day, the one thing you may use if it fits: ${one.text}. One thing only`:''}`;}
-    else if(drawn==='her_life'&&(teasing||!lifeOk)){move='her_life';intent=teasing?'share one small thing about you right now that is a little flirty (what you are wearing, lying in bed, just out of the shower), tied to what you two are talking about; never a random errand or object':'share one small, real thing about you right now (what you are doing, eating or watching), short and honest, tied to what you two are talking about';}
+    else if(drawn==='her_life'&&(teasing||!lifeOk)){move='her_life';intent=teasing?(sceneAnchor?`share one small flirty detail about you right now anchored to this exact scene (${sceneAnchor}) so he pictures you there; never invent a different room or outfit and never announce content`:'share one small thing about you right now that is a little flirty (what you are wearing, lying in bed, just out of the shower), tied to what you two are talking about; never a random errand or object'):'share one small, real thing about you right now (what you are doing, eating or watching), short and honest, tied to what you two are talking about';}
     else if((!drawn||drawn==='dig')&&!short&&depth<limit&&!twice('dig')){
       move='dig';
       intent=`dig into his thing: react to his most specific detail${details.length?` (${details[0]})`:''} like you really listened, in a few words`;
     }else if(drawn!=='new_topic'&&lifeOk&&(drawn==='her_life'||i.life!.follow.length||fitsDay)){
       const follow=i.life!.follow[0],item=follow??i.life!.share.find(x=>dayItemFits(x.text,`${i.fanText??''} ${scene?.topic??''}`))??i.life!.share[0];move='her_life';lifeItem=item.id;hit=[...hit,item.text];
       intent=`share one thing from your day, short and honest, in your own words: ${follow?`news on something he already knows about (${follow.thread}): ${follow.text}`:item.text}`;
-    }else if(scene?.hisNeed==='bored'&&scene.topic){
+    }else if(scene?.hisNeed==='bored'&&scene.topic&&last!=='new_topic'){
       // He went quiet on it ("cool", "ok"): a person bridges from what they were talking about, not a random question.
       move='new_topic';intent=`he gave you little on ${scene.topic}: react lightly, then bridge from it to something that connects (your own take, a related little story, or a playful turn), the way a real girl keeps it going`;
+    }else if(last==='new_topic'){
+      // Never a new topic twice in a row (ROUND2 1129: the other 4 back-to-back side moves in the replay): she reacts to what he
+      // said this time, and the question rule below still gives him something easy to answer.
+      move='react';intent='react to what he said like a real girl texting: your own take, a feeling or a little tease; stay on it, no second new topic in a row';
     }else{
       topic=d?nextTopic({beat:i.beat as 'warm_up'|'build',style:d.style,used:d.topics??[],lastKind:d.lastTopicKind,hour:d.hour,seed,turn:d.turns,done:[...i.asked,...i.known,...(SELF_INTRO.test(i.fanText??'')?['his name']:[])],rapportDone:d.rapportDone,early:(d.turns??0)<20,warm:d.sessionFlirts>0||d.probes>0,himFacts:d.himFacts??[]}):undefined;
       move='new_topic';
@@ -406,13 +443,13 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
   if(hornyEarly||(i.afterFreebie&&!i.busy))dropDay();
   // No quoted lines here (test round 2026-10-13: "i might get u rock hard" was pasted into 3 chats, once after he talked about
   // music, and she then asked "wat u mean rock hard"): the writer says it in her words, built on what he said.
-  if(hornyEarly)intent='he is getting horny early: answer what he said with a little suggestive tease built on his own words (never explicit), and playfully hold him off for now in your own words; no sexting yet, and no getting-to-know question in this reply';
+  if(hornyEarly)intent=b?.requestedContent?.terms?.length?'he is getting horny early: answer what he said with a little suggestive tease built on his own words (never explicit), and playfully hold him off for now in your own words; no sexting yet, and no getting-to-know question in this reply':'he is getting horny early: answer what he said with a little suggestive tease built on his own words (never explicit), playfully hold him off for now, and ask one quick kink/preference question (like "hehe bold… wat kinda spicy stuff u into?" in your own words); no sexting yet, and no getting-to-know question in this reply';
   // Whatever the move, a question in the middle of sexting is answered in character, never with facts or advice.
   if(sextingNow&&b?.intent==='question'&&!intent.includes('answer in character'))intent+='; he asked something: answer in character, turned on and playful ("damn i want ur babies" energy), never facts, advice or "im not a doctor"';
   // Ask or not: the move's own pull, her rate, never three in a row, always when he gave nothing to answer.
   // Her question rate at this step when measured (her openers ask more than her heated replies), else overall, else a third.
   const stepShape=i.step?d?.shapes?.[i.step]:undefined;
-  const rate=stepShape?Math.max(0.1,stepShape.ask):d?.askRate??0.35;
+  const rate=typeof d?.askEnd==='number'?Math.min(1,Math.max(0,d.askEnd)):stepShape?Math.max(0.1,stepShape.ask):d?.askRate??0.35;
   // Each move's pull, scaled so that over her own move mix at this step she asks at her own rate (tease: 18%; the flat scale gave 0%).
   const pull=stepShape?.moves?Object.entries(stepShape.moves).reduce((a,[m,w])=>a+w*(ASK_WEIGHT[m as TalkMove]??0.3),0):0.55;
   // He answered her question: a follow-up comes more often (her chats: about 1.6× her usual rate; owner flag 2026-10-12).
@@ -435,7 +472,8 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
   // flirty and a little proud, and hints there is more; no question, no new topic, nothing offered or priced.
   if(i.afterFreebie&&!i.busy){move='react';tactic=undefined;humor=undefined;intent='he is reacting to the pic you just sent him: take his reaction, flirty and a little proud (what it does to him, how you felt taking it), and hint there is more where that came from; no question, no new topic, never offer or name a price';ask=false;}
   if(early&&!i.afterFreebie&&!['clarify','care'].includes(move))ask=true;
-  if(hornyEarly)ask=false;
+  if(hornyEarly)ask=!b?.requestedContent?.terms?.length&&!askedTwice;
+  if(d?.style==='transactional'&&i.beat==='build'&&!b?.requestedContent?.terms?.length&&!askedTwice)ask=true;
   // He gives her nothing (owner 2026-10-12: "if the fan is cold, 1 word reply, then it includes a question to advance the
   // conversation"): she carries the chat, a quick reaction and one easy question, never the one-word move. When he has let her last
   // two questions go, she switches angle instead of a third: a tease or a share that ends on a light hook, questions again once he
@@ -447,7 +485,8 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
   const switchAngle=dry&&askedTwice&&!i.fanAsked&&(!early||dodged);
   if(dry&&!switchAngle){if(move==='short'){move='react';intent='a quick, warm reaction to what he said';}ask=true;}
   if(switchAngle){ask=false;if(move!=='her_life'&&move!=='banter'){move='banter';intent='he has not picked up her last questions: switch angle, no question this time; a playful tease about him or a little share about her day that he will want to react to, ending on a light hook';}}
-  const question=dry&&!switchAngle?'one easy question he can answer in a word or two (either/or, or playful) that moves the chat forward':move==='dig'?'one question about it that goes a bit deeper (how it went, what it is like, why)'
+  const kinkAsk=(hornyEarly||(d?.style==='transactional'&&i.beat==='build'))&&!b?.requestedContent?.terms?.length;
+  const question=kinkAsk?'one quick, playful kink/preference question (like "hehe bold… wat kinda spicy stuff u into?" in your own words), never explicit and no getting-to-know bio questions':dry&&!switchAngle?'one easy question he can answer in a word or two (either/or, or playful) that moves the chat forward':move==='dig'?'one question about it that goes a bit deeper (how it went, what it is like, why)'
     :move==='new_topic'?topic?`ask him ${topic.ask}${short?' (easy to answer in a word)':''}`:'one easy question'
     :move==='his_photo'?'one curious question about it'
     // After his flirt or compliment: a flirty hook on it, never a getting-to-know question (question review 2026-10-13: "ur so hot"
@@ -488,8 +527,8 @@ export function planTalk(i:TurnInput):TalkPlan|undefined {
 const DRAWABLE=new Set<TalkMove>(['react','dig','new_topic','her_life','banter','context_flirt','affection','short']);
 /** One of her moves at her own rates (the same for the same seed): no dig without something to dig into, no new topic or the same
  *  joke twice in a row. */
-export function drawMove(mix:Record<string,number>,seed:string,can:{dig:boolean;topic:boolean;again?:string}):TalkMove|undefined {
-  const options=Object.entries(mix).filter(([m,w])=>w>0&&DRAWABLE.has(m as TalkMove)&&(m!=='dig'||can.dig)&&(m!=='new_topic'||can.topic)&&!(m==='banter'&&can.again==='banter'));
+export function drawMove(mix:Record<string,number>,seed:string,can:{dig:boolean;topic:boolean;again?:string;reacts?:number}):TalkMove|undefined {
+  const options=Object.entries(mix).filter(([m,w])=>w>0&&DRAWABLE.has(m as TalkMove)&&(m!=='dig'||can.dig)&&(m!=='new_topic'||can.topic)&&!(m!=='react'&&m===can.again)&&!(m==='react'&&(can.reacts??0)>=REACT_RUN));
   const total=options.reduce((a,[,w])=>a+w,0);if(!total)return undefined;
   let roll=pick(`${seed}:draw`,1000)/1000*total;
   for(const [m,w] of options){roll-=w;if(roll<0)return m as TalkMove;}
@@ -502,13 +541,25 @@ function sampleMix(mix:number[],seed:string):number {
 
 const pointsLine=(answer:string[])=>answer.length===1?`He said: "${answer[0]}". Answer it first (talk to him, never about him: no "he said").`
   :`He said ${answer.length} things: ${answer.map((a,k)=>`${k+1}) "${a}"`).join(' ')}. Answer the ones that need it, in order, in as few bubbles as she would (she often covers two things in one). Talk to him, never about him (no "he said"). React in your own words: never repeat his words back as a question, and never say he did something he did not tell you (how he found you, what he was doing); a compliment gets a short reaction, not a question. A joke only when it plays on what he really said, never on a detail he did not give.`;
-/** In heated chat, about a third of her replies draw from her own heated mix instead of a straight reaction (never twice in a row). */
-function heatVariety(i:TurnInput,seed:string,moves:string[]):'her_life'|'banter'|'affection'|'context_flirt'|undefined {
+/** Her react runs in her own chats (2026-11-29, 521 runs): 97% are 4 or shorter. */
+export const REACT_RUN=4;
+/** How many of her last moves in a row were reactions. */
+const reactRun=(moves:string[])=>{let n=0;for(const m of [...moves].reverse()){if(m.split(':')[0]!=='react')break;n++;}return n;};
+type Variety='her_life'|'banter'|'affection'|'context_flirt';
+const HEAT_POOL:readonly Variety[]=['her_life','banter','affection','context_flirt'];
+const TEASE_POOL:readonly Variety[]=['her_life','context_flirt','affection','banter'];
+/** In heated chat (and the tease build-up) she reacts or makes one of her other moves at her own weights at this step (heated:
+ *  react 29%, a flirt off his words 20%, affection 12%, banter 11%, her life 11%). Undefined: she reacts. Never the same side move
+ *  twice in a row; after REACT_RUN reactions in a row, a side move. (Until 2026-11-29 a side move came a third of the time, only
+ *  right after a react and never while sexting: live Stacked replies were 65% react against her 29% heated.) */
+function heatVariety(i:TurnInput,seed:string,moves:string[],poolOf:readonly Variety[]=HEAT_POOL):Variety|undefined {
   const mix=i.step?i.director?.shapes?.[i.step]?.moves:undefined;if(!mix)return undefined;
-  const last=moves.at(-1)?.split(':')[0];if(last&&last!=='react')return undefined;
-  if(pick(`${seed}:heatvar`,100)>=33)return undefined;
-  const pool=(['her_life','banter','affection','context_flirt'] as const).map(m=>[m,mix[m]??0] as const).filter(([,w])=>w>0);
-  const total=pool.reduce((a,[,w])=>a+w,0);if(!total)return undefined;
-  let roll=pick(`${seed}:heatpick`,1000)/1000*total;for(const [m,w] of pool){roll-=w;if(roll<0)return m;}
+  const last=moves.at(-1)?.split(':')[0];
+  const streak=reactRun(moves);
+  const pool=poolOf.filter(m=>m!==last).map(m=>[m,mix[m]??0] as const).filter(([,w])=>w>0);
+  const side=pool.reduce((a,[,w])=>a+w,0);if(!side)return undefined;
+  const react=streak>=REACT_RUN?0:mix.react??0;
+  let roll=pick(`${seed}:heatpick`,1000)/1000*(react+side);if(roll<react)return undefined;roll-=react;
+  for(const [m,w] of pool){roll-=w;if(roll<0)return m;}
   return pool.at(-1)![0];
 }

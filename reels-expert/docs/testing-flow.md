@@ -1,5 +1,15 @@
 # OFM operating logic: every stage, every outcome (implementation map)
 
+> **OWNER OVERRIDE (Dec 7, 2026 — Direct Stage A Standard; wins over ALL standalone Qualification / `R-QUAL` / `qual_bank` / `3 ECs x 2 RVs` / `RV2` rules below):**
+> 1. **Standalone Qualification is RETIRED.** Setup complete goes straight into **Direct Stage A (`6` distinct ECs × `1`, ZERO `RV2` repeat variants)** using a known high-US setting/pillar.
+> 2. **Stage A Pass Bar:** `2+` strong ECs (`>=1.5x` baseline) + `3,000+` reach + `>=30%` US (read 48 h after the last Reel).
+> 3. **US Bands & Cross-Account Check:** `>=30%` US pass · `<18%` US instant fail (cross-account US check: same pillar passes on Account A + `<18%` on Account B -> auto-replace Account B) · `18-29.9%` borderline extends Stage A to `12` distinct ECs (`× 1`, still zero `RV2`).
+> 4. **100% Originality & Scripts:** Footage & audio = `100%` original from Day 1 (`prompt_only` + native `wan3_0` voice + metadata strip + zero `RV2` repeats); Scripts = `100%` proven market copies until Gate 2 PVR passes, then unlock `30%` mined originals.
+> 5. **Fixed 6-Pillar `(Format x Angle)` Split-Test Menu** (stops waiting on 1,568 micro-buckets):
+>    (1) `Talking x Spicy Candour` (`wan3_0`) · (2) `Talking x Sweet Girlfriend Warmth` (`wan3_0`) · (3) `Talking x Playful Double-Meaning Tease` *(car / Snapchat bar, `wan3_0`)* · (4) `Meta Glasses 1st-Person POV x Personal Invitation` (`Seedance 2.5` / `Wan 3.0`) · (5) `3rd-Person / 2-Beat Skit x Double-Meaning Tease` *(incl. 1-on-1 Mic-in-Frame Interview)* · (6) `TOC (Text on Screen) / Visual x Tease or Warmth` *(5-7s + English hook + US cues)*.
+> 6. **8 Carousel Pillars:** `Photo Dump`, `Real Locations`, `Real Events`, `Pet Animals`, `Photo Shoot`, `Collabs`, `Shock Factor`, `Fake News`.
+> Any older text below referencing standalone Qualification, `R-QUAL`, `qual_bank`, `3 ECs x 2 RVs`, or `RV2` is historical archive only.
+
 Sources: 20K guide (Macros 2–12, Gates 1–9), OFM Doctor, Fast Viral Reel Strategy Extraction SOP, Production Health
 policy pm-001, and the owner's decisions. **Owner decisions win over the documents** (marked OWNER). Status column:
 CODED = exists and runs · PARTIAL = exists but misses part of this logic · MISSING = to build.
@@ -82,7 +92,7 @@ Every action that changes a Test, a cluster, an account or spends money needs th
 | Rule | Logic | Status |
 |---|---|---|
 | Owners | Each live test card's move has an owner: decision -> CEO, account setup (FINISH_ACCOUNT_CHECKLIST) -> COO, production -> Producer, posting -> Publisher, reads -> Analyst (v169 audit), the 48 h clock -> waiting. A takeover (marketing_owner_assign) changes who does it, never the test | CODED (v124) |
-| Failed qualification | QUALIFICATION_FAILED step: the owner decides retest once (V2: change only Outfit / Background / Presentation), replace (archive; a Ready account takes the slot) or keep. Never automatic | CODED |
+| Failed qualification | No V2 and no owner question (R-QUAL-NO-V2, R-REPLACE-PROPOSAL, Vincent Dec 1): the machine records the fail, retires the account (reversible) and gives Elle one card to replace it. Any US package: no background changes: new rated outfits and obvious US cues added to the background (Vincent Nov 25) | CODED |
 | Mode goals | Each portfolio mode's own goals use only that mode's metrics (Ramp-up: accounts qualified / created / roles, clusters tested, tests decided, ECs made; Steady: producing accounts, Normal / Trial Reels, ECs, views; Scale: NET, subs, buyers, whales, views, visits, clicks, producing accounts) | CODED (core/mode_goals.py) |
 | Posting | The Publisher posts approved, QA-passed Reels from the server (marketing_reel_post); the live URL links to the Reel and its Test | CODED (v125) |
 | Timeline | Plans and phase lengths (prep / posting / read) are pencil; real clocks win | CODED |
@@ -126,7 +136,7 @@ Still no verdict when it is due → DECISION_DUE (owner call; incomplete data is
 | Result | Condition | Next |
 |---|---|---|
 | QUALIFY | USR ≥ 30% (OWNER; docs 40%), clean status, tracking works | Tester role → baseline → Stage A |
-| V2 | Valid V1 < 30% and V2 unused | One matched retest (6 Reels; US package = Outfit / Background / Presentation) with its own clock: decided 48 h after its last Reel |
+| V2 | Retired Dec 1 (R-QUAL-NO-V2) | No second qualification version: a fail swaps the account (R-REPLACE-PROPOSAL). Any US package: no background changes: new rated outfits and obvious US cues added to the background (Vincent Nov 25) |
 | REPLACE | V2 also < 30% | Stop posting, archive (keep history), create a replacement account (reuse Position/Brand Core/research) |
 | Inconclusive | No complete valid read 48 h after the last Reel (sample/data incomplete) | OWNER call (qualify, V2, replace or wait); never an automatic replacement |
 | Not measurable | Reach under IG's geography threshold | Owner call (QUALIFY/FAIL) recorded as "owner call — not measured" |

@@ -36,7 +36,7 @@ STATE = ROOT / "state"
 STORE = STATE / "work_planning.json"
 KIND_LABELS = {
     "account_setup": "Account setup", "qualification_prep": "Qualification preparation",
-    "source_research": "Source research", "usr_thesis": "USR thesis", "cluster_format_selection": "Cluster × Format selection",
+    "source_research": "Source research", "usr_thesis": "USR thesis", "cluster_format_selection": "Vertical × Format selection",
     "ec_selection": "EC selection", "ec_writing": "EC writing", "ec_approval": "EC approval", "variable_locks": "Variable locks",
     "ec_batch": "EC batch", "reel_batch": "Reel batch preparation", "reel_generation": "Reel generation or repurposing",
     "reel_review": "Reel review", "reel_scheduling": "Reel scheduling", "stories": "Stories", "carousel": "Carousel",

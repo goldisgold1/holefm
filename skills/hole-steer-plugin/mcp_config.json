@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "steer": {
+      "command": "C:/Users/Administrator/AppData/Local/Programs/Python/Python311/python.exe",
+      "args": [
+        "-B",
+        "${PLUGIN_ROOT}/server/hole_steer_mcp.py",
+        "--data-dir",
+        "${PLUGIN_DATA}",
+        "--token-file",
+        "C:/Users/Administrator/.holefm/mcp/cos.token"
+      ]
+    }
+  }
+}

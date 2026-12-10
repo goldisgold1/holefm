@@ -94,19 +94,14 @@ test('a second thought is locked: its own plan (no react, no question), one bubb
   const plan=softRules([{id:'f',conversationId:'c',role:'fan',content:'I live in texas',at:1,status:'received'},{id:'a',conversationId:'c',role:'ai',content:'thats a whole different vibe\n\nwhats the best thing about living there?',at:2,status:'sent',jobId:'j'}] as any,{stage:'rapport',beat:'warm_up',addon:true,reasons:[]} as any);
   assert.equal(plan.talk?.move,undefined,'no lead move: not a turn of its own');assert.equal(plan.talk?.ask,false);
   assert.equal(plan.mustAsk,false);assert.equal(plan.noQuestion,true);assert.match(plan.talk!.line,/yours is still open/);
+  // FIX1202 C-CB02: the same rule now runs when her reply is written (pipeline.ts thoughtWorthSending), so a second thought with a
+  // question is never scheduled at all (before: scheduled, then cancelled at send with "had a question"). Nothing reaches him either way.
   const f=await setup(['and the beach is literally 5 mins from me. what do u do for fun?']);try{
-    await f.untilThought();await f.pass(25000);
-    const job=f.store.all<Job>('job').find(j=>j.conversationId===f.conv.id&&j.kind==='addon'&&j.status==='pending')!;
-    await f.engine.generate(job);
-    const done=f.store.get<Job>('job',job.id)!;
-    assert.equal(done.status,'cancelled','a question in it: dropped whole (cutting it out left fragments, test round 2026-10-13)');assert.match(done.error??'',/had a question/);
+    await assert.rejects(f.untilThought(),/no second thought scheduled/,'a question in it: dropped whole, before any job (cutting it out left fragments, test round 2026-10-13)');
+    assert.equal(f.store.all<Job>('job').filter(j=>j.conversationId===f.conv.id&&j.kind==='addon').length,0);
   }finally{await f.close();}
   const g=await setup(['what about u?']);try{
-    await g.untilThought();await g.pass(25000);
-    const job=g.store.all<Job>('job').find(j=>j.conversationId===g.conv.id&&j.kind==='addon'&&j.status==='pending')!;
-    await g.engine.generate(job);
-    const done=g.store.get<Job>('job',job.id)!;
-    assert.equal(done.status,'cancelled','only a question: she adds nothing');assert.match(done.error??'',/had a question/);
+    await assert.rejects(g.untilThought(),/no second thought scheduled/,'only a question: she adds nothing');
   }finally{await g.close();}
 });
 

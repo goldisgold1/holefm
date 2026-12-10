@@ -9,11 +9,14 @@
 // The owner writing in the chat stops the auto fan at once. His model calls go through the AI call queue and count toward the
 // AI spend limits (usage role 'auto_fan').
 import {randomUUID} from 'node:crypto';
+import {modelExtras} from './model-stack.ts';// V4 models: reasoning off (2026-11-29)
 import type {Engine} from './engine.ts';
 import type {AIConfig,AutoFan,Conversation,Job,Message} from '../shared/types.ts';
 import type {ImportedChat} from './chats.ts';
 import {chatHeat} from './playbook.ts';
 import {BUYING_NOW,JUST_BOUGHT} from './rules.ts';
+import {maybeRetrySweep} from './reply-retry.ts';
+import {maybeRunSalesWatch} from './sales-watch.ts';// WATCH 1129: the sales alarm rides this 500 ms tick, throttled to every 15 min inside
 
 // His model: the Brain's own model and hosts from AI connection (2026-10-12: a separate role-play model on one host timed out or
 // came back empty for most calls, so every chat stopped).
@@ -104,6 +107,10 @@ export class AutoQa {
   }
   stop(id:string){if(this.engine.conversation(id).playground?.auto?.status==='playing')this.finish(id,'stopped','Stopped');}
   tick(){
+    maybeRunSalesWatch(this.engine.store,{now:this.engine.now(),notify:n=>this.engine.onNotify?.(n)});
+    // FIX1201b: one automatic retry of a failed fan reply rides this tick too (index.ts is hash-pinned), throttled to every 5 s inside;
+    // it never throws out of here (a throw would end the tick for every chat).
+    maybeRetrySweep(this.engine);
     for(const c of this.engine.store.all<Conversation>('conversation'))
       if(c.playground?.auto?.status==='playing'&&!this.running.has(c.id)){
         this.running.add(c.id);
@@ -199,7 +206,7 @@ export class AutoQa {
     const sim={...DEFAULT_SIM,...(p.brain?.model?{model:p.brain.model,providerOnly:p.brain.providerOnly??[],inputPrice:p.brain.inputPrice??DEFAULT_SIM.inputPrice,outputPrice:p.brain.outputPrice??DEFAULT_SIM.outputPrice}:{})};
     const result=await e.ai.run({lane:'reply'},async()=>{
       const response=await e.transport('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:AbortSignal.timeout(90_000),headers:{Authorization:`Bearer ${p.key}`,'Content-Type':'application/json','X-OpenRouter-Title':'hole.fm'},
-        body:JSON.stringify({model:sim.model,max_tokens:80,temperature:0.9,provider:{data_collection:'deny',...(sim.providerOnly.length?{only:sim.providerOnly}:{})},messages:[{role:'system',content:system},...messages]})});
+        body:JSON.stringify({...modelExtras(sim.model),model:sim.model,max_tokens:80,temperature:0.9,provider:{data_collection:'deny',...(sim.providerOnly.length?{only:sim.providerOnly}:{})},messages:[{role:'system',content:system},...messages]})});
       return response.ok?await response.json():undefined;
     });
     const usage=result?.usage??{},cost=Number(usage.cost??((usage.prompt_tokens??0)*sim.inputPrice+(usage.completion_tokens??0)*sim.outputPrice)/1e6)||0;

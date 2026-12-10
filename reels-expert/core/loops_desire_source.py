@@ -250,6 +250,8 @@ def source_needs(production: list[dict], stage_a: list[dict], supply: dict, cfg:
         x["need"] += float(cfg["stage_a_reels"]) * per_reel
         x["roles"].add("stage_a")
         x["accounts"].append(r.get("account"))
+    import re as _re   # cc-not-reel-1111: carousel clusters have their own sourcing (carousel_sourcing); never a Reel source need
+    out = {c: x for c, x in out.items() if not _re.fullmatch(r"CC\d+", c)}
     for c, x in out.items():
         s = supply.get(c) or {}
         x["pickable"] = int(s.get("usable") or 0)
@@ -404,7 +406,14 @@ def inputs(snap: dict | None = None) -> dict:
             "production": production, "stage_a": stage_a, "open_problems": open_p,
             "lib": list(CI.dataset().get("reels") or []), "prod_cfg": {k.upper(): v for k, v in SS.config().items()},
             "ws": _read(ROOT / "state" / "research_workspace.json", {}), "rpw": int(getattr(WE, "REELS_PER_CLUSTER", 2)),
-            "state": _read(STATE / "loops_v240_state.json", {})}
+            "state": _read(STATE / "loops_v240_state.json", {}),
+            "src_card": _open_src_card()}
+
+
+def _open_src_card() -> dict:
+    """The open Analyst source-read card (source_video_fit analyst_cards.open): {task_id, n}. Read only. Nov 7 leak fix."""
+    o = ((_read(ROOT / "state" / "source_video_fit.json", {}) or {}).get("analyst_cards") or {}).get("open") or {}
+    return {"task_id": o.get("task_id"), "n": len(o.get("codes") or [])} if o.get("task_id") else {}
 
 
 def compute(inp: dict, cfg: dict | None = None) -> dict:
@@ -415,6 +424,7 @@ def compute(inp: dict, cfg: dict | None = None) -> dict:
     backfill_due = not (inp.get("state") or {}).get("backfill_done")   # the first live run backfills every tagged cluster
     return {"desire": desire_plan(d, ev, cfg, all_tagged=backfill_due), "backfill": backfill_due, "bank": bank_change_signals(d, cfg, inp.get("state")), "pos": pos_check(d, ev, cfg),
             "needs": needs, "unreviewed": len(pending), "review_threshold": int(cfg["source_review_due_threshold"]),
+            "src_card": inp.get("src_card") or {},
             "watchlist": watchlist_plan(needs, inp["lib"], inp["prod_cfg"], inp["ws"], cfg),
             "tags": {"confirmed": sum(1 for t in (d.get("cluster_tags") or {}).values() if (t.get("desire") or {}).get("confirmed")),
                      "proposed_only": sum(1 for t in (d.get("cluster_tags") or {}).values()
@@ -442,7 +452,12 @@ def items_from(c: dict, now: datetime | None = None) -> list[dict]:
         out.append(_item("strategist", "pos_review", "pos:review:POS-01", "POS-01",
                          f"{len(c['pos']['passing_with_data'])} clusters pass Stage A but median PVR {c['pos']['median_pvr']:.2f}% is "
                          f"under {c['pos']['bar']}%: draft a POS-02 cluster set (Stage A hypothesis, CEO approves)", now=now))
-    if c["unreviewed"] > c["review_threshold"]:
+    sc = c.get("src_card") or {}
+    if sc.get("task_id"):   # Nov 7 leak fix: keyed by the open card, so each NEW Analyst source card wakes the Analyst once
+        out.append(_item("analyst", "source_review_due", f"srcreview:{sc['task_id']}", sc["task_id"],
+                         f"New source read card {sc['task_id']}: {sc.get('n') or '?'} Reels to read "
+                         f"({c['unreviewed']} scraped source Reels wait in the queue)", now=now))
+    elif c["unreviewed"] > c["review_threshold"]:
         out.append(_item("analyst", "source_review_due", "srcreview:pending", "source_filter_queue",
                          f"{c['unreviewed']} scraped source Reels wait for your video read (over {c['review_threshold']})", now=now))
     return out

@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from unittest.mock import patch
+
 from core import reel_lineage as RL
 
 
@@ -12,8 +14,12 @@ class ReelLineageTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.old_path = RL.REGISTRY_PATH
         RL.REGISTRY_PATH = Path(self.tmp.name) / "reel_lineage.json"
+        # 1115t: bind() now refuses a Test it cannot find ("Test is unavailable"), so the fixture Test exists for account acct-1
+        self.camp = patch.object(RL.S, "get_campaign", lambda cid: {"id": cid, "profile_id": "acct-1"})
+        self.camp.start()
 
     def tearDown(self):
+        self.camp.stop()
         RL.REGISTRY_PATH = self.old_path
         self.tmp.cleanup()
 

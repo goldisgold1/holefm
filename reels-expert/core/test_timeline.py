@@ -28,6 +28,7 @@ STAGES = {"account_qualification": "Qualification", "stage_a": "Stage A", "usr_r
           "funnel_path": "Funnel", "other": "Other"}
 PREP_DAYS, POST_DAYS, READ_HOURS = 2, 2, 48      # projected clock (owner: 6 Reels take ~2 days; decide 48 h after the last; owner 2026-10-26 "i think 48 hours are enough tbh", was 72)
 STATUSES = ("planned", "cancelled")
+OWNERS = ("rosie", "strategist", "chief", "producer", "analyst", "publisher", "vincent", "elle")   # [plans-1108] plan row owners
 # Owner 2026-10-20: each phase's length can be pencilled per plan / not-yet-posted Test (drag or right-click on the bar).
 # prep_days = start -> first Reel, post_days = first -> last Reel, read_hours = last Reel -> decision.
 LIMITS = {"prep_days": (0, 21), "post_days": (0, 21), "read_hours": (24, 336)}
@@ -137,12 +138,13 @@ def _test_item(t: dict, plan: dict | None, now: datetime) -> dict:
     elif start > first_post:          # posted the day it started
         start = first_post.replace(hour=0, minute=0, second=0, microsecond=0)
     _rd = t.get("read") if isinstance(t.get("read"), dict) else {}
-    _dd = _rd.get("decision") if isinstance(_rd.get("decision"), dict) else {}
-    _dec = str(_dd.get("value") or "").upper()
-    if _dec in ("QUALIFY", "PASS", "A_PASS_PENDING_PVR") and phase != "failed":   # v231: decided = no "Decision due"
-        status = "passed"
-    elif _dec in ("REPLACE", "FAIL", "PARK", "V2"):
-        status = "failed"
+    _dd = _rd.get("decision")
+    _dec = str((_dd.get("value") if isinstance(_dd, dict) else _dd) or "").upper()   # [plans-1108] same reader as the Tests tab
+    if not _dec:
+        _dec = str((_verdicts().get(t.get("id")) or {}).get("decision") or "").upper()
+    _st = decided_status(_dec, phase)   # stagea2-1202: one mapping for tests and plans (NO_RESULT = decided)
+    if _st:
+        status = _st
     elif phase == "failed":
         status = "failed"
     elif gate == "PASS":
@@ -160,7 +162,7 @@ def _test_item(t: dict, plan: dict | None, now: datetime) -> dict:
     segs = [{"kind": "prep", "start": _iso(start), "end": _iso(first_post)},
             {"kind": "posting", "start": _iso(first_post), "end": _iso(last)},
             {"kind": "read", "start": _iso(last), "end": _iso(decide)}]
-    if projected and status in ("failed", "passed"):   # stopped before any Reel was posted: no projected clock
+    if projected and status in ("failed", "passed", "decided"):   # stopped before any Reel was posted: no projected clock
         stop = _dt(t.get("phase_at")) or start + timedelta(days=1)
         stop = max(stop, start + timedelta(hours=12))
         segs, first_post, last, decide = [{"kind": "prep", "start": _iso(start), "end": _iso(stop)}], None, None, stop
@@ -175,6 +177,46 @@ def _test_item(t: dict, plan: dict | None, now: datetime) -> dict:
             "resizable": projected and status == "planned",
             "notes": plan.get("notes") if plan else None, "prepared": _prepared_of(plan), "milestones":
                 [{"kind": "decide", "at": _iso(decide), "label": "Decide (48 h after the last Reel)"}]}
+
+
+def decided_status(dec, phase: str = "") -> str | None:
+    """stagea2-1202 (Part 11, the decide-by light). Pure. The status a recorded verdict gives a timeline row: passed, failed, or
+    decided for NO RESULT (closed, never a pass or a fail); None = no verdict on record. v231's mapping, plus NO_RESULT."""
+    d = str(dec or "").upper()
+    if d in ("QUALIFY", "PASS", "A_PASS", "A_PASS_PENDING_PVR") and phase != "failed":
+        return "passed"
+    if d in ("REPLACE", "FAIL", "PARK", "V2"):
+        return "failed"
+    if d == "NO_RESULT":
+        return "decided"
+    return None
+
+
+def _plan_decided(p: dict) -> str | None:
+    """stagea2-1202: a pencil plan whose Test has a verdict on record (state/auto_verdict.json, the log the Tests tab reads) takes that
+    verdict's status, so it never reads as planned with an old decide-by date (Test 10 FAIL Nov 6 and Test 11 PASS Oct 26 were
+    shown as 'past decide-by' on the Test decisions light)."""
+    tid = p.get("test_id")
+    return decided_status((_verdicts().get(tid) or {}).get("decision")) if tid else None
+
+
+_AV: dict = {}
+
+
+def _verdicts() -> dict:
+    """[plans-1108] state/auto_verdict.json tests (the auto-verdict log the Tests tab reads), cached by mtime."""
+    p = ROOT / "state" / "auto_verdict.json"
+    try:
+        mt = p.stat().st_mtime_ns
+    except OSError:
+        return {}
+    if _AV.get("mt") != mt:
+        try:
+            _AV["v"] = (json.loads(p.read_text(encoding="utf-8")) or {}).get("tests") or {}
+        except (OSError, ValueError):
+            _AV["v"] = {}
+        _AV["mt"] = mt
+    return _AV.get("v") or {}
 
 
 def _prepared_of(plan):
@@ -201,12 +243,15 @@ def _plan_item(p: dict, now: datetime) -> dict:
         segs = [{"kind": "prep", "start": _iso(start), "end": _iso(fp)}, {"kind": "posting", "start": _iso(fp), "end": _iso(lp)},
                 {"kind": "read", "start": _iso(lp), "end": _iso(end)}]
     stage = p.get("stage") or "other"
+    done = _plan_decided(p)   # stagea2-1202: the plan of a decided Test is not "planned" any more
     return {"id": p["id"], "source": "plan", "plan_id": p["id"], "test_id": p.get("test_id"), "title": p.get("title") or "Planned test",
             "subtitle": " · ".join(x for x in (STAGES.get(stage, stage), p.get("account") or "") if x),
             "profile_id": p.get("profile_id"), "account": p.get("account"), "stage": stage, "stage_label": STAGES.get(stage, stage),
-            "status": "planned", "projected": True, "start": _iso(start), "end": _iso(end), "segments": segs,
-            "durations": du, "resizable": True,
+            "status": done or "planned", "projected": True, "start": _iso(start), "end": _iso(end), "segments": segs,
+            "durations": du, "resizable": not done,
             "notes": p.get("notes"), "by": p.get("updated_by") or p.get("created_by"),
+            "owner": p.get("owner"), "ref": p.get("ref"), "cluster": p.get("cluster"), "written_at": p.get("updated_at"),   # [plans-1108]
+            "decide_at": _iso(end),
             "milestones": [{"kind": "decide", "at": _iso(end), "label": "Planned decision"}] if end else []}
 
 
@@ -248,6 +293,7 @@ def _accounts() -> dict:
 
 
 VIEW_TTL = 10.0
+STALE_ALWAYS = False   # a test sets this to check the stale path outside the dashboard process
 
 
 def view(start: str | None = None, end: str | None = None, *, tests: list[dict] | None = None, today: date | None = None) -> dict:
@@ -259,7 +305,12 @@ def view(start: str | None = None, end: str | None = None, *, tests: list[dict] 
         import os_cache as OC
     except ImportError:
         return _view(start, end)
-    return OC.cached(("tl", start or "", end or "", _now().date().isoformat()), lambda: _view(start, end), ttl=VIEW_TTL)
+    # tl-stale-1111 (PC Claude 2026-11-11; Vincent: "Could not load the timeline (no answer in 15 s)"). MEASURED: one build is
+    # ~9 s and it ran again every 10 s while a page waited. In the dashboard process the last answer (up to 10 minutes old) is
+    # returned at once while ONE thread rebuilds it; a save drops it (dashboard/app.py), so you see your own change. Bots'
+    # reads (other processes) stay exact.
+    stale = (600.0 if getattr(OC, "_ORIG", {}).get("build") or STALE_ALWAYS else 0.0)
+    return OC.cached(("tl", start or "", end or "", _now().date().isoformat()), lambda: _view(start, end), ttl=VIEW_TTL, stale=stale)
 
 
 def _view(start: str | None = None, end: str | None = None, *, tests: list[dict] | None = None, today: date | None = None) -> dict:
@@ -272,11 +323,18 @@ def _view(start: str | None = None, end: str | None = None, *, tests: list[dict]
     live_ids = {t.get("id") for t in live}
     items = [_test_item(t, by_test.get(t.get("id")), now) for t in live]
     items += [_plan_item(p, now) for p in plans if not (p.get("test_id") in live_ids)]
+    estimates, feed = [], {"planners": {}, "superseded": []}
+    try:   # [plans-1108] Vincent 2026-11-08 "it need to show up onto calendar and timeline sync the timeline and calendar"
+        import plan_feed as PF
+        items, estimates, feed = PF.apply(items, plans, now)
+    except Exception as exc:  # noqa: BLE001 - the timeline still draws without the plan feed
+        feed["error"] = f"plan feed: {type(exc).__name__}: {str(exc)[:160]}"
     no_date = [i for i in items if not i.get("start")]
     items = [i for i in items if i.get("start")]
     lo, hi = _day(start), _day(end)
     if lo or hi:
         items = [i for i in items if (not hi or i["start"][:10] <= hi) and (not lo or (i["end"] or i["start"])[:10] >= lo)]
+        estimates = [i for i in estimates if (not hi or i["start"][:10] <= hi) and (not lo or (i["end"] or i["start"])[:10] >= lo)]
     items.sort(key=lambda i: (i["start"], i["title"]))
     mon = today - timedelta(days=today.weekday())
     sun = mon + timedelta(days=6)
@@ -290,6 +348,10 @@ def _view(start: str | None = None, end: str | None = None, *, tests: list[dict]
             "upcoming": [i["id"] for i in items if i["start"][:10] > sun.isoformat()]}
     return {"generated_at": now.isoformat(), "today": today.isoformat(), "revision": data["revision"], "items": items,
             "no_date": no_date, "week": week, "stages": STAGES,
+            "estimates": estimates, "planners": feed.get("planners") or {}, "superseded": feed.get("superseded") or [],
+            **({"feed_error": feed["error"]} if feed.get("error") else {}),
+            "planned_by": "Qualification = Rosie, Stage A = Strategist, Production / Stage B = COS (R-STAGE-PLANNERS); grey estimates"
+                          " show where the planner has not planned yet. Same items as the Calendar (core/plan_feed.py).",
             "rules": "Real Test clocks come from the Tests (decide 48 h after the last Reel). Plans are pencil only: they never"
                      " create a Test, schedule a Reel or change a clock."}
 
@@ -304,7 +366,8 @@ def _fingerprint(body) -> str:
 
 
 def _clean(patch: dict, partial: bool) -> dict:
-    allowed = {"title", "profile_id", "account", "stage", "start", "end", "test_id", "notes", "kind", "cluster", "ec_ids", "prepare_on", *LIMITS}
+    allowed = {"title", "profile_id", "account", "stage", "start", "end", "test_id", "notes", "kind", "cluster", "ec_ids", "prepare_on",
+               "owner", "ref", *LIMITS}   # [plans-1108] owner = the planner bot (R-STAGE-PLANNERS), ref = its own key for the row
     if not isinstance(patch, dict) or set(patch) - allowed:
         raise TimelineError("plan fields: " + ", ".join(sorted(allowed)))
     out = {}
@@ -335,6 +398,10 @@ def _clean(patch: dict, partial: bool) -> dict:
         elif k == "stage":
             if v not in STAGES:
                 raise TimelineError("stage must be one of " + ", ".join(STAGES))
+            out[k] = v
+        elif k == "owner":     # [plans-1108] Rosie / Strategist / COS (chief) plan their stage; people may pencil too
+            if v is not None and v not in OWNERS:
+                raise TimelineError("owner must be one of " + ", ".join(OWNERS))
             out[k] = v
         else:
             out[k] = (str(v).strip()[: (600 if k == "notes" else 160)] or None) if v is not None else None

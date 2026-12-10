@@ -1,0 +1,32 @@
+{
+  "preset_id": "podcast_flirt",
+  "name": "3-Cam Studio Podcast / Speed-Date Table Flirt",
+  "workflow": "workflow_c_multicam",
+  "default_engine": "wan3_0",
+  "example_sources": ["fe3c7137", "264934a3", "DgaIPGBRj9Z"],
+  "camera_plan": [
+    {"id": "cam1", "role": "cohost_single", "framing": "medium close-up with Shure SM7B mic right", "eye_line": "looks screen-right across couch"},
+    {"id": "cam2", "role": "scarlett_single", "framing": "medium close-up with Shure SM7B mic left", "eye_line": "looks screen-left toward co-hosts"},
+    {"id": "cam3", "role": "wide_hosts_reaction", "framing": "wide 2-shot on studio couch", "eye_line": "both hosts stare sideways stunned"}
+  ],
+  "editing_rhythm": {
+    "l_cut_sec": 0.35,
+    "j_cut_sec": 0.3,
+    "split_screen_supported": false,
+    "avg_shot_sec": 1.8,
+    "listener_reaction_cut": true
+  },
+  "audio_wrapper": {
+    "mic_type": "shure_sm7b_podcast",
+    "music_bed": "none",
+    "sfx": ["bleep_1khz_only_if_source_bleeps"],
+    "room_tone": "warm_studio_podcast"
+  },
+  "subtitle_style": {
+    "top_banner_y_frac": 0.14,
+    "y_frac": 0.56,
+    "fontsize": 42,
+    "fontcolor": "white",
+    "borderw": 4
+  }
+}

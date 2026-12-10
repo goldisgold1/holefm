@@ -3,8 +3,8 @@
   "activation": false,
   "baseline_main_sha256": "17c0cb750a022eaa4d34c41316c20fee3ce6e9288046d2e5e3035dffc83e4dee",
   "prepared_main_sha256": "b017d1624b5d524b80bf4d435edb0b74da9535445bd43b4d059dd07416dadd61",
-  "prepared_runtime_manifest_sha256": "363e59752eb44b1e9142c2c27019cfcaa5590f883a7d5177fd0223d2e1df49e6",
-  "actual_package_pins_sha256": "cc674fd12bd4bfdd84b009b90bce377dcb12675a428a8e4b75cef3c37fa2ddbd",
+  "prepared_runtime_manifest_sha256": "b887eaf833f66deb5329d4d4f373397b91eb7ef48315005a00419d30d3dbbae0",
+  "actual_package_pins_sha256": "6801991b50b22049f66d803f016b347bf470b68143c5a0d5903d735a14e62e0c",
   "actual_runtime_pins_sha256": "c1f159ce72a5b6ef82458e6b8d760350961fa56d1dafc1e6b011cfd5fe922d34",
   "source_install_mapping": {
     "personal_release_binding_candidate/current-main-prepared.py": "hole_mcp/__main__.py",
@@ -23,7 +23,7 @@
       "files": 26
     },
     "personal_runtime_candidate": {
-      "manifest_sha256": "786bbc8ae0a8d18c98bf25b2cbd53cadeef88cbef24b7bf0771e4e687b3a757d",
+      "manifest_sha256": "164b7a1dc3c4a2b10b2145b7df2830c287ce1d50f9fcb30ecd893421b346dcf2",
       "files": 22
     }
   },

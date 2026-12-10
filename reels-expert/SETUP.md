@@ -9,7 +9,7 @@ measure the funnel → iterate. Audience = USA/Western men. Everything lives on 
 - **Dashboard:** use the configured URL and credentials from local configuration; never hard-code them in documentation.
 - **VPS (operator only):** `python -m core.vps test` / `ssh "<cmd>"` / `tunnel` / `deploy`. Portable — copy the
   folder to any PC and it just works (config `vps` block + key in `secrets/`).
-- **The factory runs on the VPS** (`194.233.80.34`, Ubuntu, AdsPower + Xvfb), auto-starts (systemd `reels-dash`).
+- **The factory runs on the VPS** (`<YOUR_VPS_IP>`, Ubuntu, AdsPower + Xvfb), auto-starts (systemd `reels-dash`).
 
 ---
 

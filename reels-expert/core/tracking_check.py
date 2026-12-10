@@ -172,8 +172,14 @@ def check(now: datetime | None = None, profiles: list[dict] | None = None, tests
     baselines = []
     try:
         import attention_baseline as AB
+        _stage_by_tid = {str(t.get("id") or ""): str(t.get("ofm_stage") or "").lower() for t in (tests or []) if isinstance(t, dict)}
         for b in AB.review_all(tests=tests, now=now):
-            b["status"] = "FAIL" if b["current_status"] == "missing" else "WARN"
+            _st = str(b.get("stage") or _stage_by_tid.get(str(b.get("test_id") or "")) or "").lower()
+            if b["current_status"] == "missing" and _st == "stage_a":
+                b["status"] = "WARN"
+                b["note"] = "Direct Stage A without frozen baseline: scored on 10,000+ batch views & 2+ ECs >= 3,000 views (R-STAGEA Dec 7)"
+            else:
+                b["status"] = "FAIL" if b["current_status"] == "missing" else "WARN"
             baselines.append(b)
     except Exception as exc:
         baselines.append({"status": "WARN", "error": str(exc)[:160]})
@@ -230,6 +236,11 @@ def _clean_check(check: dict | None) -> dict:
         if bad:
             raise ValueError("unknown flag(s) " + ", ".join(bad) + "; use: " + ", ".join(sorted(FLAG_VALUES)))
         out["flags"] = sorted(set(flags))
+    rec = c.get("recommended_to_non_followers")   # ap1129 D4: the one status the posting guard acts on (core/post_switch)
+    if rec not in (None, ""):
+        if not isinstance(rec, bool):
+            raise ValueError("recommended_to_non_followers must be true or false (leave it out when the screen does not say)")
+        out["recommended_to_non_followers"] = rec
     for k, n in (("evidence", 1000), ("link_url", 600), ("device_user", 40)):
         if c.get(k) not in (None, ""):
             out[k] = str(c[k]).strip()[:n]
@@ -322,7 +333,26 @@ def record_account_status(profile_id: str, value: str, note: str = "", check: di
         target["updated"] = now
         F._write_profiles(rows)
         return target
-    return _write()
+    out = _write()
+    trip_feed(profile_id, v, extra)   # launch1202 TRIP (C-PO03)
+    return out
+
+
+TRIP_FLAGS = {"checkpoint_screen", "logged_out"}
+
+
+def trip_feed(profile_id: str, value: str, check: dict | None = None) -> bool:
+    """launch1202 TRIP (C-PO03): a status read that shows a checkpoint or a login screen feeds the posting switch's trip
+    (core/post_switch.note_checkpoint: 2 accounts within 60 min -> Stop all). A restriction is the status guard's (per account),
+    and reader problems (proxy off, unreadable screen) are not account screens. Never raises."""
+    try:
+        flags = set((check or {}).get("flags") or []) & TRIP_FLAGS
+        if value != "checkpoint" and not flags:
+            return False
+        import post_switch as PS
+        return PS.note_checkpoint(str(profile_id), "account status read: " + (", ".join(sorted(flags)) or "checkpoint"))
+    except Exception:  # noqa: BLE001  a status read is saved whatever the switch file does
+        return False
 
 if __name__ == "__main__":
     print(json.dumps(check(), ensure_ascii=False, indent=1))

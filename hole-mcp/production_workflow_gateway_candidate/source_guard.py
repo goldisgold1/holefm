@@ -13,7 +13,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 WORK=HERE.parent
 HEX=re.compile(r'^[a-f0-9]{64}$')
-MARKETING_PINS='0ffbce06178ef5407f95745822f7b1909fb0a856ab796b002c7cabcf0f8389a9'
+MARKETING_PINS='1b5b568da1b5a4b002fc71a2f91bb11028b69b561d849f0a265e430635bd86ce'
 
 
 class WorkflowSourceError(RuntimeError):

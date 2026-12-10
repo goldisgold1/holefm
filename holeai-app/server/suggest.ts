@@ -3,6 +3,7 @@
 // persona and facts, the funnel stage and the team note, and returns 3 one-line replies in her style. Nothing is sent: a person
 // taps one into the message box, edits it if they like, and sends it themselves.
 import {randomUUID} from 'node:crypto';
+import {modelExtras} from './model-stack.ts';// V4 models: reasoning off (2026-11-29)
 import type {Engine} from './engine.ts';
 import {STAGE_LABELS,type Message} from '../shared/types.ts';
 import {herStyleLines} from './texting.ts';
@@ -37,7 +38,7 @@ export async function suggestReplies(engine:Engine,conversationId:string):Promis
     `The chat (oldest first):\n${chat.map(m=>line(m,bought)).join('\n')}`].filter(Boolean).join('\n\n');
   const result=await engine.ai.run({lane:'reply'},async()=>{
     const r=await engine.transport('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:AbortSignal.timeout(60_000),headers:{Authorization:`Bearer ${provider.key}`,'Content-Type':'application/json','X-OpenRouter-Title':'hole.fm'},
-      body:JSON.stringify({model:provider.model,max_tokens:400,temperature:0.9,provider:{data_collection:'deny',require_parameters:true,...(provider.providerOnly?.length?{only:provider.providerOnly}:{})},
+      body:JSON.stringify({...modelExtras(provider.model),model:provider.model,max_tokens:400,temperature:0.9,provider:{data_collection:'deny',require_parameters:true,...(provider.providerOnly?.length?{only:provider.providerOnly}:{})},
         response_format:{type:'json_schema',json_schema:{name:'reply_suggestions',strict:true,schema:{type:'object',properties:{suggestions:{type:'array',items:{type:'string'}}},required:['suggestions'],additionalProperties:false}}},
         messages:[{role:'system',content:system},{role:'user',content:user}]})});
     return r.ok?await r.json():undefined;

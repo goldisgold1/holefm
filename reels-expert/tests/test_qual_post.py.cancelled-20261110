@@ -1,0 +1,106 @@
+"""R-QUAL-POST rules (core/qual_post.py), on fakes in a temp dir. Run: python -m unittest tests.test_qual_post"""
+import os, sys, tempfile, unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+os.environ["QUAL_POST_STATE_DIR"] = tempfile.mkdtemp(prefix="qp-")
+sys.path.insert(0, str(ROOT / "core"))
+import qual_post as QP  # noqa: E402
+
+NOW = datetime(2026, 11, 10, 12, 0, tzinfo=timezone.utc)
+
+
+def u(h):
+    return f"/api/reel-workspace/media/{h}.mp4"
+
+
+class Fake(QP.Deps):
+    def __init__(s, accts=("ig_a",), both=True, posting=True, held=(), live=(), rq=None, hold=None):
+        s._posts = [dict(x) for x in live]; s.queued = []; s._posting = posting; s._held = set(held); s._rq = rq or {}
+        s.d = {"sets": {}, "media": {}, "holds": hold or {}}; s.c = []; s.camps = []
+        for a in accts:
+            s.d["sets"][a] = {"set_id": "S-" + a}
+            s.camps.append({"id": "camp_" + a, "ofm_stage": "account_qualification", "profile_id": a})
+            for i in (1, 2):                      # two Reels x 2 copies
+                for k in (1, 2):
+                    h = f"{a}{i}{k}"
+                    s.d["media"][h] = {"profile_id": a, "set_id": "S-" + a, "n": i, "media_url": u(h), "status": "both_ready" if both else "queued"}
+                s.c.append({"id": f"EC-{a}-{i}", "profile_id": a, "source_url": f"src/{i}", "variants": [
+                    {"id": "RV1", "output": "https://bot.holeacquisition.com" + u(f"{a}{i}1")}, {"id": "RV2", "output": u(f"{a}{i}2")}]})
+    def cards(s): return s.c
+    def posts(s): return s._posts
+    def store(s): return s.d
+    def campaigns(s): return s.camps
+    def posting_on(s): return s._posting
+    def held_tests(s): return {x: 1 for x in s._held}
+    def review_held(s): return s._rq
+    def check(s, ec, rv, tid): return {"ok": True}
+    def caption(s, url, dry): return "cap " + url, "x"
+    def slot(s, pid, tid, taken): return f"2026-11-12T18:{len(taken):02d}:00-05:00"
+    def enqueue(s, ec, rv, **kw):
+        s.queued.append((ec, rv, kw)); s._posts.append({"ec_id": ec, "rv_id": rv, "status": "queued", "profile_id": kw["request_id"] and ec.split("-")[1],
+                                                         "request_id": kw["request_id"], "at": NOW.isoformat()})
+        return {"status": "queued"}
+
+
+class T(unittest.TestCase):
+    def test_queues_one_copy_per_reel_per_day_and_max2(self):
+        f = Fake(); r = QP.run(now=NOW, deps=f)
+        self.assertEqual([(q["ec"], q["rv"]) for q in r["queued"]], [("EC-ig_a-1", "RV1"), ("EC-ig_a-2", "RV1")])
+        self.assertEqual(len(f.queued), 2)
+        self.assertTrue(all(k["request_id"].startswith("qualsched-") and k["actor"] == "qualsched" for _, _, k in f.queued))
+        r2 = QP.run(now=NOW, deps=f)                      # same day again: nothing (cap 2 a day)
+        self.assertEqual(r2["queued"], []); self.assertEqual(len(f.queued), 2)
+
+    def test_next_day_sends_other_copies_then_stops(self):
+        f = Fake(); QP.run(now=NOW, deps=f)
+        for p in f._posts: p["status"] = "scheduled"
+        d2 = datetime(2026, 11, 11, 12, 0, tzinfo=timezone.utc)
+        for p in f._posts: p["at"] = NOW.isoformat()
+        r = QP.run(now=d2, deps=f)
+        self.assertEqual([(q["ec"], q["rv"]) for q in r["queued"]], [("EC-ig_a-1", "RV2"), ("EC-ig_a-2", "RV2")])
+        for p in f._posts: p["status"] = "scheduled"
+        r = QP.run(now=datetime(2026, 11, 12, 12, 0, tzinfo=timezone.utc), deps=f)
+        self.assertEqual(r["queued"], []); self.assertIn("done", r["skipped"][0]["why"])
+
+    def test_never_requeues_a_file_already_posted_even_from_another_card(self):
+        live = [{"ec_id": "EC-ig_a-1", "rv_id": "RV1", "status": "scheduled", "profile_id": "ig_a", "request_id": "qfpost-x", "at": "2026-11-09T01:00:00+00:00"}]
+        f = Fake(live=live)
+        f.c.append({"id": "EC-dup", "profile_id": "ig_a", "source_url": "src/1", "variants": [{"id": "RV1", "output": u("ig_a11")}]})   # same file, other card
+        r = QP.run(now=NOW, deps=f)
+        files = [(q["ec"], q["rv"]) for q in r["queued"]]
+        self.assertNotIn(("EC-dup", "RV1"), files); self.assertNotIn(("EC-ig_a-1", "RV1"), files)
+        self.assertIn(("EC-ig_a-1", "RV2"), files)
+
+    def test_not_all_back_posting_off_switch_hold_skip_job_hold_review_hold(self):
+        self.assertEqual(QP.run(now=NOW, deps=Fake(both=False))["queued"], [])
+        self.assertEqual(QP.run(now=NOW, deps=Fake(posting=False))["queued"], [])
+        self.assertEqual(QP.run(now=NOW, deps=Fake(hold={"ig_a": {"on": True}}))["queued"], [])
+        self.assertEqual(QP.run(now=NOW, deps=Fake(held=["camp_ig_a"]))["queued"], [])
+        self.assertNotIn("RV1", [q["rv"] for q in QP.run(now=NOW, deps=Fake(rq={"RV1": "send-back"}))["queued"]])
+        r = QP.run(now=NOW, deps=Fake(accts=("ig_21", "ig_a")))      # default skip list holds ig_21
+        self.assertEqual({q["account"] for q in r["queued"]}, {"ig_a"})
+
+    def test_dry_queues_nothing_and_switch_off(self):
+        f = Fake(); r = QP.run(dry=True, now=NOW, deps=f)
+        self.assertEqual(len(r["queued"]), 2); self.assertEqual(f.queued, [])
+        open(QP.CFG, "w").write('{"on": false}')
+        try:
+            self.assertEqual(QP.run(now=NOW, deps=Fake())["queued"], [])
+        finally:
+            os.remove(QP.CFG)
+
+    def test_failed_check_or_send_never_stops_other_accounts(self):
+        f = Fake(accts=("ig_a", "ig_b"))
+        orig = f.enqueue
+        def boom(ec, rv, **kw):
+            if "ig_a" in ec: raise ValueError("Zernio said no")
+            return orig(ec, rv, **kw)
+        f.enqueue = boom
+        r = QP.run(now=NOW, deps=f)
+        self.assertEqual(len(r["errors"]), 1); self.assertEqual({q["account"] for q in r["queued"]}, {"ig_b"})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,11 @@
+{
+  "name": "hole-steer",
+  "displayName": "Hole.fm Live Steerer",
+  "description": "Live visual steering cockpit for hole.fm: browse 145-model deduplicated outfits & hair, preview live IG 3x3 profile grids & draft carousels, edit scarlettroses.com bridge pages, direct Model Birth studios, and steer Stage A & A/B campaigns inside Antigravity.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open Scarlett's Wardrobe & Hair steerer",
+    "Build Scarlett's live IG profile grid & carousels",
+    "Preview & edit Scarlett's bridge link page live"
+  ]
+}

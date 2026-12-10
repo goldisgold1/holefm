@@ -251,10 +251,47 @@ def clusters() -> list[dict]:
     return rows
 
 
+def _birth_closed() -> bool:
+    """F19 (release4-1202): verticals mode = carousel verticals are a closed list (R-CLUSTER-BIRTH). Read as carousel_plan's own
+    write point reads it (label_clusters._vt_mode); a missing module = not closed, as there."""
+    try:
+        from . import label_clusters as _LC
+    except ImportError:
+        try:
+            import label_clusters as _LC
+        except ImportError:
+            return False
+    return _LC._vt_mode() == "verticals"
+
+
+def _registry_dup(payload: dict) -> dict:
+    """F19: the duplicate check of Elle's carousel registry (carousel_plan.cc_dup_check_pure, state/carousel_clusters.json)."""
+    try:
+        from . import carousel_plan as _CP
+    except ImportError:
+        import carousel_plan as _CP
+    dna = payload.get("dna") or {}
+    cand = {"name": _text(payload.get("label")), "format": _text(payload.get("format")),
+            "description": " ".join(x for x in [_text(payload.get("original_pattern")), _text(payload.get("position_translation"))]
+                                    + [_text(dna.get(k)) for k in DNA_FIELDS] if x), "codes": []}
+    return _CP.cc_dup_check_pure(cand, (_CP.load_registry() or {}).get("clusters") or {}, [])
+
+
 def create_cluster(payload: dict) -> dict:
-    """Create a Carousel Cluster in its own namespace (CC1, CC2, ...)."""
+    """Create a Carousel Cluster in its own namespace (CC1, CC2, ...).
+    F19 (release4-1202): this is the connector's marketing_carousel_cluster_save path, so it obeys the same gate as
+    carousel_plan.auto_create_cluster: refused in verticals mode (a new carousel vertical is born only at the birth gate,
+    core/carousel_labels; R-CLUSTER-BIRTH), and a duplicate of a cluster in Elle's registry returns that CC id, creating nothing."""
     if not isinstance(payload, dict):
         raise ValueError("carousel cluster must be an object")
+    if _birth_closed():
+        raise ValueError("carousel verticals are a closed list (R-CLUSTER-BIRTH): no new carousel cluster here; a new one is born"
+                         " only when its pile passes the birth gate (core/carousel_labels)")
+    dup = _registry_dup(payload)
+    if dup.get("dup_of"):
+        known = next((row for row in clusters() if _text(row.get("id")).upper() == dup["dup_of"]), None)
+        return {"ok": True, "created": False, "duplicate_of": dup["dup_of"], "why": dup.get("why"),
+                "cluster": deepcopy(known) if known else {"id": dup["dup_of"]}}
     data = _read()
     existing = {_text(row.get("id")) for row in clusters()}
     requested = _text(payload.get("id"))
@@ -572,7 +609,7 @@ def build_image_pack(storyboard: dict, asset_plan: dict, *, settings: dict | Non
     if storyboard.get("schema_version") != "carousel-storyboard.v1" or not storyboard.get("slides"):
         raise ValueError("a carousel-storyboard.v1 with slides is required")
     if (asset_plan or {}).get("status") != "ready":
-        raise ValueError("Brand Core asset plan must be ready before image-pack compilation")
+        raise ValueError("the model look asset plan must be ready before image-pack compilation")
     resolved = asset_plan.get("resolved") or {}
     asset_ids = {role: [row.get("id") for row in rows] for role, rows in resolved.items()}
     cfg = {

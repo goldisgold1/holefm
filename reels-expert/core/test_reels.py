@@ -6,7 +6,7 @@
     python -m core.test_reels set --test <test id> --n <reel #> us_pct=31.5 profile_visits=12 ...
     python -m core.test_reels sync [--test <test id>]
     python -m core.test_reels declare --account <profile id> [--day1 YYYY-MM-DD]
-    python -m core.test_reels stage-a --account <@handle> --cluster "<Strategy Cluster>" [--format "<Format>"] [--day1 YYYY-MM-DD]
+    python -m core.test_reels stage-a --account <@handle> --cluster "<vertical>" [--format "<Format>"] [--day1 YYYY-MM-DD]
 
 Same functions as the Tests page (core/reel_schedule.py), so no dashboard password is needed: run it on the VPS from
 /home/admin/reels-expert (from the PC: core.vps.run). Zernio fills views/reach/engagement until each Reel is 72 hours old,
@@ -26,6 +26,11 @@ for p in (ROOT / "core", ROOT / "clients"):
 import funnels as F
 import reel_schedule as RS
 import state as S
+
+# starter-1202 (Dec 2 2026): cmd_stage_a counts as running only what core/account_stage.stage_a_running does (up-1129 B, the one
+# shared check): a Stage A family test with a recorded verdict (PASS, FAIL, NO_RESULT: decided, closed or voided) no longer
+# holds the account. core/auto_tests reads this flag. One running Stage A per account is unchanged (several = release F02).
+SHARED_RUNNING_CHECK = True
 
 
 def _profile(ref: str) -> dict:
@@ -159,7 +164,8 @@ def cmd_stage_a(a):
             break
     if not qualified:
         raise SystemExit(f"{p['id']} is not qualified yet (needs a qualification PASS or the owner's Qualify call)")
-    running = [c for c in camps if c.get("ofm_stage") in ("stage_a", "usr_repair", "pvr_repair")]
+    import account_stage as AS   # starter-1202: the one "still running" check
+    running = [c for c in camps if AS.stage_a_running(c)]
     if running:
         raise SystemExit(f"{p['id']} already runs {running[-1]['id']} ({running[-1]['ofm_stage']}); mark it failed first")
     base = stage_a_saved_attention_rows(qualified)

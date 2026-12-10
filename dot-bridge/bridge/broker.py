@@ -9,6 +9,7 @@ Rules it enforces:
 import json
 import shutil
 import sqlite3
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -23,6 +24,8 @@ GATES = ["first_frame", "outfit", "background", "body_fix", "storyboard", "video
 ALL_GATES = ["reference_pack", "first_frame", "outfit", "background", "body_fix", "storyboard", "audio", "video_master",
              "rv_edit", "edit_export", "final_qa"]
 MODES = ("approval", "autonomous")
+# R4-2 (release5-1202): tries for the keeper connection at start (each later _db() call tries once more if none)
+KEEPER_TRIES = 40
 
 
 class DuplicateJob(Exception):
@@ -41,6 +44,9 @@ class Broker:
         self.clock = clock
         self.offline_after = offline_after
         self.lease_seconds = lease_seconds
+        self._keeper = None
+        self._keeper_lock = threading.Lock()
+        self._ensure_keeper(KEEPER_TRIES)
         with self._db() as db:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS pcs(pc_id TEXT PRIMARY KEY, label TEXT, last_seen REAL);
@@ -68,7 +74,38 @@ class Broker:
                        "status TEXT, revision TEXT, post_url TEXT, request_id TEXT, note TEXT, by TEXT, created_at REAL, "
                        "updated_at REAL, PRIMARY KEY(job_id, reel))")
 
+    def _ensure_keeper(self, tries=1):
+        """R4-2 (release5-1202): hold one connection open for the process life, checked writable once with
+        BEGIN IMMEDIATE / ROLLBACK. While it is open SQLite never deletes queue.sqlite-wal / -shm, so a root reader
+        can never be the one that re-creates them (root-created files opened in the chown gap made the next bridge
+        write fail with "attempt to write a readonly database"). A keeper that opened them read-only fails the check
+        and is reopened. Best effort: if no writable keeper can be had, the bridge works exactly as before."""
+        if self._keeper is not None:
+            return True
+        with self._keeper_lock:
+            if self._keeper is not None:
+                return True
+            for attempt in range(max(1, tries)):
+                db = None
+                try:
+                    db = sqlite3.connect(self.db_path, timeout=30, isolation_level=None, check_same_thread=False)
+                    db.execute("PRAGMA journal_mode=WAL")
+                    db.execute("BEGIN IMMEDIATE")
+                    db.execute("ROLLBACK")
+                    self._keeper = db
+                    return True
+                except sqlite3.Error:
+                    if db is not None:
+                        try:
+                            db.close()
+                        except sqlite3.Error:
+                            pass
+                    if attempt + 1 < tries:
+                        time.sleep(0.05)
+            return False
+
     def _db(self):
+        self._ensure_keeper()
         db = sqlite3.connect(self.db_path, timeout=30, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA journal_mode=WAL")
@@ -332,15 +369,33 @@ class Broker:
             self._event(db, job_id, "retargeted", {"from": old, "to": new_pc, "confirmed_by": confirmed_by})
 
     # ---- worker side -----------------------------------------------------------------------
-    def claim(self, pc_id, worker_id):
-        """Atomically take the oldest queued job for this PC, or recover one whose worker died."""
+    def claim(self, pc_id, worker_id, workstreams=None):
+        """Atomically take the oldest queued job for this PC, or recover one whose worker died (optionally filtered by workstream)."""
+        ws = _norm_workstreams(workstreams)
+        if ws is not None and not ws:
+            return None
         now = self.clock()
         with self._db() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute(
-                "SELECT * FROM jobs WHERE target_pc=? AND (state='queued' OR "
-                "(state IN ('claimed','running') AND lease_until < ?)) ORDER BY created_at LIMIT 1",
-                (pc_id, now)).fetchone()
+            if ws is None:
+                row = db.execute(
+                    "SELECT * FROM jobs WHERE target_pc=? AND (state='queued' OR "
+                    "(state IN ('claimed','running') AND lease_until < ?)) ORDER BY created_at LIMIT 1",
+                    (pc_id, now)).fetchone()
+            else:
+                rows = db.execute(
+                    "SELECT * FROM jobs WHERE target_pc=? AND (state='queued' OR "
+                    "(state IN ('claimed','running') AND lease_until < ?)) ORDER BY created_at",
+                    (pc_id, now)).fetchall()
+                row = None
+                for cand in rows:
+                    try:
+                        payload = json.loads(cand["payload"])
+                    except Exception:
+                        continue
+                    if (payload.get("workstream") or "") in ws:
+                        row = cand
+                        break
             if not row:
                 return None
             recovered = row["state"] != "queued"
@@ -430,23 +485,44 @@ class Broker:
             self._event(db, job_id, "user_message", {"message": text, "by": by, "message_id": cur.lastrowid})
             return cur.lastrowid
 
-    def claim_message(self, pc_id, worker_id):
+    def claim_message(self, pc_id, worker_id, workstreams=None):
         """Oldest undelivered message for a job on this PC whose current Claude run has ended."""
+        ws = _norm_workstreams(workstreams)
+        if ws is not None and not ws:
+            return None
         now = self.clock()
         with self._db() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute(
-                "SELECT m.* FROM messages m JOIN jobs j ON j.job_id=m.job_id WHERE j.target_pc=? AND j.state IN "
-                "('completed','failed','blocked','cancelled','waiting') AND (m.state='pending' OR (m.state='delivering' AND "
-                "m.lease_until < ?)) AND NOT EXISTS (SELECT 1 FROM messages x WHERE x.job_id=m.job_id AND "
-                "x.state='delivering' AND x.lease_until >= ?) ORDER BY m.id LIMIT 1", (pc_id, now, now)).fetchone()
+            if ws is None:
+                row = db.execute(
+                    "SELECT m.* FROM messages m JOIN jobs j ON j.job_id=m.job_id WHERE j.target_pc=? AND j.state IN "
+                    "('completed','failed','blocked','cancelled','waiting') AND (m.state='pending' OR (m.state='delivering' AND "
+                    "m.lease_until < ?)) AND NOT EXISTS (SELECT 1 FROM messages x WHERE x.job_id=m.job_id AND "
+                    "x.state='delivering' AND x.lease_until >= ?) ORDER BY m.id LIMIT 1", (pc_id, now, now)).fetchone()
+                msg = dict(row) if row else None
+            else:
+                rows = db.execute(
+                    "SELECT m.*, j.payload AS _job_payload FROM messages m JOIN jobs j ON j.job_id=m.job_id WHERE j.target_pc=? AND j.state IN "
+                    "('completed','failed','blocked','cancelled','waiting') AND (m.state='pending' OR (m.state='delivering' AND "
+                    "m.lease_until < ?)) AND NOT EXISTS (SELECT 1 FROM messages x WHERE x.job_id=m.job_id AND "
+                    "x.state='delivering' AND x.lease_until >= ?) ORDER BY m.id", (pc_id, now, now)).fetchall()
+                row = None
+                for cand in rows:
+                    try:
+                        payload = json.loads(cand["_job_payload"])
+                    except Exception:
+                        continue
+                    if (payload.get("workstream") or "") in ws:
+                        row = cand
+                        break
+                msg = {k: row[k] for k in row.keys() if k != "_job_payload"} if row else None
             if not row:
                 return None
             db.execute("UPDATE messages SET state='delivering', lease_owner=?, lease_until=? WHERE id=?",
                        (worker_id, now + self.lease_seconds * 10, row["id"]))
             job = db.execute("SELECT * FROM jobs WHERE job_id=?", (row["job_id"],)).fetchone()
             self._event(db, row["job_id"], "progress", {"message": f"delivering your message to Claude on {pc_id}"})
-        return {"message": dict(row), "job": _job_view(job)}
+        return {"message": msg, "job": _job_view(job)}
 
     def finish_message(self, message_id, worker_id, state, note=""):
         with self._db() as db:
@@ -500,6 +576,18 @@ class Broker:
     def _event(self, db, job_id, kind, data):
         db.execute("INSERT INTO events(job_id,ts,kind,data) VALUES(?,?,?,?)",
                    (job_id, self.clock(), kind, json.dumps(data)))
+
+
+def _norm_workstreams(workstreams):
+    if workstreams is None:
+        return None
+    if isinstance(workstreams, str):
+        items = workstreams.split(",")
+    elif isinstance(workstreams, (list, tuple, set, frozenset)):
+        items = workstreams
+    else:
+        raise ValueError("workstreams must be a list/tuple/set or comma-separated string")
+    return {str(w).strip() for w in items if str(w).strip()}
 
 
 def new_worker_id(pc_id):

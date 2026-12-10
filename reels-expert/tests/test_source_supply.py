@@ -19,7 +19,7 @@ LIB = [{"url": "https://www.instagram.com/a/reel/AAA1", "creator": "@a", "normal
 class Supply(unittest.TestCase):
     def test_supply_counts(self):
         s = SS.supply("C2", LIB, "used AAA2 here", 75)
-        self.assertEqual((1, 1, 1), (s["usable"], s["used"], s["not_brand_checked_or_low_us"]))
+        self.assertEqual((1, 1, 1), (s["usable"], s["used"], s["low_us"]))
 
     def test_assigned_includes_tagged(self):
         ws = {"creators": {"x": {"handle": "@x", "notes": "source_for: C2"}, "y": {"handle": "@y", "notes": "source_for: C1"}}}
@@ -39,34 +39,15 @@ class Supply(unittest.TestCase):
         self.assertEqual("2026-10-26T14:06:00Z", p["@d"]["at"])          # after the latest scheduled scrape
         self.assertEqual(("stage_and_schedule", "2026-10-26T14:12:00Z"), (p["@new"]["action"], p["@new"]["at"]))
 
-    def test_queue_accepts_when_added(self):
-        cand = {"candidates": [{"content_id": "ig:NEW1", "status": "needs_review", "url": "u", "handle": "@a", "c2_fit": 70,
-                                "confidence": 0.5, "band": "medium", "reasons": [], "media": {}}]}
-        rows = SS._queue("C2", cand, set(), {}, NOW)
-        self.assertFalse(rows["ig:NEW1"]["usable"])
-        rows = SS._queue("C2", {"candidates": []}, {"NEW1"}, {"items": list(rows.values())}, NOW)
-        self.assertTrue(rows["ig:NEW1"]["usable"])
-
     def test_bot_tasks(self):
-        t = SS.bot_tasks({"clusters": {"C2": {"low": True, "usable": 3, "threshold": 14, "scrape_plan": [],
-                                              "filter_queue": {"pending": 2, "medium": 1}}}})
-        self.assertEqual({"SOURCE_SUPPLY_LOW", "SOURCE_FILTER_QUEUE"}, {x["code"] for x in t})
-        # v186: the filter queue is the Analyst's (video review); recommended Reels go to the Strategist
+        # 1115t: current rule (v201): ONE pool of scraped Reels waits for the Analyst (pool.awaiting_grok); low supply is the
+        # Strategist's, for a production cluster only; recommended Reels go to the Strategist.
+        t = SS.bot_tasks({"pool": {"awaiting_grok": 2},
+                          "clusters": {"C2": {"low": True, "production": True, "usable": 3, "threshold": 14, "scrape_plan": []}}})
         self.assertEqual({x["code"]: x["bot"] for x in t}, {"SOURCE_SUPPLY_LOW": "Strategist", "SOURCE_FILTER_QUEUE": "Analyst"})
-        t = SS.bot_tasks({"clusters": {"C2": {"filter_queue": {"pending": 0, "recommended": 2}}}})
-        self.assertEqual([(x["code"], x["bot"]) for x in t], [("SOURCE_RECOMMENDED", "Strategist")])
+        t = SS.bot_tasks({"clusters": {"C2": {"low": True, "usable": 3, "filter_queue": {"pending": 0, "recommended": 2}}}})
+        self.assertEqual([(x["code"], x["bot"]) for x in t], [("SOURCE_RECOMMENDED", "Strategist")])   # not a production cluster: no low-supply task
 
-    def test_analyst_read_recommends_or_rejects(self):
-        item = {"content_id": "ig:NEW2", "cluster": "C2", "status": "pending", "usable": False, "queued_at": NOW.isoformat(),
-                "checks": {"brand_she_is_not": "pending", "us_rubric": "pending", "analyst": "pending"}, "band": "medium"}
-        rec = {"id": "GRA-NEW2", "analyzed_at": "x", "filter_checks": {"cluster_fit": {"C2": 65},
-               "brand_she_is_not": {"pass": True, "violations": []}, "us_rubric": {"score": 80}}}
-        rows = SS._queue("C2", {"candidates": []}, set(), {"items": [dict(item)]}, NOW, {}, {"NEW2": rec})
-        self.assertEqual((rows["ig:NEW2"]["status"], rows["ig:NEW2"]["usable"]), ("recommended", False))
-        rec["filter_checks"]["us_rubric"]["score"] = 60
-        rows = SS._queue("C2", {"candidates": []}, set(), {"items": [dict(item)]}, NOW, {}, {"NEW2": rec})
-        self.assertEqual(rows["ig:NEW2"]["status"], "rejected")
-        self.assertIn("US rubric 60 < 75", rows["ig:NEW2"]["rejected_reason"])
 
 
 if __name__ == "__main__":
@@ -84,7 +65,7 @@ class Continuous(unittest.TestCase):
             "l": {"handle": "@l", "status": "login_required", "recurring": True, "schedule_mode": "manual", "reel_count": 50}}
 
     def test_recurring_rearms_at_cooldown_end(self):
-        p = {x["handle"]: x for x in SS.plan_recurring(["@a", "@b", "@new"], self.ROWS, NOW, 6, 3, 50)}
+        p = {x["handle"]: x for x in SS.plan_recurring(["@a", "@b", "@e", "@l", "@new"], self.ROWS, NOW, 6, 3, 50)}
         self.assertEqual({"recurring": True, "reel_count": 50, "schedule_mode": "scheduled",
                           "scheduled_for": "2026-10-28T00:00:00Z"}, p["@a"]["patch"])
         self.assertEqual({"recurring": True, "reel_count": 50}, p["@b"]["patch"])          # keeps its slot

@@ -390,8 +390,7 @@ def _counted_gemini(model):
             payload = {"contents": [{"role": "user", "parts": parts}]}
             if json_out:
                 payload["generationConfig"] = {"responseMimeType": "application/json", "maxOutputTokens": 16384}
-            r = requests.post(G.GEN.format(model=self.model), json=payload, timeout=300,
-                              headers={"Content-Type": "application/json", "x-goog-api-key": self.key})
+            r = G.gen_post(self.model, self.key, payload, timeout=300)
             data = r.json()
             if not r.ok:
                 raise RuntimeError(f"Gemini failed: {str(data)[:300]}")
@@ -964,6 +963,22 @@ def _research_cache(code: str):
     return None
 
 
+def need_pattern(checks: dict | None, a: dict) -> None:
+    """facts-1113: a source_filter read where no cluster reaches 60 must carry new_pattern {key or premise}; else refused."""
+    _cf = [v for v in ((checks or {}).get("cluster_fit") or {}).values() if isinstance(v, (int, float))]
+    _np = a.get("new_pattern") if isinstance(a.get("new_pattern"), dict) else {}
+    if _cf and max(_cf) < 60 and not (str(_np.get("key") or "").strip() or str(_np.get("premise") or "").strip()):
+        raise ValueError("facts-1113: no cluster reaches 60, so new_pattern {key, premise} is required: name this Reel's own "
+                         "structure (reuse a key from judge_pattern_keys when it is the same structure)")
+    if _cf and max(_cf) < 60:   # clusterdef-1115 (Vincent: clusters follow the definition, no free styling)
+        _hs = {HOOK_ALIASES.get(str(k).lower(), str(k).lower()): v for k, v in (a.get("hook_structure") or {}).items()}
+        _val = lambda v: str((v.get("value") if isinstance(v, dict) else v) or "").strip()
+        if not (_val(_hs.get("situation")) and _val(_hs.get("central_action"))):
+            raise ValueError("clusterdef-1115: no cluster reaches 60, so hook_structure must give this Reel's DNA: at least situation "
+                             "(where she is, what is going on) and central_action (what she DOES). A cluster is a repeatable "
+                             "structure, never a look, an outfit, a brand, a trend script or a filming setup.")
+
+
 def find_media(content_id):
     """The Reel's video on this server, or None. Order (v199): research cache (competitors/<handle>/videos,
     state/research/cache), source-fetch downloads, our own Reels, usr_media."""
@@ -1051,6 +1066,11 @@ def save_analysis(a: dict, *, by: str, request_id: str) -> dict:
     unknown = sorted(k for k in hs if k not in FIELDS)
     if unknown:
         raise ValueError("unknown hook_structure fields " + ", ".join(unknown[:6]) + "; allowed: " + ", ".join(FIELDS))
+    if kind == "source_filter" and not hs.get("hook"):   # R-PERSON-PICK: a person's pick is read for its Reel DNA, so its read must carry it
+        row = next((i for i in (_json(ROOT / "state" / "source_filter_queue.json", {}).get("items") or []) if str(i.get("content_id") or "").split(":")[-1] == code), None)
+        if (row or {}).get("person_pick"):
+            raise ValueError("R-PERSON-PICK: Vincent or Elle sent this Reel, so your job is its Reel DNA: add hook_structure with hook, situation, trigger,"
+                             " central_action, viewer_question and payoff, each {value, status, evidence}. Your scores on it are notes, never pass or fail.")
     if kind in ("observation", "ec_source") and not hs.get("hook"):
         raise ValueError("an observation read needs at least hook_structure.hook (value + evidence timestamp)")
     body = _clean({"what_happened": a.get("what_happened"), "observed": hs, "tags": {"format_tags": a.get("format_tags") or []},
@@ -1062,7 +1082,7 @@ def save_analysis(a: dict, *, by: str, request_id: str) -> dict:
         # (/75 -> 0-100; no look, persona or penalties), ICP-01 desire fit and POS-01 positioning fit. No "She is NOT"
         # check (18:05 CDT: "No one do that since we doing direct copy").
         import source_video_fit as SVF
-        missing = [k for k in ("cluster_fit", "us_rubric", "icp_fit", "positioning_fit") if not a.get(k)]
+        missing = [k for k in ("cluster_fit", "us_rubric") if not a.get(k)]   # noicp-1202: ICP / positioning optional labels
         if missing:
             raise ValueError("a source_filter read needs " + ", ".join(missing) + " (v201)")
         fits = {str(k).upper(): int(v) for k, v in a["cluster_fit"].items()}
@@ -1081,7 +1101,8 @@ def save_analysis(a: dict, *, by: str, request_id: str) -> dict:
             if not isinstance(x, dict) or not isinstance(x.get("pass"), bool) or not str(x.get("why") or "").strip():
                 raise ValueError(name + " needs pass (true/false) and why")
             return {"pass": x["pass"], "why": str(x["why"])[:400]}
-        icp, pos = _pf(a["icp_fit"], "icp_fit"), _pf(a["positioning_fit"], "positioning_fit")
+        icp = _pf(a["icp_fit"], "icp_fit") if a.get("icp_fit") is not None else None   # noicp-1202: a label when given
+        pos = _pf(a["positioning_fit"], "positioning_fit") if a.get("positioning_fit") is not None else None
         checks = {"cluster_fit": fits, "suggested_cluster": a.get("suggested_cluster"), "confidence": a.get("confidence"),
                   "us_rubric": {"score": us_new, "parts": parts, "analyst_total": us.get("score"),
                                 "breakdown": {str(k): int(v) for k, v in (us.get("breakdown") or {}).items()},
@@ -1136,6 +1157,8 @@ def save_analysis(a: dict, *, by: str, request_id: str) -> dict:
         basis = "unverified: no frames/transcript attached (not counted by the filter queue)"
     if checks is not None:
         checks["counts"] = basis.startswith("video")
+    if kind == "source_filter":   # facts-1113: a no-fit read must name the Reel's own structure
+        need_pattern(checks, a)
     rid = f"GRA-{code}"
     record = {
         "id": rid, "schema_version": SCHEMA, "prompt_version": "grok-analyst.v1", "model": "grok-analyst (video)",
@@ -1174,7 +1197,8 @@ def save_analysis(a: dict, *, by: str, request_id: str) -> dict:
                            reasons=clean(a.get("cluster_reasons"), ("cluster", "kind", "at", "quote", "why"), 16),
                            transcript=transcript, frames=len(frames), transcription_status=tstatus,
                            new_pattern=a.get("new_pattern") if isinstance(a.get("new_pattern"), dict) else None,
-                           queue_cluster=qc, duration=a.get("duration_seconds"))
+                           queue_cluster=qc, duration=a.get("duration_seconds"),
+                           dna={k: str(hs[k].get("value"))[:600] for k in DNA if isinstance(hs.get(k), dict) and hs[k].get("value")})
     return record
 
 

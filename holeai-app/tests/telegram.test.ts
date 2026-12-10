@@ -226,3 +226,46 @@ test('Telegram mass message: the same PPV to each chat, each its own drop and Un
     assert.equal(f.fake.tg.filter(x=>x.method==='sendPhoto').length,2);
   }finally{await f.close();}
 });
+
+test('DropFans video with 404 thumbnailPath falls back to videoThumb(downloadUrl), blurs it, attaches preview, and sends sendPhoto with Unlock button',async()=>{
+  const f=await fixture();try{
+    await f.request('PUT','/api/telegram/config',{creatorId:owner.id,pilotChats:[{chatId:String(FAN),adultConfirmed:true}],liveSend:true});
+    await f.request('POST','/api/telegram/vault-sync');
+    const v2=f.store.get<any>('dropfans_item','v2');
+    f.store.put('dropfans_item','v2',{...v2,thumbnailPath:'https://vz-broken.b-cdn.net/v2/thumbnail.jpg',downloadUrl:'https://dropfans-pullzone.b-cdn.net/vault/v2.mp4'},owner.id);
+    const frame=new Uint8Array(await sharp({create:{width:64,height:64,channels:3,background:'#36c'}}).jpeg().toBuffer());
+    const extracted:string[]=[];
+    (f.telegram as any).deps.mediaFetch=async()=>new Response('not found',{status:404});
+    (f.telegram as any).deps.videoThumb=async(url:string)=>{extracted.push(url);return frame;};
+    f.fake.push(fanMsg(7,'send me that video'));await f.telegram.poll();
+    deliver(f,'made this just for u 😈',{stage:'offer',offer:{price:15,media:[{id:'v2',name:'shower.mp4',type:'video'}]}});
+    await f.telegram.flush();
+    const item=f.store.all<any>('telegram_outbox')[0];assert.equal(item.status,'sent',item.error);
+    assert.deepEqual(extracted,['https://dropfans-pullzone.b-cdn.net/vault/v2.mp4']);
+    assert.ok(f.fake.df.some(x=>/\/previews$/.test(x.path)&&(x.body as string[]).includes('previewBlob_v2')),'blurred video preview is attached to DropFans drop');
+    const photo=f.fake.tg.find(x=>x.method==='sendPhoto')!;
+    assert.ok(photo,'sent as photo');
+    assert.equal(photo.body.photo,'<file>');
+    assert.equal(JSON.parse(photo.body.reply_markup).inline_keyboard[0][0].text,'Unlock $15.00');
+  }finally{await f.close();}
+});
+
+test('when both thumbnailPath (404) and videoThumb fail, PPV sends sendMessage with inline Unlock button and never pastes startapp= link into text',async()=>{
+  const f=await fixture();try{
+    await f.request('PUT','/api/telegram/config',{creatorId:owner.id,pilotChats:[{chatId:String(FAN),adultConfirmed:true}],liveSend:true});
+    await f.request('POST','/api/telegram/vault-sync');
+    const v2=f.store.get<any>('dropfans_item','v2');
+    f.store.put('dropfans_item','v2',{...v2,thumbnailPath:'https://vz-broken.b-cdn.net/v2/thumbnail.jpg',downloadUrl:'https://dropfans-pullzone.b-cdn.net/vault/v2.mp4'},owner.id);
+    (f.telegram as any).deps.mediaFetch=async()=>new Response('not found',{status:404});
+    (f.telegram as any).deps.videoThumb=async()=>undefined;
+    f.fake.push(fanMsg(7,'send me that video'));await f.telegram.poll();
+    deliver(f,'made this just for u 😈',{stage:'offer',offer:{price:15,media:[{id:'v2',name:'shower.mp4',type:'video'}]}});
+    await f.telegram.flush();
+    const item=f.store.all<any>('telegram_outbox')[0];assert.equal(item.status,'sent',item.error);
+    assert.equal(f.fake.tg.some(x=>x.method==='sendPhoto'),false);
+    const msg=f.fake.tg.find(x=>x.method==='sendMessage')!;
+    assert.ok(msg,'fallback sent via sendMessage');
+    assert.equal(msg.body.reply_markup.inline_keyboard[0][0].text,'Unlock $15.00');
+    assert.equal(String(msg.body.text).includes('startapp='),false,'never dumps raw startapp= link into message text');
+  }finally{await f.close();}
+});

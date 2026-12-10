@@ -46,6 +46,7 @@ MIN_WORDS = 3             # fewer source words = no source speech to compare
 RECENT_DAYS = 7
 MAX_PER_RUN = 4
 FLAG_VERDICTS = ("drift", "speech_missing", "not_checked")
+SAME_RESULT_TOL = 0.05   # 2026-11-07: a re-check within this similarity of the last one is the same Reel's words (clear_since kept)
 OWNER_WORDS = ('COS task_v246 22:48 ICT Oct 29 item 6: "Producer audio drift: the wan render changed the spoken lines from the source '
                '(EC03). Add a transcript-vs-source check to the pre-publish audit (flag, do not silently pass)."')
 TRANSCRIBE_HOOK = None    # tests: fn(path) -> text
@@ -72,6 +73,10 @@ def load() -> dict:
         d = {}
     d.setdefault("schema", SCHEMA)
     d.setdefault("rvs", {})
+    d.setdefault("by_output", {})   # outkey-1113: by exact file; generic RV ids (RV1, NEW-RV1) collide across ECs
+    for _k, _r in list(d["rvs"].items()):   # one-time carry-over of the old id-keyed rows
+        if isinstance(_r, dict) and _r.get("output"):
+            d["by_output"].setdefault(_r["output"], {**_r, "rv_id": _r.get("rv_id") or _k})
     d.setdefault("sources", {})
     return d
 
@@ -100,17 +105,46 @@ def words(text: str) -> list[str]:
 
 
 def compare(src_text: str, rv_text: str) -> dict:
+    """from-source-1202 (decision A04, Dec 2 delegation; Vincent Dec 1: "as long as the subtitle represent what she say its good"):
+    the lines pass when HER words come from the source: from_source = her words found in the source, in order, out of all her
+    words (a Reel that keeps only part of the source passes). The old whole-source similarity still passes too, so the rule is
+    never stricter than before (dry run on the 148 stored checks: 7 drifts became matches, 0 matches became drifts)."""
     s, r = words(src_text), words(rv_text)
     if len(s) < MIN_WORDS:
         return {"verdict": "no_source_speech", "similarity": None, "src_words": len(s), "rv_words": len(r), "changes": []}
     if len(r) < MIN_WORDS:
-        return {"verdict": "speech_missing", "similarity": 0.0, "src_words": len(s), "rv_words": len(r),
+        return {"verdict": "speech_missing", "similarity": 0.0, "from_source": 0.0, "src_words": len(s), "rv_words": len(r),
                 "changes": [{"op": "delete", "src": " ".join(s)[:200], "rv": ""}]}
     sm = difflib.SequenceMatcher(None, s, r, autojunk=False)
     sim = round(sm.ratio(), 3)
+    fs = round(sum(b.size for b in sm.get_matching_blocks()) / len(r), 3)
     ch = [{"op": op, "src": " ".join(s[a:b])[:120], "rv": " ".join(r[c:e])[:120]}
           for op, a, b, c, e in sm.get_opcodes() if op != "equal"][:10]
-    return {"verdict": "match" if sim >= MATCH_MIN else "drift", "similarity": sim, "src_words": len(s), "rv_words": len(r), "changes": ch}
+    return {"verdict": "match" if max(sim, fs) >= MATCH_MIN else "drift", "similarity": sim, "from_source": fs,
+            "src_words": len(s), "rv_words": len(r), "changes": ch}
+
+
+RULE = "from-source-2reads-1202"   # stored on each result: a result made under an older rule is checked again (due())
+READS = 2                          # A04: the Reel is read twice (the hosted reader flipped 0.808 / 0.906 on one Reel, Dec 1)
+
+
+def _score(res: dict) -> float:
+    return 0.0 if res.get("verdict") == "speech_missing" else max(float(res.get("similarity") or 0), float(res.get("from_source") or 0))
+
+
+def judge(src_text: str, rv_texts: list) -> dict:
+    """A04: one result from READS reads of the Reel against one source text: the verdict comes from the MEDIAN of the reads'
+    scores (max of from_source and similarity; no speech = 0); the read nearest that median is shown with its changes."""
+    import statistics
+    res = [compare(src_text, t) for t in rv_texts]
+    if res[0]["verdict"] == "no_source_speech":
+        return {**res[0], "reads": [], "rule": RULE}
+    scores = [_score(x) for x in res]
+    med = round(statistics.median(scores), 3)
+    show = min(res, key=lambda x: abs(_score(x) - med))
+    verdict = "match" if med >= MATCH_MIN else ("speech_missing" if all(x["verdict"] == "speech_missing" for x in res) else "drift")
+    return {**show, "verdict": verdict, "median_score": med, "rule": RULE,
+            "reads": [{"similarity": x.get("similarity"), "from_source": x.get("from_source"), "verdict": x["verdict"]} for x in res]}
 
 
 def summary_line(res: dict) -> str:
@@ -136,16 +170,54 @@ def _rw():
     return RW
 
 
+AUTOPOST = STATE / "autopost.json"   # ap1128 M: read only (core/autopost owns it): the Reels it holds now
+RETRY_FAST_H, RETRY_SLOW_H, RETRY_FAST_TRIES = 1, 24, 6   # "not checked" is re-tried hourly 6 times, then once a day (TARGET)
+_SRC_CODE = re.compile(r"instagram\.com/(?:[\w.]+/)?(?:reels?|p)/([\w-]+)")
+
+
+def _held_rvs() -> set:
+    """RV ids core/autopost holds right now: they are re-checked even past RECENT_DAYS, so a hold never waits on a check
+    that will not run."""
+    rvs = (_read(AUTOPOST, {}) or {}).get("rvs") or {}
+    return {k for k, v in rvs.items() if isinstance(v, dict) and v.get("waiting")}
+
+
+def _source_id(c: dict) -> str | None:
+    src = next((r.get("source_reel_id") for r in c.get("source_references") or [] if isinstance(r, dict)
+                and r.get("role") == "primary"), None) or next(
+        (r.get("source_reel_id") for r in c.get("source_references") or [] if isinstance(r, dict) and r.get("source_reel_id")), None)
+    if src:
+        return src
+    for url in (c.get("source_url"), (c.get("workspace") or {}).get("source_url")):   # ap1128 M: the card's own source link
+        m = _SRC_CODE.search(str(url or ""))
+        if m:
+            return "ig:" + m.group(1)
+    return None
+
+
+def retry_due(prev: dict, now: datetime | None = None) -> bool:
+    """ap1128 M: a "not checked" result is tried again by code: hourly for the first RETRY_FAST_TRIES tries, then daily."""
+    if (prev or {}).get("verdict") != "not_checked":
+        return False
+    try:
+        at = datetime.fromisoformat(str(prev.get("at")).replace("Z", "+00:00"))
+        at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return True
+    wait_h = RETRY_FAST_H if int(prev.get("tries") or 1) < RETRY_FAST_TRIES else RETRY_SLOW_H
+    return ((now or _now()) - at).total_seconds() > wait_h * 3600
+
+
 def candidates(now: datetime | None = None) -> list[dict]:
-    """Finished, unpublished RVs attached in the last RECENT_DAYS days: {ec_id, rv_id, output, source_id}."""
+    """Finished, unpublished RVs attached in the last RECENT_DAYS days, plus older ones autopost holds: {ec_id, rv_id, output,
+    source_id}."""
     now = now or _now()
     RW = _rw()
     pub = RW._publication_index()
+    held = _held_rvs()
     out = []
     for c in RW._read().get("cards") or []:
-        src = next((r.get("source_reel_id") for r in c.get("source_references") or [] if isinstance(r, dict)
-                    and r.get("role") == "primary"), None) or next(
-            (r.get("source_reel_id") for r in c.get("source_references") or [] if isinstance(r, dict) and r.get("source_reel_id")), None)
+        src = _source_id(c)
         for v in c.get("variants") or []:
             o = str(v.get("output") or "")
             if not o or v.get("published_url") or any(p.get("rv_id") == v.get("id") for p in pub.get(c.get("id"), [])):
@@ -156,9 +228,12 @@ def candidates(now: datetime | None = None) -> list[dict]:
                     at = at.replace(tzinfo=timezone.utc)
             except ValueError:
                 continue
-            if now - at > timedelta(days=RECENT_DAYS):
+            if now - at > timedelta(days=RECENT_DAYS) and v.get("id") not in held:
                 continue
-            out.append({"ec_id": c.get("id"), "rv_id": v.get("id"), "output": o, "source_id": src, "completed_at": _iso(at)})
+            _ta = [t for t in ((c.get("workspace") or {}).get("test_assignments") or []) if isinstance(t, dict)]
+            out.append({"ec_id": c.get("id"), "rv_id": v.get("id"), "output": o, "source_id": src, "completed_at": _iso(at),
+                        # ap1129 D4: whose Reel it is (source_pack measures its face marks against her pictures)
+                        "test_id": (_ta[-1] if _ta else {}).get("test_id"), "profile_id": (_ta[-1] if _ta else {}).get("profile_id")})
     return out
 
 
@@ -192,11 +267,32 @@ def _sha(p: Path) -> str:
     return h.hexdigest()
 
 
-def transcribe(path: Path) -> str:
+LOCAL_ENGINE = "faster-whisper base.en (core/finish)"
+
+
+def transcribe2(path: Path, force_local: bool = False) -> tuple[str, str, str]:
+    """(text, tag, engine). asr-1201 (Vincent Dec 1): the hosted large model first (core/asr_hosted), the local engine when it
+    fails. tag is "hosted" or "local": the two clips of one check must carry the same tag."""
     if TRANSCRIBE_HOOK:
-        return TRANSCRIBE_HOOK(path)
-    import finish as F                      # pinned module: called, never edited
-    return " ".join(c["text"] for c in F._whisper_chunks(str(path), words_per_chunk=12))
+        return TRANSCRIBE_HOOK(path), "local", LOCAL_ENGINE
+    import asr_hosted as AH
+    r = AH.transcribe(path, purpose="word check", force_local=force_local)
+    return r["text"], ("hosted" if r["hosted"] else "local"), (r["engine"] if r["hosted"] else LOCAL_ENGINE)
+
+
+def transcribe(path: Path) -> str:
+    return transcribe2(path)[0]
+
+
+def _asr_mark(path) -> dict:
+    """preflight1203: {"asr_fallback": why} when this file's hosted speech read fell back to the local model (core/asr_hosted)."""
+    if TRANSCRIBE_HOOK:
+        return {}
+    try:
+        import asr_hosted as AH
+        return AH.mark(path)
+    except Exception:  # noqa: BLE001  a mark never stops the word check
+        return {}
 
 
 class _AsrBusy(Exception):
@@ -227,18 +323,30 @@ def check_one(c: dict, d: dict, log=print) -> dict:
     try:
         res["rv_sha"] = _sha(path)
         sp = source_file(c.get("source_id"))
+        if not sp and stored_source_text(c.get("source_id")) is None:
+            return {**res, "verdict": "not_checked", "reason": f"no source transcript for {c.get('source_id') or 'this EC'}"}
+        rv_text, tag, engine = transcribe2(path)
+        rv_texts = [rv_text]
+        for _ in range(READS - 1):   # A04: read again with the same engine as the first read; another engine = not checked
+            t2, tag2, _e2 = transcribe2(path, force_local=(tag == "local"))
+            if tag2 != tag:
+                return {**res, "verdict": "not_checked", "reason": "the speech service failed between the two reads of the Reel:"
+                                                                  " tried again next run"}
+            rv_texts.append(t2)
         if sp:
-            key = f"{c['source_id']}|{_sha(sp)}"
+            # asr-1201: the cache is per engine (an old-engine source text is never compared with a new-engine Reel text)
+            key = f"{c['source_id']}|{_sha(sp)}" + ("" if tag == "local" else "|" + tag)
             if key not in d["sources"]:
-                d["sources"][key] = {"text": transcribe(sp), "path": str(sp), "at": _iso()}
+                s_text, s_tag, _ = transcribe2(sp, force_local=(tag == "local"))
+                if s_tag != tag:
+                    return {**res, "verdict": "not_checked",
+                            "reason": "the speech service failed between the two reads: tried again next run"}
+                d["sources"][key] = {"text": s_text, "path": str(sp), "at": _iso(), "engine": engine}
             src_text, basis = d["sources"][key]["text"], "same engine on the source file"
         else:
             src_text, basis = stored_source_text(c.get("source_id")), "stored Analyst source transcript (no local source file)"
-        if src_text is None:
-            return {**res, "verdict": "not_checked", "reason": f"no source transcript for {c.get('source_id') or 'this EC'}"}
-        rv_text = transcribe(path)
-        return {**res, **compare(src_text, rv_text), "basis": basis, "engine": "faster-whisper base.en (core/finish)",
-                "src_text": src_text[:1200], "rv_text": rv_text[:1200]}
+        return {**res, **judge(src_text, rv_texts), "basis": basis, "engine": engine,
+                "src_text": src_text[:1200], "rv_text": rv_text[:1200], **_asr_mark(path)}
     finally:
         if tmp:
             Path(path).unlink(missing_ok=True)
@@ -254,12 +362,14 @@ def run(only_rv: str | None = None, log=print, now: datetime | None = None) -> d
             return {"busy": "another run"}
         d = load()
         def due(c):
-            prev = d["rvs"].get(c["rv_id"]) or {}
+            prev = d["by_output"].get(c["output"]) or {}
             if only_rv:
                 return c["rv_id"] == only_rv              # a person asked: always re-check
             if prev.get("output") != c["output"]:
                 return True                               # new RV or a new output (e.g. the 1080p re-attach)
-            return prev.get("verdict") == "not_checked" and (_now() - datetime.fromisoformat(prev["at"])).total_seconds() > 3600
+            if prev.get("verdict") in ("drift", "speech_missing") and prev.get("rule") != RULE:
+                return True                               # A04: a flag made under the old rule is read again under today's rule
+            return retry_due(prev)                        # ap1128 M: hourly x6, then daily (was: hourly forever, 7 days only)
         todo = [c for c in candidates(now) if due(c)]
         out["skipped"] = max(0, len(todo) - MAX_PER_RUN)
         if not todo:
@@ -276,7 +386,19 @@ def run(only_rv: str | None = None, log=print, now: datetime | None = None) -> d
                     r = {"ec_id": c["ec_id"], "output": c["output"], "source_id": c.get("source_id"), "at": _iso(),
                          "verdict": "not_checked", "reason": f"{type(exc).__name__}: {str(exc)[:160]}"}
                 r["summary"] = summary_line(r)
+                prev = d["by_output"].get(c["output"]) or {}
+                if r.get("verdict") == "not_checked":   # ap1128 M: count the tries and keep the first time (an age for the hold)
+                    was = prev.get("verdict") == "not_checked" and prev.get("output") == c["output"]
+                    r["tries"] = (int(prev.get("tries") or 1) + 1) if was else 1
+                    r["first_not_checked_at"] = (prev.get("first_not_checked_at") or prev.get("at")) if was else r.get("at")
+                try:   # 2026-11-07: same result on a derived file (media tool / subtitles) keeps the time of the first such check
+                    if (prev.get("at") and prev.get("verdict") == r.get("verdict") and prev.get("verdict") in ("drift", "match")
+                            and abs(float(prev.get("similarity")) - float(r.get("similarity"))) <= SAME_RESULT_TOL):
+                        r["clear_since"] = prev.get("clear_since") or prev["at"]
+                except (TypeError, ValueError):
+                    pass
                 d["rvs"][c["rv_id"]] = r
+                d["by_output"][c["output"]] = {**r, "rv_id": c["rv_id"]}
                 out["checked"].append({"rv_id": c["rv_id"], "verdict": r["verdict"], "similarity": r.get("similarity")})
                 log(f"{c['rv_id']}: {r['summary']}")
                 _write(d)

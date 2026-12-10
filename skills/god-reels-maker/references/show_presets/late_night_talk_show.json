@@ -1,0 +1,31 @@
+{
+  "preset_id": "late_night_talk_show",
+  "name": "Warm Late-Night Broadcast Talk Show (2-Shot + Intimate OTS Close-Up)",
+  "workflow": "workflow_c_multicam",
+  "default_engine": "wan3_0",
+  "example_sources": ["Ddrlkj7s9QY"],
+  "camera_plan": [
+    {"id": "cam1", "role": "stage_2shot", "framing": "medium 2-shot on warm late-night broadcast stage", "eye_line": "host right, Scarlett left"},
+    {"id": "cam2", "role": "scarlett_ots_closeup", "framing": "tight intimate close-up with host profile on right edge", "eye_line": "Scarlett looks slightly up-right"}
+  ],
+  "editing_rhythm": {
+    "l_cut_sec": 0.25,
+    "laugh_track_hold_sec": 1.2,
+    "split_screen_supported": false,
+    "avg_shot_sec": 3.5,
+    "listener_reaction_cut": true
+  },
+  "audio_wrapper": {
+    "mic_type": "broadcast_lav_stage",
+    "music_bed": "none",
+    "sfx": ["studio_audience_ooooh_and_laugh"],
+    "room_tone": "warm_tv_studio_audience"
+  },
+  "subtitle_style": {
+    "font": "arialbd.ttf",
+    "y_frac": 0.74,
+    "fontsize": 40,
+    "fontcolor": "white",
+    "borderw": 4
+  }
+}

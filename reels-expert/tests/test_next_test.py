@@ -127,9 +127,14 @@ class Scenarios(unittest.TestCase):
         q = {"id": "q", "profile_id": "acct", "ofm_stage": "account_qualification", "qualification_read": {}}
         self.assertEqual(codes(run(q, {"gate_status": "UNSCORED", "evidence_result": "INCONCLUSIVE", "next_action": "OWNER_REVIEW_REQUIRED"}))[0],
                          "QUALIFICATION_INCONCLUSIVE")
-        self.assertEqual(codes(run(q, {"gate_status": "BELOW_TARGET", "next_action": "OWNER_REVIEW_REQUIRED", "first_failed_kpi": "USR"}))[0],
-                         "QUALIFICATION_V2")
-        self.assertEqual(codes(run(q, {"gate_status": "BELOW_TARGET", "next_action": "RUN_US_SIGNAL_V2"}))[0], "QUALIFICATION_V2")
+        # cleanup-1202 WR-8: with R-QUAL-NO-V2 in the rule table a qualification US miss is REPLACE_ACCOUNT (tests/test_cleanup_wr8_no_v2_1202);
+        # the V2 below is the path while the rule is not in force
+        with mock.patch.object(NT, "NO_V2_HOOK", lambda: True):
+            self.assertEqual(codes(run(q, {"gate_status": "BELOW_TARGET", "next_action": "RUN_US_SIGNAL_V2"}))[0], "REPLACE_ACCOUNT")
+        with mock.patch.object(NT, "NO_V2_HOOK", lambda: False):
+            self.assertEqual(codes(run(q, {"gate_status": "BELOW_TARGET", "next_action": "OWNER_REVIEW_REQUIRED",
+                                           "first_failed_kpi": "USR"}))[0], "QUALIFICATION_V2")
+            self.assertEqual(codes(run(q, {"gate_status": "BELOW_TARGET", "next_action": "RUN_US_SIGNAL_V2"}))[0], "QUALIFICATION_V2")
         self.assertEqual(codes(run(stage_a(), {"gate_status": "BELOW_TARGET", "next_action": "CHANGE_CLUSTER_OR_EC"}))[0], "NEXT_CLUSTER")
         self.assertEqual(codes(run(stage_a(), {"gate_status": "OWNER_REVIEW_REQUIRED", "next_action": "OWNER_REVIEW_REQUIRED",
                                                "reason": "Changing icp is a parent revision and requires owner approval."}))[0], "PARENT_REVISION_REVIEW")
@@ -152,12 +157,14 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(codes(run(stage_a(), {"gate_status": "WAIT", "next_action": "ENTER_MISSING_READINGS"}))[0], "ENTER_READINGS")
         self.assertEqual(codes(run(stage_a(), {"gate_status": "WAIT", "next_action": "DECIDE_SHORT_SAMPLE"}))[0], "DECIDE_SHORT_SAMPLE")
 
-    def test_not_measurable_usr_is_an_owner_call(self):
+    def test_not_measurable_usr_waits_for_the_phone_read(self):
+        """verdicts5 (Vincent 2026-12-01): unknown US share = wait, no owner call (was: OWNER_CALL_NOT_MEASURABLE)."""
         q = {"id": "q", "profile_id": "acct", "ofm_stage": "account_qualification",
              "qualification_read": {"rows": [{"reach": 80}, {"reach": 60, "us_pct": 40}]}}
         with mock.patch.object(NT, "_cfg", side_effect=lambda k, d: 100 if k == "geo_reach_threshold" else d):
             g = run(q, {"gate_status": "UNSCORED", "next_action": "RESTORE_US_GEOGRAPHY_METRIC"})
-        self.assertEqual((g["verdict"], codes(g)), ("UNSCORED", ["OWNER_CALL_NOT_MEASURABLE"]))
+        self.assertEqual((g["verdict"], codes(g)), ("UNSCORED", ["WAIT_PHONE_READ"]))
+        self.assertFalse(g["steps"][0].get("needs_owner"))
 
     def test_dropped_account_is_reconnect_or_retire(self):
         # v181: an account that posted Reels and lost its feed is dropped (reconnect or retire); one that never
@@ -217,7 +224,10 @@ class Scenarios(unittest.TestCase):
                   {"key": "g3", "profile_id": "b", "review": {"run": 2}, "windows": [{"below_on": ["attention"]}, {"below_on": ["attention"]}]},
                   {"key": "g4", "profile_id": "c", "review": None, "windows": []}]
         got = [s["code"] for s in NT.production_steps({"groups": groups})]
-        self.assertEqual(got, ["PROD_USR_REPAIR", "PROD_USR_REPAIR", "PROD_C1_HOOK", "FORMAL_REPAIR"])
+        # verdicts5 (Vincent 2026-12-01): the US repair is pm-001's one automatic outcome (2 windows under 30% in a row); the hook test
+        # and the formal repair are no longer steps (was: + PROD_C1_HOOK, FORMAL_REPAIR); views falling is a note
+        self.assertEqual(got, ["PROD_USR_REPAIR", "PROD_USR_REPAIR"])
+        self.assertEqual([("views_falling", "g3")], [(n["kind"], n["group"]) for n in NT.production_notes({"groups": groups})])
 
     def test_stage_b_one_change_follows_the_weakest_signal(self):
         test = stage_a([{"ec_id": "E", "skip_pct": 55}, {"ec_id": "E", "skip_pct": 60}])
@@ -240,7 +250,10 @@ class Scenarios(unittest.TestCase):
 
     def test_qualification_v2_and_unproven(self):
         q = {"id": "q", "profile_id": "acct", "ofm_stage": "account_qualification", "qualification_read": {}}
-        self.assertEqual(codes(run(q, {"gate_status": "BELOW_TARGET", "next_action": "RUN_ACCOUNT_QUALIFICATION_V2"})), ["QUALIFICATION_V2"])
+        with mock.patch.object(NT, "NO_V2_HOOK", lambda: True):   # cleanup-1202 WR-8: R-QUAL-NO-V2 in force
+            self.assertEqual(codes(run(q, {"gate_status": "BELOW_TARGET", "next_action": "RUN_ACCOUNT_QUALIFICATION_V2"})), ["REPLACE_ACCOUNT"])
+        with mock.patch.object(NT, "NO_V2_HOOK", lambda: False):   # the path while the rule is not in force
+            self.assertEqual(codes(run(q, {"gate_status": "BELOW_TARGET", "next_action": "RUN_ACCOUNT_QUALIFICATION_V2"})), ["QUALIFICATION_V2"])
         self.assertEqual(codes(run(q, {"gate_status": "UNPROVEN", "next_action": "X"})), ["UNPROVEN_RETIRE"])
 
     def test_c1_outcomes(self):
@@ -303,7 +316,8 @@ class Scenarios(unittest.TestCase):
 
     def test_repair_draft_keeps_ecs_and_locks_source_fields(self):
         test = {"id": "camp_9", "profile_id": "acct", "ofm_stage": "stage_a", "test_design": {"rvs_per_ec": 2, "reels": 6}}
-        d = NT.repair_draft(test, "usr_repair", ecs={"EC-2", "EC-1", "EC-3"}, cluster="c1")
+        with mock.patch.object(NT, "REPAIR_RECIPE_HOOK", lambda: False):   # wrapup-1202: the old package; R-FIX-SIZE's recipe = test_wrapup_vd11_1202
+            d = NT.repair_draft(test, "usr_repair", ecs={"EC-2", "EC-1", "EC-3"}, cluster="c1")
         self.assertEqual(len(d["rvs"]), 6)   # owner: repairs = Stage A design, 3 ECs x 2 RVs
         self.assertEqual(d["repair_test"]["ofm_stage"], "usr_repair")
         self.assertEqual({r["ec_id"] for r in d["rvs"]}, {"EC-1", "EC-2", "EC-3"})
@@ -377,13 +391,21 @@ class Scenarios(unittest.TestCase):
 
     def test_production_rows_positioning_and_reconcile(self):
         g40 = {"key": "g", "profile_id": "acct", "handle": "@a", "cluster": "c1", "counts": {"mature": 41}, "windows": [], "reels": []}
-        self.assertIn("NEW_PRODUCTION_VERSION", [s["code"] for s in NT.production_steps({"groups": [g40]})])
+        # 1115t: fork C (Vincent 2026-11-06, "we just spam volume"): no new Production version at 40 Reels; the step is switched off
+        self.assertNotIn("NEW_PRODUCTION_VERSION", [s["code"] for s in NT.production_steps({"groups": [g40]})])
         pv = lambda c: {"key": c, "profile_id": "acct", "handle": "@a", "cluster": c, "review": {"run": 2}, "reels": [],
                         "windows": [{"reels": [], "below_on": ["pvr"]}, {"reels": [], "below_on": ["pvr"]}]}
-        self.assertIn("POSITIONING_REVIEW", [s["code"] for s in NT.production_steps({"groups": [pv("c1"), pv("c2")]})])
-        tests = [{"id": "r1", "profile_id": "acct", "ofm_stage": "pvr_repair", "strategy_cluster": {"id": "C1"}, "failed": {"reason": "x"}},
-                 {"id": "r2", "profile_id": "acct", "ofm_stage": "pvr_repair", "strategy_cluster": {"id": "C2"}, "failed": {"reason": "x"}}]
-        self.assertIn("POSITIONING_REVIEW", [s["code"] for s in NT.portfolio_steps(tests)])
+        # verdicts5 (Vincent 2026-12-01): pm-001's positioning review is a note now, never a step (was: assertIn POSITIONING_REVIEW)
+        self.assertEqual([], NT.production_steps({"groups": [pv("c1"), pv("c2")]}))
+        self.assertEqual(["c1", "c2"], [n["group"] for n in NT.production_notes({"groups": [pv("c1"), pv("c2")]}) if n["kind"] == "pvr_low"])
+        # 1115t: v221b - no PVR repair Tests any more. The POS-02 trigger is pos02_clusters(): 2 clusters on one account whose latest scored
+        # PVR-gated read failed first on PVR (USR 30%+, reach 3,000+, PVR under 2.5%); the desire ladder (live data) is stubbed to "review".
+        tests = [{"id": "r1", "profile_id": "acct", "ofm_stage": "stage_b", "strategy_cluster": {"id": "C1"}, "final_read_at": "2026-11-01"},
+                 {"id": "r2", "profile_id": "acct", "ofm_stage": "stage_b", "strategy_cluster": {"id": "C2"}, "final_read_at": "2026-11-01"}]
+        miss = {"gate_status": "FAIL", "first_failed_kpi": "PVR",
+                "measurements": {"pvr_gate": True, "pvr": 1.0, "usr": 40, "pvr_denominator": 5000}}
+        with mock.patch.object(NT, "_desire_of", lambda: {}), mock.patch.object(NT, "pull_ladder", lambda *a, **k: {"review": True, "move_off": []}):
+            self.assertIn("POSITIONING_REVIEW", [s["code"] for s in NT.portfolio_steps(tests, verdicts={"r1": miss, "r2": miss})])
         period = {"accounts": [{"applicable": True, "handle": "@a", "values": {"link_taps": 200, "bridge_visits": 40}}]}
         self.assertEqual([s["code"] for s in NT.reconcile_steps(period)], ["RECONCILE_TRACKING"])
 

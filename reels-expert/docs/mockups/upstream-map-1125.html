@@ -1,0 +1,226 @@
+<title>Upstream sourcing map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+/* Layout: top-down chain (one input splits into a positioning branch and a cluster branch, they rejoin at Stage A), then breaks, then the redesign. Board ink + paper. */
+:root{
+  --paper:#eef1ee; --card:#ffffff; --ink:#26313d; --mut:#55626f; --line:#c5ccd3;
+  --gold:#e2b13c; --goldbg:#fbf1d6; --goldfg:#6e520c; --ok:#1e6b33; --okbg:#e3f1e6; --red:#b3261e; --redbg:#f6dcda; --blue:#2c5c86; --bluebg:#e3edf6;
+  --cond:'Barlow Condensed','Arial Narrow','Segoe UI',sans-serif; --body:'Barlow','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#161b20; --card:#1f262d; --ink:#e4e8ec; --mut:#9aa6b2; --line:#36414c;
+  --gold:#e2b13c; --goldbg:#3a3014; --goldfg:#f0cd73; --ok:#6cc488; --okbg:#173322; --red:#ef8a83; --redbg:#3d1c1a; --blue:#8fb8de; --bluebg:#1b2a38; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#161b20; --card:#1f262d; --ink:#e4e8ec; --mut:#9aa6b2; --line:#36414c;
+  --gold:#e2b13c; --goldbg:#3a3014; --goldfg:#f0cd73; --ok:#6cc488; --okbg:#173322; --red:#ef8a83; --redbg:#3d1c1a; --blue:#8fb8de; --bluebg:#1b2a38; color-scheme:dark}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:28px}
+h1{font:600 32px/1.1 var(--cond);letter-spacing:.02em;margin:0;text-wrap:balance}
+h2{font:600 24px/1.15 var(--cond);letter-spacing:.03em;margin:0 0 10px;border-bottom:3px solid var(--ink);padding-bottom:4px;text-wrap:balance}
+.lead{color:var(--mut);margin:6px 0 0;max-width:72ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.stat{background:var(--card);border:3px solid var(--line);padding:10px 12px}
+.stat.r{border-color:var(--red)}
+.stat b{display:block;font:600 30px/1 var(--cond);font-variant-numeric:tabular-nums}
+.stat.r b{color:var(--red)}
+.stat span{font-size:14px;color:var(--mut)}
+/* chain */
+.chain{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px}
+.box{background:var(--card);border:3px solid var(--line);padding:9px 11px;min-width:0}
+.box h3{font:600 17px var(--cond);letter-spacing:.04em;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.box p{margin:0;font-size:14px;color:var(--mut)}
+.box .n{font-size:14px;color:var(--ink);margin-top:4px}
+.box.r{border-color:var(--red)}.box.y{border-color:var(--gold)}.box.g{border-color:var(--ok)}.box.b{border-color:var(--blue)}
+.arrow{text-align:center;font:600 14px var(--cond);color:var(--mut);letter-spacing:.08em}
+.lane{font:600 13px var(--cond);letter-spacing:.1em;color:var(--mut);margin:0}
+.pill{display:inline-block;font:600 12px var(--body);padding:1px 7px;white-space:nowrap}
+.pr{background:var(--redbg);color:var(--red)}.py{background:var(--goldbg);color:var(--goldfg)}.pg{background:var(--okbg);color:var(--ok)}.pb{background:var(--bluebg);color:var(--blue)}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.branch{display:grid;gap:8px;align-content:start;border:2px dashed var(--line);padding:10px}
+/* lists */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:14px}
+th{font:600 13px var(--cond);letter-spacing:.08em;text-align:left;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:600}
+.asks{display:grid;gap:10px}
+.ask{background:var(--card);border:3px solid var(--gold);padding:10px 12px}
+.ask b{font:600 18px var(--cond);letter-spacing:.03em}
+.ask p{margin:4px 0 0;font-size:15px}
+.ask .rec{color:var(--ok);font-weight:600}
+.note{font-size:14px;color:var(--mut)}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Upstream sourcing map · Nov 25</h1>
+  <p class="lead">Everything from a creator handle being added to a cluster being ready for its first test, plus the positioning map the same handles feed. Built from the live code and data this morning. Comment on any box, break or question.</p>
+</header>
+
+<section aria-labelledby="h0">
+  <h2 id="h0">Why first tests are starved</h2>
+  <div class="stats">
+    <div class="stat r"><b>0</b><span>new clusters ready for a first test (14 exist, each 0 or 1 of 14 sources)</span></div>
+    <div class="stat r"><b>14 days</b><span>since a creator was added (last: Nov 11)</span></div>
+    <div class="stat r"><b>626</b><span>labels failed: Gemini prepaid credits ran out, and the $1/day cap is hit daily</span></div>
+    <div class="stat r"><b>98%</b><span>of extra outlier reads go to C5; new clusters get none</span></div>
+    <div class="stat"><b>1 niche</b><span>the 53 creators cover mostly 2 desires and one persona</span></div>
+    <div class="stat"><b>0</b><span>times views decide what becomes a cluster</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="h1">
+  <h2 id="h1">The system today</h2>
+  <div class="chain">
+    <p class="lane">INPUT</p>
+    <div class="row">
+      <div class="box r"><h3>Add creators <span class="pill pr">stalled</span></h3><p>You or Elle add handles. Weekly reminder says ~10, Monday in one place, Tuesday in another, and hides when new clusters exist.</p><p class="n">53 creators · 0 added since Nov 11 · 4 "profile not found"</p></div>
+      <div class="box y"><h3>Creator health <span class="pill py">half blind</span></h3><p>Only the 18 creators tied to a cluster are checked, all 18 are flagged. The other 35 are never checked.</p></div>
+    </div>
+    <div class="arrow">▼ SCRAPE</div>
+    <div class="row">
+      <div class="box g"><h3>Scrape Reels <span class="pill pg">working</span></h3><p>Burner account, 3 creators per run, each about every 72 h. Views and outlier score (views ÷ the creator's usual) are saved.</p><p class="n">3,038 Reels · 412 new in 7 days · 371 at 3× or more</p></div>
+      <div class="box y"><h3>Second scraper + Apify <span class="pill py">split / off</span></h3><p>A separate watchlist scraper uses a different list (49 creators) and its own gate. Apify has no token, so no profile grids and no suggested creators.</p></div>
+    </div>
+    <div class="arrow">▼ LABEL (Gemini reads each Reel: facts, transcript, frames)</div>
+    <div class="row">
+      <div class="box r"><h3>Labels <span class="pill pr">dead</span></h3><p>Gemini credits ran out (626 failures). $1/day cap hit every day. The timer that restores the cap is switched off.</p><p class="n">444 Reels waiting · tracker shows red</p></div>
+    </div>
+    <div class="arrow">▼ SPLITS INTO TWO BRANCHES THAT NEVER SHARE A GATE</div>
+    <div class="split">
+      <div class="branch">
+        <p class="lane">POSITIONING BRANCH</p>
+        <div class="box b"><h3>Market trends</h3><p>14-day windows: which desires and positions are rising. 517 Reels, 37 creators.</p><p class="n">Trend weight on test picks is 0, so it changes nothing</p></div>
+        <div class="box y"><h3>Market bot cards</h3><p>One card per creator: desire, persona, face. 43 cards.</p><p class="n">Only 4 count: the accuracy check is at 67% (needs 80%)</p></div>
+        <div class="box r"><h3>Competitor reads card <span class="pill pr">bug</span></h3><p>A code bug (66 errors in 3 days) stops it refreshing; stuck since Oct 29.</p></div>
+        <div class="box"><h3>ICP + position</h3><p>ICP-01 and POS-01, unchanged since Oct 26. Every Reel is judged against them.</p></div>
+      </div>
+      <div class="branch">
+        <p class="lane">CLUSTER BRANCH</p>
+        <div class="box y"><h3>Analyst sorts, one Reel at a time</h3><p>Cards of 15. Each Reel gets a fit per cluster, a US score and its own pattern name. Views carry zero weight.</p><p class="n">45 / 126 / 482 read in 1 / 3 / 7 days · auto re-wake loop stopped Nov 18</p></div>
+        <div class="box r"><h3>New cluster birth <span class="pill pr">weak</span></h3><p>Two makers: the Analyst path (3 Reels, 2 creators, grouped by name, no second check) and a Gemini path (with checks). The "join similar names" step never matches anything.</p><p class="n">23 created · 0 ever joined</p></div>
+        <div class="box r"><h3>Passed Reels stranded <span class="pill pr">no owner</span></h3><p>Rules disagree on who adds passed Reels to the library (Elle, the Strategist, or nobody). Auto-add is off.</p><p class="n">60 passed Reels waiting, 14 of them for new clusters</p></div>
+        <div class="box r"><h3>Supply gate <span class="pill pr">0 ready</span></h3><p>A first test needs 14 sources (fit 60+, US 60+). Some files say 6. New clusters get no extra reads and no assigned creators.</p><p class="n">C5 109 usable · C2 66 · every new cluster 0–1</p></div>
+      </div>
+    </div>
+    <div class="arrow">▼ REJOIN</div>
+    <div class="row">
+      <div class="box r"><h3>First test (Stage A) <span class="pill pr">starved</span></h3><p>Nothing new to test. Only the old repair test runs.</p></div>
+      <div class="box y"><h3>Stage B → Production</h3><p>Can only grow from first-test passes. Only C2 and C5 run today.</p></div>
+      <div class="box r"><h3>Reads <span class="pill pr">offline</span></h3><p>The Insights phone hasn't read in 13 days, so no test can be judged either way.</p></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h2">
+  <h2 id="h2">Every break, and who fixes it</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Break</th><th>Evidence</th><th>Fix</th><th>Who</th></tr></thead>
+    <tbody>
+      <tr><td>Gemini credits ran out</td><td>626 labels failed "prepaid credits depleted"</td><td>Top up Gemini; raise the label cap to clear the 444</td><td><span class="pill py">you (payment)</span></td></tr>
+      <tr><td>Label cap never restored</td><td>Restore timer switched itself off</td><td>Set a fixed daily label budget sized to 20 creators a week</td><td><span class="pill pg">me</span></td></tr>
+      <tr><td>Competitor card bug</td><td>66 errors in 3 days</td><td>One-line code order fix, with a test</td><td><span class="pill pg">me</span></td></tr>
+      <tr><td>Similar-name join is dead</td><td>Splits on "_", names use spaces · 0 joins ever</td><td>Fix the split; then merge by structure, not by name</td><td><span class="pill pg">me</span></td></tr>
+      <tr><td>Analyst re-wake loop stopped</td><td>Stopped Nov 18 after 2 stalls · 236 waiting</td><td>Re-arm with a daily stall reset</td><td><span class="pill pg">me</span></td></tr>
+      <tr><td>Extra reads ignore their cap</td><td>30/day go out against a cap of 6 · 98% to C5</td><td>Enforce the cap; reserve a share for new clusters</td><td><span class="pill pg">me</span></td></tr>
+      <tr><td>Passed Reels stranded</td><td>60 passed, nobody adds them</td><td>One owner for "add passed Reel to library"</td><td><span class="pill py">you (rule)</span></td></tr>
+      <tr><td>Two cluster makers, rules disagree</td><td>Analyst path skips the second check the rule asks for</td><td>One maker with one set of checks</td><td><span class="pill py">you (rule)</span></td></tr>
+      <tr><td>6 or 14 sources</td><td>Rules say 6 for a first test; the gate says 14</td><td>Pick one number everywhere</td><td><span class="pill py">you (rule)</span></td></tr>
+      <tr><td>Weekly add-creators reminder</td><td>Monday vs Tuesday, hidden when new clusters exist</td><td>One weekly task: 20 creators, always shown</td><td><span class="pill pg">me</span></td></tr>
+      <tr><td>Creator health half blind</td><td>35 of 53 never checked</td><td>Check all creators from scrape data</td><td><span class="pill pg">me</span></td></tr>
+      <tr><td>Two creator lists, two scrapers</td><td>53 vs 49 creators, different gates</td><td>One list, one scraper</td><td><span class="pill pg">me</span></td></tr>
+      <tr><td>Positioning cards don't count</td><td>39 of 43 excluded, accuracy 67% &lt; 80%</td><td>Gold re-check of persona reads</td><td><span class="pill pb">Market bot</span></td></tr>
+      <tr><td>Stale cluster records</td><td>Archived clusters still marked live; C1 tested while retired</td><td>Clean the records</td><td><span class="pill pg">me</span></td></tr>
+      <tr><td>Reads offline</td><td>Insights phone 13 days</td><td>Phone back online</td><td><span class="pill py">Elle</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="h3">
+  <h2 id="h3">Redesign: one weekly loop, two batch readers, two banks</h2>
+  <div class="chain">
+    <div class="row">
+      <div class="box g"><h3>1 · You add 20 new creators a week</h3><p>Across all niches, one HUD task every Monday. Each gets a niche tag. They join everyone already watched: the list only grows.</p></div>
+      <div class="box g"><h3>2 · Every creator keeps being re-scraped</h3><p>Old and new, about every 72 h: new Reels with all frames, audio, subtitles, views and outlier score, plus her profile (grid, pins, highlights, bio, link, Stories).</p></div>
+      <div class="box y"><h3>3 · Creators have a life cycle</h3><p>New → active → quiet (no new Reels in 30 days) → dropped. Quiet and dropped ones stop costing scrapes; you see who dropped.</p></div>
+    </div>
+    <div class="arrow">▼ EVERY WEEK, ONE BATCH OF ALL NEW REELS FROM ALL CREATORS</div>
+    <div class="tw"><table>
+      <thead><tr><th>Each new Reel can…</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td>Feed a bank cluster</td><td>It joins that cluster as a source; the cluster's stock and weekly flow go up. Production clusters get refilled from every creator, not just a few.</td></tr>
+        <tr><td>Show a new pattern trending</td><td>Several creators start posting the same new structure with high views: it goes on the watch list and climbs toward the volume gate week by week.</td></tr>
+        <tr><td>Duplicate something</td><td>Every week the whole bank is checked for clusters that are the same structure; duplicates merge (sources and results combined, nothing lost).</td></tr>
+        <tr><td>Move a creator's positioning</td><td>Reader B re-reads a creator when her grid, bio or cluster mix changes, so the positioning bank stays current.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tw"><table>
+      <thead><tr><th>Scale check (starting guesses)</th><th>Week 1</th><th>Week 12</th></tr></thead>
+      <tbody>
+        <tr><td>Creators watched</td><td>73</td><td>about 290 (minus dropped)</td></tr>
+        <tr><td>New Reels a week (about 5 per creator)</td><td>about 365</td><td>about 1,450</td></tr>
+        <tr><td>Labels a week (Gemini)</td><td>about $2–3</td><td>about $5–13</td></tr>
+        <tr><td>Outliers read in the big batch (3× views, ~15%)</td><td>about 55</td><td>about 220</td></tr>
+        <tr><td>Scrape capacity today (3 creators per run, every 10 min)</td><td colspan="2">about 430 creator scrapes a day, enough for 290 creators every 72 h</td></tr>
+      </tbody>
+    </table></div>
+    <div class="arrow">▼ TWO READERS, EACH LOOKS AT THE WHOLE WEEK AT ONCE, NEVER ONE REEL AT A TIME</div>
+    <div class="split">
+      <div class="branch">
+        <p class="lane">READER A · PATTERNS → CLUSTER BANK</p>
+        <div class="box g"><h3>Read the week's outliers as one big batch</h3><p>Every Reel at 3× its creator's usual views, from all creators at once, with all frames, audio and subtitles side by side.</p></div>
+        <div class="box g"><h3>Map repeatable patterns</h3><p>Group by structure (situation, central action, hook, format, payoff), not by a name. Same as a bank cluster → it joins that cluster and adds to its volume.</p></div>
+        <div class="box g"><h3>Volume gate before it enters the bank</h3><p>18+ usable sources · 4+ new a week over 4 weeks · 5+ creators. One-off patterns stay on a watch list until they show volume.</p></div>
+      </div>
+      <div class="branch">
+        <p class="lane">READER B · ACCOUNTS → POSITIONING BANK</p>
+        <div class="box b"><h3>Read each creator as one batch</h3><p>Her grid, highlights, pinned posts, bio, link, Stories, plus the mix of clusters her Reels fall into.</p></div>
+        <div class="box b"><h3>Map her persona in two parts</h3><p><b>Reel side</b> (earns the profile visit): face and body, outfit and hair, which clusters she runs. <b>Profile side</b> (earns the link tap): bio, pins, highlights, Stories, link and call to action.</p></div>
+        <div class="box b"><h3>Position + proof</h3><p>Persona, face/body and position, each with cited evidence, views kept apart from outliers. Groups of creators that share a position become a bank entry.</p></div>
+      </div>
+    </div>
+    <div class="arrow">▼ THE BATTLEFIELD: CLUSTER BANK × POSITIONING BANK</div>
+    <div class="tw"><table>
+      <thead><tr><th>Cluster (bank)</th><th>Scarlett · everyday crush</th><th>Vivian · (position TBD)</th><th>Next model</th></tr></thead>
+      <tbody>
+        <tr><td>Direct everyday address</td><td><span class="pill pg">✓ main posting</span></td><td><span class="pill pb">○ not tried</span></td><td><span class="pill pb">○</span></td></tr>
+        <tr><td>Near-stranger or neighbor</td><td><span class="pill pg">✓ main posting</span></td><td><span class="pill pb">○ not tried</span></td><td><span class="pill pb">○</span></td></tr>
+        <tr><td>A cluster that failed with Scarlett</td><td><span class="pill pr">✗ failed here</span></td><td><span class="pill pb">○ still open</span></td><td><span class="pill pb">○</span></td></tr>
+        <tr><td>New bank cluster (passed the volume gate)</td><td><span class="pill py">→ next first test</span></td><td><span class="pill pb">○</span></td><td><span class="pill pb">○</span></td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Every test fills one square: this cluster with this model and position. A fail never removes a cluster from the bank.</p>
+    <div class="row">
+      <div class="box g"><h3>First test only from the bank</h3><p>Nothing low-volume gets tested, so Stage B and main posting never run dry.</p></div>
+      <div class="box g"><h3>Learn</h3><p>Results per square tune Reader A's scores (which patterns pass) and Reader B's map (which positions win visits and taps).</p></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h5">
+  <h2 id="h5">Places that kill a cluster for every model (break your rule)</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Where</th><th>What it does today</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><td>Test planner (built Nov 24)</td><td>Any model's test marks a cluster "tested before" for everyone</td><td>Block only for the model it was tested with</td></tr>
+      <tr><td>Autopilot rule R2</td><td>A failed first test "parks" the cluster, no model attached</td><td>Park only that cluster × model square</td></tr>
+      <tr><td>Nov 13 retire</td><td>15 clusters archived for everyone</td><td>Back into the bank as "failed with Scarlett", if they pass the volume gate</td></tr>
+      <tr><td>First-test hold list</td><td>15 older clusters blocked for everyone</td><td>Hold per model</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="h4">
+  <h2 id="h4">Your calls</h2>
+  <div class="asks">
+    <div class="ask"><b>1 · Top up Gemini credits</b><p>Frames and transcripts for both readers come from labels, which are down. <span class="rec">Needed before anything else.</span></p></div>
+    <div class="ask"><b>2 · Volume gate: 18 sources · 4+ new a week · 5+ creators</b><p>From main posting's 14 Reels a week and 4 uses per source. <span class="rec">My pick: yes, tune after the first month.</span></p></div>
+    <div class="ask"><b>3 · Who adds passed Reels to the library</b><p>60 passed Reels sit unused. <span class="rec">My pick: automatic, Elle can undo.</span></p></div>
+    <div class="ask"><b>4 · Batch readers replace the one-Reel-at-a-time path</b><p>Reader A for patterns, Reader B for accounts, weekly. <span class="rec">My pick: yes.</span></p></div>
+    <div class="ask"><b>5 · Apify for profiles</b><p>Reader B needs grids and highlights for 20 new creators a week; today only the old watchlist scraper takes profile shots, and Apify (profiles, highlights) has no token. <span class="rec">Your call: add the token, or I extend the burner scraper to profiles.</span></p></div>
+  </div>
+  <p class="note">Checked against the code and playbooks: the Market bot already reads each creator's grid, pins, bio, link and Reels, and cites surfaces reel / grid / pin / bio / highlight / story. The two-part persona matches your Nov 23 rule: in the Reel, face/body and outfit/hair decide profile visits; bio, profile and Stories decide the link tap. Live counts are from this morning; the gate numbers come from the posting rule, the 5-creator bar is a starting guess.</p>
+</section>
+</div>

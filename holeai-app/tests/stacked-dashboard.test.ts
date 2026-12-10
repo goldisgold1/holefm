@@ -201,3 +201,16 @@ test("the list sync never throws away a reply waiting in another chat (owner 202
     assert.equal(f.store.get<any>("job",jobId).status,"scheduled","a list change for other fans leaves this reply alone");
   }finally{await f.close();}
 });
+
+test("turning the AI on for one fan while it is on for every fan keeps it on for everyone (owner 2026-11-25: lodge_lizard_7720)",async()=>{
+  const f=await fixture();try{
+    await f.call("GET","/api/stacked/accounts");
+    f.sync.saveConfig({liveSend:true,pilotFanUserIds:[]});
+    await f.call("POST",`${P}/fans/fan_a/pilot`,{on:true});
+    assert.deepEqual(f.sync.config().pilotFanUserIds,[],"the list stays empty = every fan");
+    assert.equal(f.sync.config().liveSend,true);
+    f.sync.saveConfig({pilotFanUserIds:["fan_a"]});
+    await f.call("POST",`${P}/fans/fan_b/pilot`,{on:true});
+    assert.deepEqual(f.sync.config().pilotFanUserIds,["fan_a","fan_b"],"a real pilot list still grows");
+  }finally{await f.close();}
+});

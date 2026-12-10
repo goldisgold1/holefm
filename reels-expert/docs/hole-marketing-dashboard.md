@@ -48,7 +48,7 @@ description: Operate the hole.fm Marketing dashboard (reels-expert repo, live on
 
 
 
-> Stage B and C2 use the same 3 x 2 design (repair cap 18); the attention baseline is the 6 Qualification Reels. Production: 1 Normal Reel per fresh EC;
+> Stage B and C2 use the same 3 x 2 design (repair cap 12 Reels: Stage A 6 + one US repair 6, R-REPAIR; was 18); the attention baseline is the 6 Qualification Reels. Production: 1 Normal Reel per fresh EC;
 
 
 

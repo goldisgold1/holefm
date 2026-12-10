@@ -9,10 +9,15 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import marshal
 import os
 import re
 import stat
+import sys
 import tempfile
+import threading
+import time
+import types
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
@@ -40,7 +45,7 @@ CHECKS = (
     ("insights_ready", "Insights available; reach, organic US and profile visits can be recorded", "account", "build"),
     ("tracking_ready", "Tracking IDs, attribution and metrics record are ready", "account", "build"),
     ("existing_inputs", "Reuse approved Position/Brand Core and reviewed references/Reel Intelligence", "qualification", "build"),
-    ("cluster_format", "Fixed Strategy Cluster × Format and rationale recorded", "qualification", "build"),
+    ("cluster_format", "Fixed vertical × Format and rationale recorded", "qualification", "build"),
     ("qualification_matrix", "Approved qualification matrix recorded (per the Test design setting)", "qualification", "build"),
     ("schedule_read_ages", "Posting schedule and read ages declared", "qualification", "build"),
 )
@@ -86,7 +91,7 @@ def _fallback_profiles():
     return list(C.get("funnels.profiles", []) or [])
 
 
-def _registry(fallback=None):
+def _registry_read(fallback=None):
     try:
         exists = _path().exists()
         value = (json.loads(_path().read_text(encoding="utf-8")) if exists else
@@ -104,15 +109,96 @@ def _registry(fallback=None):
             for row in rows:
                 if _marked(row):
                     row["fresh_setup"] = None
-        return copy.deepcopy(value)
+        return value if exists else copy.deepcopy(value)   # L43: a fresh json.loads needs no deep copy
     except (OSError, ValueError, TypeError) as exc:
         raise Error("Account registry cannot be read safely", "STORE_UNAVAILABLE", 409) from exc
 
 
-@serialized
+# speed2-1203 (40-account stress test, Dec 3): funnels.profile() re-parsed the whole accounts.json on every call
+# (once per Test in _account_usr_history: 20% of slot_plan at 40 accounts). Reads stay lock-free and never stale (L43).
+# One parse per process while the file is unchanged, the same rule as state.py's campaigns memo:
+# - keyed on (path, device, inode, size, mtime_ns, ctime_ns). Any write changes ctime (os.replace also the inode) and ctime cannot
+#   be set back, so a changed file is always re-read;
+# - stored only when the file did not change while being read and has been still for _MEMO_SETTLE_S (two writes in one clock tick
+#   cannot hide);
+# - _registry() hands every caller its own copy (marshal of plain JSON values), exactly like a fresh json.loads, so a writer
+#   that edits what it got cannot touch the memo; read_profile() copies only the row asked for;
+# - it lives in sys.modules, so `fresh_accounts` and `core.fresh_accounts` in one process share one parse.
+_ACCOUNTS_MEMO = sys.modules.setdefault(
+    "_reels_accounts_memo", types.SimpleNamespace(key=None, blob=None, shared=None, lock=threading.Lock()))
+_MEMO_SETTLE_S = 1.0
+
+def _memo_key(path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None, None
+    return (str(path), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns), st
+
+
+def _registry_blob(fallback=None):
+    """(blob, value): blob = the memo's marshal of accounts.json as it is on disk now (value None), or (None, a fresh read)."""
+    path = _path()
+    key, st = _memo_key(path)
+    if key is not None:
+        with _ACCOUNTS_MEMO.lock:
+            if _ACCOUNTS_MEMO.key == key:
+                return _ACCOUNTS_MEMO.blob, None
+    value = _registry_read(fallback)
+    after, _ = _memo_key(path)
+    if key is None or after != key or time.time() - st.st_ctime_ns / 1e9 < _MEMO_SETTLE_S:
+        return None, value            # missing (config fallback), changed while reading, or still being written: no memo
+    try:
+        blob = marshal.dumps(value)
+    except ValueError:                # not plain JSON values
+        return None, value
+    with _ACCOUNTS_MEMO.lock:
+        _ACCOUNTS_MEMO.key, _ACCOUNTS_MEMO.blob, _ACCOUNTS_MEMO.shared = key, blob, None
+    return None, value
+
+
+def _registry(fallback=None):
+    blob, value = _registry_blob(fallback)
+    return marshal.loads(blob) if blob is not None else value
+
+
+def _shared_rows(fallback=None):
+    """(rows, shared): the memo's one parsed profile list (READ ONLY) when it holds the file as it is now, else a fresh read."""
+    blob, value = _registry_blob(fallback)
+    if blob is None:
+        return value["profiles"], False
+    memo = _ACCOUNTS_MEMO
+    with memo.lock:
+        if memo.shared is None or memo.shared[0] is not blob:
+            memo.shared = (blob, marshal.loads(blob)["profiles"])
+        return memo.shared[1], True
+
+
+def read_profile(profile_id, fallback=None):
+    """speed2-1203: the one account row with this id (a private copy), or None. Same data as read_profiles(); copies one row."""
+    if read_profiles is not _read_profiles_real or _registry is not _registry_real:
+        return next((row for row in read_profiles(fallback) if row.get("id") == profile_id), None)   # a test replaced a reader
+    rows, shared = _shared_rows(fallback)
+    row = next((row for row in rows if row.get("id") == profile_id), None)
+    return marshal.loads(marshal.dumps(row)) if shared and row is not None else row
+
+
+def profiles_shared(fallback=None):
+    """speed2-1203: every account row as ONE list shared by readers in this process. READ ONLY: never change what it returns
+    (read_profiles() gives a private copy)."""
+    if read_profiles is not _read_profiles_real or _registry is not _registry_real:
+        return read_profiles(fallback)
+    return _shared_rows(fallback)[0]
+
+
+# L43 (2026-11-06, Vincent: "Ok do it"): reads are lock-free. Writes replace accounts.json atomically (os.replace), so a
+# read sees one whole committed file; taking the exclusive campaigns lock here made every reader queue behind slow writers.
 def read_profiles(fallback=None):
     """Read disk on every call; a stale cached config cannot erase or bypass Fresh."""
     return _registry(fallback)["profiles"]
+
+
+_read_profiles_real, _registry_real = read_profiles, _registry
 
 
 def _write(value):
@@ -347,8 +433,7 @@ def _view(profile, now=None):
             "history": copy.deepcopy(setup.get("history") or []), "sources": SOURCES}
 
 
-@serialized
-def view(profile_id):
+def view(profile_id):   # L43: read-only, lock-free like read_profiles
     return _view(_profile(_registry(), profile_id))
 
 

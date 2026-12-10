@@ -87,7 +87,22 @@ OWNER_V225 = ('Vincent 2026-10-28 22:36 ICT "Lets hardwire these new stuff with 
 # v225 owner rules (Vincent 22:05-22:32 ICT); doc values, not gates on any Test
 BANK = {"min": 3, "max": 6}
 DESIRE = {"validated_clusters": 2, "weak_clusters": 3, "fair_reels": 6, "fair_reach": 3000}
-POS = {"clusters": 2, "pvr": 2.5, "reach": 3000}
+POS = {"clusters": 2, "pvr": 2.5, "reach": 3000}   # pvr = the target; judge-1203: the band (fit_ladder.VISIT_BAND) decides
+import fit_ladder as _FL  # noqa: E402  judge-1203 part 3
+
+
+def pos_split(passing: list) -> tuple:
+    """judge-1203 part 3 (Vincent Dec 3 "it should be at 2.5% but if its around 2% its fine ... below like 1.5% then theres a problem"):
+    (read, ok, problem, watch) of the passing clusters. A read counts only with 3,000+ reach; ok = 2%+ (target or fine); problem =
+    under 1.5%; watch = 1.5-2% (counts neither way)."""
+    read, hi, lo, watch = [], [], [], []
+    for c in passing or []:
+        b = _FL.visits_band(c.get("pvr"), c.get("pvr_reach"), POS["reach"])
+        if not b["counts"]:
+            continue
+        read.append(c)
+        (hi if b["ok"] else lo if b["problem"] else watch).append(c)
+    return read, hi, lo, watch
 POS_IDS = ("POS-01", "POS-02")
 STAGE_A = ("stage_a", "usr_repair")
 PASS_RESULTS = ("A_PASS", "B_PASS")
@@ -122,6 +137,12 @@ def _empty() -> dict:
                                     "note": "every tested cluster without a confirmed POS-02 tag"},
                          "POS-02": {"id": "POS-02", "state": "none"}},
             "model_flag": None, "owner_words_v225": OWNER_V225}
+
+
+def readable() -> bool:
+    """poscards-1122: load() turns a permission error into an empty store; callers that decide work from it (market_bot.due)
+    ask this first and fail closed. Missing = readable (an empty store is the truth then)."""
+    return not STORE.exists() or os.access(STORE, os.R_OK)
 
 
 def load() -> dict:
@@ -194,9 +215,31 @@ def _line(v, n) -> str:
 
 
 # ---------------------------------------------------------------- inputs
+DS_TTL = 60          # mapload-1121: seconds the market dataset is reused
+_DS_MEMO: dict = {}
+_DS_LOCK = __import__("threading").Lock()
+_clock = __import__("time").monotonic
+
+
 def _dataset() -> dict:
+    """mapload-1121 (measured Nov 21): the Tests board rebuild asked for this once per ranked cluster, each time globbing every
+    media folder, and the Battle map / Stage A page waited minutes behind it. Read at most once a minute; readers never change it."""
+    with _DS_LOCK:
+        hit = _DS_MEMO.get("d")
+        if hit and _clock() - hit[0] < DS_TTL:
+            return hit[1]
     import cluster_intelligence as CI
-    return CI.dataset()
+    import vertical_id as _VID
+    d = dict(CI.dataset())
+    cl_list = list(d.get("clusters") or [])
+    have = {c.get("id") for c in cl_list if isinstance(c, dict)}
+    for vid, v in _VID.approved_verticals().items():
+        if vid not in have:
+            cl_list.append({"id": vid, "label": v.get("name") or vid, "dna": {"format": v.get("format"), "desire": v.get("desire"), "bit": v.get("bit")}})
+    d["clusters"] = cl_list
+    with _DS_LOCK:
+        _DS_MEMO["d"] = (_clock(), d)
+    return d
 
 
 def _staged() -> dict:
@@ -239,12 +282,16 @@ def _read_state(rec: dict | None, fp: str) -> str:
     return "current" if rec.get("fingerprint") == fp else "stale"
 
 
-def competitors() -> dict:
-    """Every competitor we hold material on: the staged research list + creators with analysed Reels. processable = 3+ Reels."""
+def competitors(include_retired: bool = False) -> dict:
+    """Every competitor we hold material on: the staged research list + creators with analysed Reels. processable = 3+ Reels.
+    legacy-1112: a competitor Vincent / Elle retired is left out unless include_retired (its old read stays as history)."""
     data, staged, d = _dataset(), _staged(), load()
+    gone = set() if include_retired else retired_handles(d)
     by = _reels_by_creator(data)
     rows = []
     for h in sorted(set(staged) | set(by)):
+        if h.lower() in gone:   # legacy-1112
+            continue
         reels, st = by.get(h, []), staged.get(h)
         fp = fingerprint(h, reels, st)
         rec = d["reads"].get(h)
@@ -342,6 +389,19 @@ def prep(handle) -> dict:
                     " Reel traits (gaze, talking head) are cluster traits, not her desire. Low US% is a USR package, never ICP.")}
 
 
+def check_read_persona(text) -> str:
+    """poscards-1122 Task 8: pos.persona of a competitor read is empty or a codebook persona (key or label, any case) ->
+    that value's label. Anything else is refused with the allowed values (state/playbooks/codebook.md)."""
+    try:
+        import positioning_values as PV
+    except ImportError:
+        from core import positioning_values as PV  # type: ignore
+    try:
+        return PV.check_read_persona(text)
+    except PV.PC.Refused as e:   # the codebook module PV itself loaded (one class, whatever the import path)
+        raise Refused(f"pos.persona: {e}") from None
+
+
 # ---------------------------------------------------------------- 1. save the Analyst's read
 def read_save(handle, read: dict, *, fingerprint_seen: str, by: str, request_id: str, reason: str = "") -> dict:
     if not isinstance(read, dict):
@@ -363,6 +423,7 @@ def read_save(handle, read: dict, *, fingerprint_seen: str, by: str, request_id:
     pos = read.get("pos") or {}
     if not isinstance(pos, dict) or len(_line(pos.get("remembered_for"), 300)) < 8:
         raise Refused("pos.remembered_for: what she is remembered for (8+ characters)")
+    pos = dict(pos, persona=check_read_persona(pos.get("persona")))   # poscards-1122 T8: a codebook persona or nothing
     ids = {str(r.get("content_id")) for r in reels}
     ev = []
     for x in read.get("evidence_reel_ids") or []:
@@ -406,8 +467,16 @@ def bank(d: dict | None = None, data: dict | None = None) -> dict:
     except Exception:
         fps, labels = {}, {}
     groups = {}
+    al = (d.get("market") or {}).get("aliases") or {}   # market-bot-1111: a merged name follows its alias (one thing, one name)
+
+    def _res(k):
+        seen = set()
+        while k in al and k not in seen:
+            seen.add(k)
+            k = al[k]
+        return k
     for h, r in d["reads"].items():
-        k = r.get("group_key") or group_key(r.get("desire_group"))
+        k = _res(r.get("group_key") or group_key(r.get("desire_group")))
         g = groups.setdefault(k, {"key": k, "labels": Counter(), "creators": [], "desires": [], "evidence": 0,
                                   "market_clusters": Counter(), "stale": 0})
         g["labels"][r.get("desire_group")] += 1
@@ -418,6 +487,17 @@ def bank(d: dict | None = None, data: dict | None = None) -> dict:
         g["market_clusters"].update(r.get("evidence_clusters") or {})
         if fps and fps.get(h) != r.get("fingerprint"):
             g["stale"] += 1
+    for h, c in ((d.get("market") or {}).get("cards") or {}).items():   # market-bot-1111: the Market bot's cards count; pending never
+        if c.get("group_pending") or not c.get("group_key") or ("@" + h) in sum((g["creators"] for g in groups.values()), []):
+            continue
+        k = _res(c["group_key"])
+        g = groups.setdefault(k, {"key": k, "labels": Counter(), "creators": [], "desires": [], "evidence": 0,
+                                  "market_clusters": Counter(), "stale": 0})
+        g["labels"][c.get("desire_group")] += 1
+        g["creators"].append("@" + h)
+        g["desires"].append({"handle": "@" + h, "core_desire": c.get("core_desire"), "confidence": c.get("confidence"),
+                             "remembered_for": c.get("remembered_for"), "source": "market card"})
+        g["evidence"] += len(c.get("evidence") or [])
     tags = d.get("cluster_desires") or {}
     out = []
     for k, g in groups.items():
@@ -755,10 +835,10 @@ def model_flag_answer(answer: str, *, owner_words: str, by: str, request_id: str
 
 # ---------------------------------------------------------------- 7. per-cluster evidence + desire / POS status
 def _cluster_of(t: dict):
+    import vertical_id as _VID
     sc = t.get("strategy_cluster")
     v = (sc.get("id") or sc.get("label")) if isinstance(sc, dict) else sc
-    m = re.match(r"^\s*((?:N)?C\d+)\b", str(v or ""), re.I)
-    return m.group(1).upper() if m else None
+    return _VID.norm_id(v)
 
 
 def _f(v):
@@ -791,14 +871,40 @@ def _decision(t: dict):
 _EV_CACHE = {"at": 0.0, "ev": None}
 
 
-def cluster_evidence(tests: list | None = None, verdicts: dict | None = None) -> dict:
+_PP_CACHE = {"at": 0.0, "pp": {}}
+
+
+def _prod_pull() -> dict:
+    """prodpull-1113 (R-PULL-IN-PRODUCTION): the pull read = profile visits / reach over the FIRST window of 9 mature Production
+    Reels, which core/production_health.py computes (windows[0].kpis.pvr). Production verdicts never carry pvr_gate, so without
+    this the pull gauge could never fill. {production test id: (pvr, window end)}. Cached 15 min; any failure = {} (pull unknown)."""
+    import time
+    if time.time() - _PP_CACHE["at"] < 900:
+        return _PP_CACHE["pp"]
+    pp = {}
+    try:
+        import production_health as PH
+        for g in PH.build().get("groups") or []:
+            w = (g.get("windows") or [None])[0] or {}
+            v = _f(((w.get("kpis") or {}).get("pvr") or {}).get("value"))
+            if v is None:
+                continue
+            for tid in g.get("production_test_ids") or []:
+                pp[tid] = (v, str(w.get("to") or ""))
+    except Exception:  # noqa: BLE001  fail safe: no pull number, never a wrong one
+        pp = {}
+    _PP_CACHE.update(at=time.time(), pp=pp)
+    return pp
+
+
+def cluster_evidence(tests: list | None = None, verdicts: dict | None = None, prod_pull: dict | None = None) -> dict:
     """Per cluster (brand level, all accounts): scored reads, max reach, attention / USR / latest PVR, Stage A pass,
     fair low-attention parks, first test date. Read only. Called without arguments: cached 60 s."""
     import time
     if tests is None and verdicts is None:
         if _EV_CACHE["ev"] is not None and time.time() - _EV_CACHE["at"] < 60:
             return _EV_CACHE["ev"]
-        ev = cluster_evidence(*_tests_verdicts())
+        ev = cluster_evidence(*_tests_verdicts(), prod_pull=_prod_pull())
         _EV_CACHE.update(at=time.time(), ev=ev)
         return ev
     tests, verdicts = _tests_verdicts(tests, verdicts)
@@ -809,7 +915,7 @@ def cluster_evidence(tests: list | None = None, verdicts: dict | None = None) ->
         if not cl or t.get("evidence_domain") not in (None, "reel") or t.get("ofm_stage") in (None, "account_qualification"):
             continue
         c = per.setdefault(cl, {"cluster": cl, "tests": [], "scored_tests": [], "reach": 0.0, "attention_pass": False,
-                                "usr": None, "pvr": None, "pvr_reach": None, "pvr_test": None, "pvr_at": "",
+                                "usr": None, "pvr": None, "pvr_reach": None, "pvr_test": None, "pvr_at": "", "pvr_prod": None, "pvr_prod_at": "",   # pvrprod-1113
                                 "stage_a_pass": [], "fair_low_attention": [], "first": None})
         c["tests"].append(t.get("id"))
         start = _ts(t.get("start") or t.get("created") or "")
@@ -822,6 +928,9 @@ def cluster_evidence(tests: list | None = None, verdicts: dict | None = None) ->
         if stage in STAGE_A and (str(v.get("evidence_result") or "").upper() in PASS_RESULTS or dec in PASS_DECISIONS) \
                 and not t.get("failed"):
             c["stage_a_pass"].append(t.get("id"))
+        _pp = (prod_pull or {}).get(t.get("id"))   # prodpull-1113: the first 9 Production Reels' pull read
+        if _pp and stage == "production" and _pp[1] >= c["pvr_prod_at"]:
+            c.update(pvr_prod=_pp[0], pvr_prod_at=_pp[1])
         if v.get("gate_status") in NOT_SCORED:
             continue
         m = v.get("measurements") or {}
@@ -839,6 +948,9 @@ def cluster_evidence(tests: list | None = None, verdicts: dict | None = None) ->
         when = str(t.get("final_read_at") or t.get("created") or "")
         if pvr is not None and when >= c["pvr_at"]:
             c.update(pvr=pvr, pvr_reach=_f(m.get("pvr_denominator")) or reach, pvr_test=t.get("id"), pvr_at=when)
+        # pvrprod-1113 (R-PULL-IN-PRODUCTION): the pull test reads profile visits from Production only, never a Stage A read
+        if pvr is not None and stage in ("production", "stage_b") and m.get("pvr_gate") and when >= c["pvr_prod_at"]:
+            c.update(pvr_prod=pvr, pvr_prod_at=when)
         # fair test parked on LOW ATTENTION (a USR-only miss never counts against a desire)
         rows = [r for r in ((t.get("qualification_read") or {}).get("rows") or []) if r.get("status") != "removed"]
         parked = (t.get("failed") or t.get("parked") or t.get("next_test_status") == "parked" or dec in ("FAIL", "PARK", "REPLACE")
@@ -917,7 +1029,7 @@ def desire_rows(d: dict | None = None, ev: dict | None = None) -> dict:
                   "rollup": {"reach": int(sum(c["reach"] for c in cl)),
                              "attention_pass": f"{sum(c['attention_pass'] for c in cl if c['tested'])}/{len(tested)}",
                              "usr_max": max(usrs) if usrs else None,
-                             "pvr_passing": [{"cluster": c["cluster"], "pvr": c["pvr"], "reach": c["pvr_reach"]}
+                             "pvr_passing": [{"cluster": c["cluster"], "pvr": c["pvr"], "reach": c["pvr_reach"], "pvr_prod": c.get("pvr_prod")}
                                              for c in cl if c["passed_stage_a"] and c["pvr"] is not None],
                              "pvr_max": max(pvrs) if pvrs else None}}
     for k in (bl.get("approved") or {}).get("retired") or []:
@@ -948,10 +1060,10 @@ def pos_rows(d: dict | None = None, ev: dict | None = None) -> dict:
     for pid in POS_IDS:
         s = sets.get(pid) or {}
         cl = [ev[c] for c in members[pid] if c in ev]
-        passing = [c for c in cl if c["passed_stage_a"]]
-        read = [c for c in passing if c["pvr"] is not None and (c["pvr_reach"] or 0) >= POS["reach"]]
-        hi = [c for c in read if c["pvr"] >= POS["pvr"]]
-        lo = [c for c in read if c["pvr"] < POS["pvr"]]
+        import pos_confirm as _PC   # L23 (Vincent 2026-11-06 "handle l17l23"): a pass counts only once Production holds it
+        passing = [c for c in cl if c["passed_stage_a"] and _PC.status(c["cluster"]) == "confirmed"]
+        awaiting = [c["cluster"] for c in cl if c["passed_stage_a"] and _PC.status(c["cluster"]) != "confirmed"]
+        read, hi, lo, watch = pos_split(passing)   # judge-1203 part 3: the visits band, 3,000+ reach per read
         if pid == "POS-02" and p2.get("state") != "approved":
             status = p2.get("state") or "none"          # none / draft / submitted / rejected: not testing yet
         elif len(hi) >= POS["clusters"]:
@@ -960,9 +1072,10 @@ def pos_rows(d: dict | None = None, ev: dict | None = None) -> dict:
             status = "failed"
         else:
             status = "testing"
-        plain = {"validated": f"validated: {len(hi)} passing clusters at PVR {POS['pvr']}%+",
-                 "failed": f"failed: {len(lo)} passing clusters under PVR {POS['pvr']}% at {POS['reach']:,}+ reach -> POS-02 review",
-                 "testing": f"testing: PVR read on {len(read)} passing cluster(s) ({len(hi)} at {POS['pvr']}%+, {len(lo)} under);"
+        plain = {"validated": f"validated: {len(hi)} passing clusters at PVR {_FL.VISIT_BAND['fine']:g}%+ (target {POS['pvr']}%)",
+                 "failed": f"failed: {len(lo)} passing clusters under PVR {_FL.VISIT_BAND['watch']:g}% at {POS['reach']:,}+ reach -> persona visits test",
+                 "testing": f"testing: PVR read on {len(read)} passing cluster(s) ({len(hi)} at {_FL.VISIT_BAND['fine']:g}%+, {len(lo)} under "
+                            f"{_FL.VISIT_BAND['watch']:g}%, {len(watch)} watch);"
                             f" needs {POS['clusters']} either way",
                  "none": "no POS-02 drafted", "draft": "POS-02 draft (Strategist), not sent to Vincent",
                  "submitted": "POS-02 sent to Vincent: waiting for his decision", "rejected": "POS-02 rejected by Vincent"}.get(status, status)
@@ -973,6 +1086,7 @@ def pos_rows(d: dict | None = None, ev: dict | None = None) -> dict:
                                 for c in passing],
                     "pvr_high": [c["cluster"] for c in hi], "pvr_low": [c["cluster"] for c in lo],
                     "tested": [c["cluster"] for c in cl if c["tested"]],
+                    "awaiting_production_confirmation": awaiting,
                     "attention_pass": [c["cluster"] for c in cl if c["attention_pass"]],
                     **{k: s.get(k) for k in ("label", "hypothesis", "bio", "grid", "stories", "version", "by", "at", "decision")
                        if s.get(k) is not None}}
@@ -1166,6 +1280,11 @@ def _wanted(d: dict, st: dict) -> dict:
                         + "\nFlag only: no bot edits ICP / POS / Brand Core / the model and nothing runs by itself. The"
                           " Strategist drafts what to question. Your answer (own words) is recorded by the Chief of Staff with"
                           " marketing_model_flag_answer. Dashboard: #desire.")}
+    try:   # [PC Claude 2026-11-07 trends] ONE weekly proposal from the Sourcing trends (core/market_trends.py); a card, never an approval
+        import market_trends as MT
+        out.update(MT.weekly_card(d))
+    except Exception:  # noqa: BLE001
+        pass
     for v in out.values():
         v.update(kind="custom", owner="you", scheduled_date=today, links={})
         v["title"], v["details"] = v["title"][:200], v["details"][:7900]
@@ -1241,6 +1360,9 @@ def _close_evidence(key: str, d: dict) -> str:
         rec = a.get("decision") if a.get("version") and f"v{a['version']}" == key.split(":")[1] else rj.get("decision")
     elif kind == "pos02":
         rec = ((d.get("pos_sets") or {}).get("POS-02") or {}).get("decision")
+    elif kind == "trend":   # [PC Claude 2026-11-07 trends]
+        return (f"Weekly market-trend proposal {key.split(':', 1)[1]} closed at the week's end. Nothing was approved automatically; a"
+                " bank change goes through marketing_desire_bank_propose / _decide, a POS-02 draft through marketing_pos02_draft_save.")
     else:
         rec = d.get("model_flag")
     if rec:
@@ -1311,6 +1433,15 @@ def _analyst_patch(rows: list, counts: dict) -> dict:
                         " updates its list by itself and closes when no competitor is due.\nDue now:\n" + lines + more)[:7900]}
 
 
+def market_owns() -> bool:
+    """market-align-1112: True once the Market bot owns competitor reads (state/market_owner.json, written by the v253 switch and
+    removed by its rollback). Then the Analyst's competitor card closes and no new one opens: one reader of the market."""
+    try:
+        return (json.loads((STATE / "market_owner.json").read_text(encoding="utf-8")) or {}).get("owner") == "market"
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def sync_analyst_card(dry: bool = False) -> list:
     """Keep ONE open Analyst card while competitor reads are due; refresh its counts/list; close it when none is due."""
     import work_planning as WP
@@ -1334,7 +1465,8 @@ def sync_analyst_card(dry: bool = False) -> list:
             c.update(status="closed", closed_at=_now())
             task = None
     patch = _analyst_patch(rows, counts)
-    if counts.get("due"):
+    owned = market_owns()   # market-align-1112
+    if counts.get("due") and not owned:
         if task is None:
             from zoneinfo import ZoneInfo
             today = datetime.now(ZoneInfo("Asia/Bangkok")).date().isoformat()
@@ -1356,8 +1488,10 @@ def sync_analyst_card(dry: bool = False) -> list:
         acts.append(("close", ANALYST_KEY, c["task_id"]))
         if not dry:
             apply("status", task_id=c["task_id"], patch={"status": "done", "done_evidence":
-                  f"No competitor read due: {counts.get('read_current', 0)}/{counts.get('processable', 0)} processable"
-                  " competitors have a current Grok Analyst read (server check)."},
+                  ("Competitor reads moved to the Market bot (market cards + weekly memo), Vincent Nov 11-12; nothing left for the Analyst."
+                   if owned else
+                   f"No competitor read due: {counts.get('read_current', 0)}/{counts.get('processable', 0)} processable"
+                   " competitors have a current Grok Analyst read (server check).")},
                   request_id=f"v226-competitor-reads-done-{time_key()}", reason="v226: every processable competitor read")
             c.update(status="closed", closed_at=_now())
     if not dry and c:
@@ -1395,6 +1529,55 @@ def init() -> dict:
         os.replace(name, LOCK)
         made.append(LOCK.name)
     return {"created": made}
+
+
+# ------------------------------------------------------------------ legacy-1112: older competitors not on Sourcing
+def retired_handles(d: dict | None = None) -> set:
+    d = d if d is not None else load()
+    return set(((d.get("market") or {}).get("retired_competitors") or {}).keys())
+
+
+def legacy_rows(rows: list, watched: set, retired: set, cards: dict | None = None) -> list:
+    """Pure. The competitors we hold material on that are NOT on the Sourcing watch list and not retired: Vincent / Elle decide."""
+    out = []
+    for r in rows:
+        h = str(r.get("handle") or "").lstrip("@").lower()
+        if not h or h in watched or h in retired:
+            continue
+        c = (cards or {}).get(h) or {}
+        out.append({"handle": h, "followers": c.get("followers"), "analysed_reels": r.get("analysed_reels"),
+                    "desire": r.get("core_desire") or r.get("desire_group"), "read": r.get("read"), "read_at": r.get("read_at")})
+    out.sort(key=lambda x: (-(x["analysed_reels"] or 0), x["handle"]))
+    return out
+
+
+def legacy(watched: set) -> dict:
+    d = load()
+    try:
+        import state as S
+        cards = {k.lstrip("@").lower(): v for k, v in (S.get_competitors().get("accounts") or {}).items()}
+    except Exception:  # noqa: BLE001
+        cards = {}
+    rows = legacy_rows(competitors(include_retired=True)["competitors"], {w.lower() for w in watched}, retired_handles(d), cards)
+    return {"rows": rows, "retired": sorted(retired_handles(d))}
+
+
+def set_retired(handle: str, on: bool, person: str | None) -> dict:
+    if person not in ("Vincent", "Elle"):
+        raise PermissionError("Only Vincent or Elle retire a competitor.")
+    h = str(handle or "").strip().lstrip("@").lower()
+    if not re.match(r"^[a-z0-9._]{1,40}$", h):
+        raise ValueError("That is not an Instagram handle.")
+    with _flock():
+        d = load()
+        r = d.setdefault("market", {}).setdefault("retired_competitors", {})
+        if on:
+            r[h] = {"by": person, "at": _now()}
+        else:
+            r.pop(h, None)
+        d["history"].append({"at": _now(), "event": "competitor_retired" if on else "competitor_unretired", "handle": "@" + h, "by": person})
+        _dump(d)
+    return {"ok": True, "handle": h, "retired": on}
 
 
 def main(argv=None) -> int:

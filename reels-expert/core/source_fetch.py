@@ -185,7 +185,9 @@ def refresh_cookies(log=print) -> bool:
     """Open the burner briefly, save its Instagram cookies (Netscape format, mode 600), close it again."""
     if COOKIES.exists() and time.time() - COOKIES.stat().st_mtime < COOKIE_MAX_AGE_S:
         return True
-    profile = C.get("adspower.scan_profile")
+    import burner_pool as BP   # Vincent 2026-11-08: rotate burners; the saved cookies come from the next one in turn
+    profile = BP.pick() or C.get("adspower.scan_profile")
+    BP.mark_used(profile)
     if not profile or profile == "k1dsq78p":
         log("no burner scan profile configured (adspower.scan_profile); refusing to use Scarlett's account")
         return False
@@ -207,7 +209,8 @@ def refresh_cookies(log=print) -> bool:
             cookies = ctx.cookies("https://www.instagram.com")
             page.close()
         if not any(c.get("name") == "sessionid" for c in cookies):
-            log("burner is not logged in to Instagram (no sessionid cookie)")
+            BP.report(profile, "login_required")
+            log(f"burner {profile} is not logged in to Instagram (no sessionid cookie)")
             return False
         lines = ["# Netscape HTTP Cookie File"]
         for c in cookies:
@@ -324,6 +327,11 @@ def _run(dry_run=False, only: dict | None = None, log=print) -> list:
             row.pop("last_error", None)
             done.append(k)
             log("fetched", row["url"], "->", dest)
+            try:   # fix1201 frames: the market map's frames are cut from this video (never fails a fetch)
+                import video_frames as VF
+                VF.refresh(row.get("account"), code, dest)
+            except Exception:  # noqa: BLE001
+                pass
         _write_manifest(m)
         if i < len(pending) - 1:
             time.sleep(random.uniform(6, 15))

@@ -130,20 +130,39 @@ def _obs_index():
     return d.get("records") or {}, d.get("by_post") or {}
 
 
-def _ci_row(code):
+def _ci_row(code, reels=None):
     if not code:
         return None
     try:
-        import cluster_intelligence as CI
-        return next((r for r in CI.dataset()["reels"] if r.get("code") == code or _code(r.get("content_id")) == code), None)
+        if reels is None:
+            import cluster_intelligence as CI
+            reels = CI.dataset()["reels"]
+        return next((r for r in reels if r.get("code") == code or _code(r.get("content_id")) == code), None)
     except Exception:
         return None
 
 
-def _card(ec_id):
+def _ci_reels():
+    """[Coder 2026-11-05] one dataset load per board() call"""
     try:
+        import cluster_intelligence as CI
+        return CI.dataset()["reels"]
+    except Exception:
+        return None
+
+
+_CARD_MAP = {"sig": None, "by_id": {}}
+
+
+def _card(ec_id):
+    try:   # [coder-1119 hc] one read of episode_cards.json (10 MB) per file version, not one per card (46 reads = 9 s per board)
         import reel_workspace as RW
-        c = RW.get_card(ec_id)
+        st = RW.CARDS.stat()
+        sig = (st.st_mtime_ns, st.st_size)
+        if _CARD_MAP["sig"] != sig:
+            _CARD_MAP["by_id"] = {row.get("id"): row for row in RW._read()["cards"]}
+            _CARD_MAP["sig"] = sig
+        c = _CARD_MAP["by_id"].get(ec_id)
         if c:
             return c
     except Exception:
@@ -359,10 +378,11 @@ def board(test_id: str) -> dict:
     r = RW.list_cards(test_id=test_id)
     rows = r.get("cards") if isinstance(r, dict) else r
     out = []
+    reels = _ci_reels()   # [Coder 2026-11-05] one dataset load per board() call
     for row in rows or []:
         card = _card(row["id"]) or {}
         src = _source_of(card)
-        ci = _ci_row(src["code"]) or {}
+        ci = _ci_row(src["code"], reels) or {}
         out.append({"ec_id": row["id"], "title": row.get("title") or (card.get("workspace") or {}).get("title"),
                     "status": row.get("status"), "stage": row.get("stage"), "published": row.get("published_count"),
                     "variants": row.get("variant_count"), "hook": ((card.get("dna") or {}).get("hook") or ci.get("hook") or card.get("premise")),

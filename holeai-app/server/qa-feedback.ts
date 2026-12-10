@@ -47,6 +47,8 @@ export function ownerExamples(store:Store,creatorId:string):PlayExample[] {
     const s=f.snapshot,her=f.kind==='flag'?(f.better??'').split(/\n+/).map(l=>l.trim()).filter(l=>l&&!NOTE_LINE.test(l)):s.bubbles;
     if(!her.length||(f.kind==='flag'&&!f.better))return [];
     const own=f.creatorId===creatorId;
+    // PKG5 1130 (Vincent approved, Nov 30; replaces the Oct 12 "update that widely"): each model's writer sees only her own lines.
+    if(!own)return [];
     if(!own){if(!others.has(f.creatorId))others.set(f.creatorId,privateWords(f.creatorId));
       const words=others.get(f.creatorId)!;if(her.some(l=>words.some(w=>new RegExp(`\\b@?${w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b`,'i').test(l))))return [];}
     const fan:string[]=[];for(let k=s.chat.length-s.bubbles.length-1;k>=0&&s.chat[k].role==='fan';k--)fan.unshift(s.chat[k].text);

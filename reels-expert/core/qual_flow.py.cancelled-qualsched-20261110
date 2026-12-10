@@ -1,0 +1,1454 @@
+"""R-QUAL-FLOW: the Qualification flow, one owner + one trigger + one daily nudge per step (PC Claude 2026-11-08).
+
+Owner words, Vincent 2026-11-08 ~12:55 ICT (verbatim):
+  "yeah , it need to plan that into daily planner everyday, for Elles report and my report show qualifacations account status and
+   specifcially for elle and rosie ( rosie have to plan it into the account and setup task, including telling Producer to just put
+   the qualifcations reel batch into the both folder for automatic Qualifcations Test and immedeitely go schedule it reporting to
+   Elle and rosie) , but Rosie have to nudge ellese with daily planner that she have to check off the setup checklist or rosie
+   check for her , then the qualifcations test start itself by having, elle only have to choose which reel to be the
+   qualifcations batch . )"
+Vincent 13:15 ICT: "i want an agent to plan qualifcations ( Rosie ) ..." -> Rosie owns the qualification plan.
+
+The flow (each step: owner / trigger / daily nudge):
+  1 Setup checklist (fresh_accounts, pinned, read only here). Owner Elle; Rosie ticks with her or verifies data herself
+    (marketing_account_setup_update with evidence). Trigger: an account in the portfolio's qualification plan or a spare.
+    Nudge: every ICT day from 07:00 one Rosie one-off (wake_oneoff qualflow-rosie-<date>) + one Daily Planner item for Elle
+    (day_items, merged into her Ops block). Elle's hold (she sets the accounts up herself) is a visible state: Rosie nudges and
+    checks read-only, no bot changes the account, and the batch waits; it ends on Elle's word (Planner button / QUAL_HOLD line).
+  2 Qualification Test: core/auto_tests.py makes the planned card real by itself once fresh_accounts.require_ready passes
+    (hourly). Nothing to do here but show it.
+  3 Batch (Vincent 14:15 ICT: "The reel bathc of qualifcation come from the qualifcations Databank ... add a function for Elle to
+    tick and press "Current Qualifactions Batch Default" so all rosie do is just take that batch and run through both with how
+    many copies base on how many account needed and each account get 1 unique reels ( not the same reels copies) across
+    account"): Elle ticks Reels in the Qualification Databank (HoleBot Review > Qualification, state/qual_bank.json) and
+    presses "Current Qualification Batch Default" -> state/qual_batch_default.json (ordered bank ids, who / when). It stays the
+    default until she sets a new one. Nudge: Elle's daily item + Rosie's note while no default exists.
+  4 BOTH (Rosie's mechanical step, run by the server in her name): for each account that needs qualifying (portfolio plan,
+    setup done or about done: 2 items or less, or its Test is real; no hold) every Reel of the default batch goes through the
+    media tool BOTH folder as its OWN input <bankid>__<account> (id qf-<bankid>__<account>), so each account gets one unique
+    set (batch of 5 x n accounts = n sets of 5; set k = account k; a file never serves two accounts). The automatic carrier
+    (core/media_autoclean.py list/get/sent/put; rows marked kind "qual") drops each into inbox/both and brings _001 back
+    (sha checked against the media-tool registry). Rosie can start an account early with QUAL_BOTH <IG17,..> in a wake ack.
+    Rosie -> Producer: the server files the Producer one-off in Rosie's name (qualflow-producer-<account>-<date>, daily
+    until scheduled) with the account's file list in state/qual_flow.md (HoleBot Shared/holefm-sync/state/qual_flow.md).
+  5 Schedule: the Producer attaches the BOTH files to RVs on the Qualification Test and schedules them at once (reel_post;
+    media gate BOTH-only, R-POST-GATE Analyst read 70+, slot gaps as autopost.next_slot). qual_flow wakes the Analyst for
+    each qualification Reel that still lacks its pre-publish read. When every copy is queued / scheduled, hole.fm reports
+    to Rosie (one-off) and Elle (Daily Planner item). A Producer item open over 24 h -> one COS one-off (oversight).
+  6 Read: the normal R-QUAL read (48 h after the last Reel) and auto_verdict; shown in the block.
+Rosie's plan: her PLAN_ROW qualification rows (core/plan_rows.py, R-STAGE-PLANNERS; Timeline + Calendar) are shown in the block.
+(Older QUAL_PLAN <IG17> <step> <date> lines are still read into plans(), but PLAN_ROW is the one path.)
+Elle's hold lines: QUAL_HOLD <IG17,IG18|all> <on|off> words="<Elle's own words>" (Rosie or the COS, Elle's words verbatim).
+Rosie's early start: QUAL_BOTH <IG17,IG18> (the default batch goes through BOTH for those accounts now; never during a hold).
+
+Files: state/qual_batch_default.json (Elle's default batch), state/qual_flow.json (holds, sets, media, handoffs, plans, nudges,
+log), state/qual_flow_status.json (last build),
+state/qual_flow.md (brief), outputs/qual_flow/ (BOTH copies). Wake caps unchanged (one-off items only; wake_* untouched).
+Run: python -m core.qual_flow run [--dry] | status [--person Elle] | default [--set ids --person Elle] | hold | brief | carrier list
+"""
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+for _p in (str(HERE), str(ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+STATE = Path(os.environ.get("QUAL_FLOW_STATE_DIR") or (ROOT / "state"))     # sandbox: point at a temp copy
+LIVE_STATE = ROOT / "state"
+STORE = STATE / "qual_flow.json"
+DEFAULT_FILE = STATE / "qual_batch_default.json"
+REVIEW_QUAL = "https://bot.holeacquisition.com/review/#qual"
+WORDS_DEFAULT = ('Vincent 2026-11-08 14:15 ICT: "The reel bathc of qualifcation come from the qualifcations Databank that we get from '
+                 'high usr account btw , add a function for Elle to tick and press "Current Qualifactions Batch Default" so all rosie '
+                 'do is just take that batch and run through both with how many copies base on how many account needed and each '
+                 'account get 1 unique reels ( not the same reels copies) across account"')
+NEAR_DONE = 2               # "about to be" set up: this many checklist items (cooldown included) or fewer left
+STATUS = STATE / "qual_flow_status.json"
+BRIEF = STATE / "qual_flow.md"
+LOCK = STATE / ".qual_flow.lock"
+COPY_LOCK = STATE / ".qual_flow_copies.lock"
+ONEOFF = STATE / "wake_oneoff.json"
+ONEOFF_LOCK = STATE / ".wake_oneoff.lock"
+MEDIA_DIR = Path(os.environ.get("QUAL_FLOW_MEDIA_DIR") or (ROOT / "outputs" / "qual_flow"))
+ICT = ZoneInfo("Asia/Bangkok")
+UTC = timezone.utc
+RULE = "R-QUAL-FLOW"
+WORDS = ('Vincent 2026-11-08 ~12:55 ICT: "it need to plan that into daily planner everyday ... rosie have to plan it into the account '
+         'and setup task, including telling Producer to just put the qualifcations reel batch into the both folder for automatic '
+         'Qualifcations Test and immedeitely go schedule it reporting to Elle and rosie ... Rosie have to nudge ellese with daily '
+         'planner that she have to check off the setup checklist or rosie check for her , then the qualifcations test start itself '
+         '... elle only have to choose which reel to be the qualifcations batch"')
+BRIEF_SHARED = "Shared/holefm-sync/state/qual_flow.md"
+NUDGE_FROM_H = 7            # ICT hour the daily nudges start
+PRODUCER_LATE_H = 24        # Producer item open longer -> one COS one-off
+SHORT_MIN = 1064            # 1080p only (media_autoclean.SHORT_MIN)
+PREFIX = "qualflow-"
+# second distinct copy of every Reel (R-QUAL: 3 Reels x 2 versions = 6 per account; COS decision Nov 9). Copy 1 = the bank master through
+# BOTH; copy 2 = qual_bank._make_copy (repurpose + meta clean, zero credits), built by `copies` (own unit, own lock, one ffmpeg at a time).
+COPY_DIR = Path(os.environ.get("QUAL_FLOW_COPY_DIR") or "/var/lib/qual-bank/copies")     # NOT /var/lib/qual-bank/batches (old partial output)
+COPY_CAP = 2                # copies built per `copies` run (TARGET: ~4 min each on the busy box -> a run under ~10 min)
+COPY_MAX_TRIES = 2          # then copy_failed (visible, with its error); a person resets it
+COPY_RETRY_H = 6            # wait between two tries of one copy (never a tight loop)
+STEPS = ("setup", "cooldown", "pick", "both", "schedule", "post", "read")
+LIVE_POST = ("queued", "scheduled", "sent", "published")
+# who does each launch-checklist item (fresh_accounts CHECKS ids), shown as the owner of the step
+ITEM_WHO = {"identity_verified": "Elle", "email_verified": "Elle", "authenticator_2fa": "Elle", "brand_profile": "Elle",
+            "insights_ready": "Elle", "tracking_ready": "Elle", "schedule_read_ages": "Elle", "account_status": "Rosie",
+            "existing_inputs": "Strategist", "cluster_format": "Autopilot", "qualification_matrix": "Autopilot"}
+ZERNIO_ITEMS = ("identity_verified", "insights_ready", "tracking_ready", "schedule_read_ages")
+SHORT = {"identity_verified": "handle", "email_verified": "email", "authenticator_2fa": "2FA", "brand_profile": "profile look",
+         "account_status": "Account Status", "insights_ready": "Insights", "tracking_ready": "tracking", "schedule_read_ages": "schedule",
+         "existing_inputs": "Brand Core reuse", "cluster_format": "cluster", "qualification_matrix": "matrix"}
+
+
+def elle_actions(a: dict) -> list:
+    """Elle's own actions for an account: 'connect Zernio' once (it ticks the Zernio items) + her other items."""
+    miss = [i for i in a["checklist"]["items"] if not i["done"] and i["who"] == "Elle"]
+    out = [f"connect Zernio (ticks {sum(1 for i in miss if i['id'] in ZERNIO_ITEMS)})"] if any(i["id"] in ZERNIO_ITEMS for i in miss) else []
+    return out + [SHORT.get(i["id"], i["label"]) for i in miss if i["id"] not in ZERNIO_ITEMS]
+
+
+def rosie_actions(a: dict) -> list:
+    miss = [i for i in a["checklist"]["items"] if not i["done"] and i["who"] == "Rosie"]
+    return [SHORT.get(i["id"], i["label"]) for i in miss] + ([] if a["cooldown"]["ready"] else ["cooldown start"])
+ITEM_HOW = {"identity_verified": "connect the account to Zernio (then handle, Insights, tracking and schedule tick themselves)",
+            "email_verified": "open the account's inbox once (Email verified)",
+            "authenticator_2fa": "turn on Authenticator 2FA (status only, no codes)",
+            "brand_profile": "profile photo, name and bio match the approved brand",
+            "account_status": "Instagram > Account Status is clean (Pixel status read, else Elle's screenshot)",
+            "insights_ready": "ticks itself once Zernio shows Insights", "tracking_ready": "ticks itself once the Zernio feed is in",
+            "schedule_read_ages": "ticks itself once the account has a Zernio feed",
+            "existing_inputs": "Strategist confirms the approved Position / Brand Core and references are reused",
+            "cluster_format": "ticks itself from the planned Qualification card",
+            "qualification_matrix": "ticks itself from the Test design setting"}
+
+
+# ------------------------------------------------------------------ small helpers
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _iso(d: datetime | None = None) -> str:
+    return (d or _now()).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _ts(v) -> datetime | None:
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=UTC)
+    except (TypeError, ValueError):
+        return None
+
+
+def _ict(v, fmt: str = "%a %d %b %H:%M ICT") -> str:
+    d = _ts(v) if not isinstance(v, datetime) else v
+    return d.astimezone(ICT).strftime(fmt) if d else ""
+
+
+def _load(p: Path, default):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def _save(p: Path, obj) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix="." + p.name + ".", dir=str(p.parent))
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(obj, fh, indent=1, ensure_ascii=False, default=str)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, p)
+
+
+class _Locked:
+    def __init__(self, path: Path = LOCK):
+        self.path = path
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.fh = open(self.path, "a")
+        fcntl.flock(self.fh, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *a):
+        fcntl.flock(self.fh, fcntl.LOCK_UN)
+        self.fh.close()
+
+
+def _empty() -> dict:
+    return {"v": 1, "rule": RULE, "words": WORDS, "holds": {}, "sets": {}, "media": {}, "handoffs": {}, "early": {},
+            "plans": {}, "nudges": {}, "seen_acks": [], "config": {"bank_lineage": True}, "log": []}
+
+
+def store() -> dict:
+    d = _load(STORE, None)
+    if not isinstance(d, dict):
+        d = _empty()
+    for k, v in _empty().items():
+        d.setdefault(k, v)
+    return d
+
+
+def _store_save(d: dict) -> None:
+    d["log"] = (d.get("log") or [])[-300:]
+    d["seen_acks"] = (d.get("seen_acks") or [])[-500:]
+    d["updated_at"] = _iso()
+    _save(STORE, d)
+
+
+def _log(d: dict, **row) -> None:
+    d.setdefault("log", []).append({"at": _iso(), **row})
+
+
+def tag_of(label: str, handle: str = "", pid: str = "") -> str:
+    m = re.search(r"\b(IG|FB)\s?(\d+)\b", str(label or ""))
+    if m:
+        return f"{m.group(1)}{m.group(2)}"
+    m = re.fullmatch(r"ig_(\d+)", str(pid or ""))
+    return f"IG{m.group(1)}" if m else (handle or pid)
+
+
+def _sha(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as fh:
+        while c := fh.read(1 << 20):
+            h.update(c)
+    return h.hexdigest()
+
+
+def _probe(p) -> dict:
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+                        "-of", "json", str(p)], capture_output=True, text=True, timeout=60)
+    j = json.loads(r.stdout or "{}")
+    s = (j.get("streams") or [{}])[0]
+    return {"width": int(s.get("width") or 0), "height": int(s.get("height") or 0),
+            "duration": float((j.get("format") or {}).get("duration") or 0)}
+
+
+# ------------------------------------------------------------------ facts (slow part, built by the timer, cached)
+def _people() -> dict:
+    return {p["id"]: p for p in (_load(LIVE_STATE / "accounts.json", {}) or {}).get("profiles") or [] if isinstance(p, dict) and p.get("id")}
+
+
+def _campaigns() -> list:
+    return [c for c in (_load(LIVE_STATE / "campaigns.json", {}) or {}).get("campaigns") or [] if isinstance(c, dict) and c.get("id")]
+
+
+def _qual_test(pid: str, camps: list) -> dict | None:
+    live = [c for c in camps if c.get("ofm_stage") == "account_qualification" and not c.get("archived") and not c.get("failed")
+            and pid in {c.get("profile_id"), *(c.get("profile_ids") or [])}]
+    return live[-1] if live else None
+
+
+def facts(now: datetime | None = None) -> dict:
+    """Everything the block needs that is slow to read (portfolio, checklists, bank). Read only."""
+    now = now or _now()
+    import portfolio_engine as PE
+    eng = PE.build()
+    plan = eng.get("plan") or {}
+    backup = set(plan.get("backup") or [])
+    people = _people()
+    camps = _campaigns()
+    try:
+        import checklist_auto as CA
+        cl = {a.get("profile_id"): a for a in (CA.all_accounts().get("accounts") or [])}
+    except Exception as exc:  # noqa: BLE001
+        cl, cl_err = {}, f"{type(exc).__name__}: {str(exc)[:160]}"
+    else:
+        cl_err = None
+    try:
+        import fresh_accounts as FA
+    except Exception:  # noqa: BLE001
+        FA = None
+    ing = {u.get("profile_id"): u for u in ((_load(LIVE_STATE / "pixel_reader_ingest.json", {}) or {}).get("users") or [])
+           if isinstance(u, dict)}
+    ac = ((_load(LIVE_STATE / "account_checks.json", {}) or {}).get("accounts")) or {}
+    wu = _load(LIVE_STATE / "warmup.json", {}) or {}
+    planned = ((_load(LIVE_STATE / "auto_tests.json", {}) or {}).get("planned")) or {}
+    tl = [p for p in ((_load(LIVE_STATE / "test_timeline.json", {}) or {}).get("plans") or []) if isinstance(p, dict)
+          and p.get("owner") == "rosie" and p.get("status") != "cancelled" and p.get("stage") in ("account_qualification", "qualification")]
+    try:
+        import qual_bank as QB
+        bank = QB._read()
+        design = QB._design()
+    except Exception:  # noqa: BLE001
+        QB, bank, design = None, {"items": {}, "batches": {}}, {"ecs": 3, "rvs_per_ec": 2}
+    accounts = []
+    for a in eng.get("accounts") or []:
+        if a.get("state") not in ("not_started", "qualifying"):
+            continue
+        pid = a["profile_id"]
+        prof = people.get(pid) or {}
+        role = ("qualify" if (pid in (plan.get("qualification") or []) or a["state"] == "qualifying")
+                else "spare" if a.get("handle") in backup else "waiting")
+        c = cl.get(pid) or {}
+        rows = []
+        for r in c.get("rows") or []:
+            if not r.get("required", True):
+                continue
+            tick = r.get("tick")
+            who = ITEM_WHO.get(r["id"], "Elle")
+            if not r.get("confirmed") and tick == "auto":
+                who = "Rosie"          # the data says done: Rosie verifies and saves it with evidence
+            rows.append({"id": r["id"], "label": r.get("label"), "done": bool(r.get("confirmed")), "who": who,
+                         "data_says_done": (not r.get("confirmed")) and tick == "auto", "source": r.get("source"),
+                         "note": r.get("note"), "as_of": r.get("as_of_ict"), "how": ITEM_HOW.get(r["id"], "")})
+        cool = c.get("cooldown") or {}
+        if not cool and FA:
+            try:
+                cool = FA.view(pid).get("cooldown") or {}
+            except Exception:  # noqa: BLE001
+                cool = {}
+        px = ing.get(pid) or {}
+        chk = ac.get(pid) or {}
+        wacc = (wu.get("accounts") or {}).get(pid) or {}
+        live_sessions = [s for s in wacc.get("sessions") or [] if not s.get("dry_run")]
+        created = _ts(prof.get("created"))
+        qt = _qual_test(pid, camps)
+        pc = planned.get(pid) or {}
+        try:
+            used = sorted(QB._posted_by(pid, bank)) if QB is not None else []
+        except Exception:  # noqa: BLE001
+            used = []
+        accounts.append({
+            "profile_id": pid, "handle": ("@" + str(prof["ig_handle"]).lstrip("@").split(" ")[0]) if prof.get("ig_handle") else a.get("handle"),
+            "label": prof.get("label") or a.get("handle"),
+            "tag": tag_of(prof.get("label") or a.get("handle") or "", a.get("handle") or "", pid), "state": a["state"], "role": role,
+            "created": prof.get("created"), "setup_day": ((now - created).days + 1) if created else None,
+            "device_user": px.get("device_user"),
+            "checklist": {"done": c.get("done"), "total": c.get("total"), "items": rows, "complete": bool(c.get("complete")),
+                          "error": c.get("error") or cl_err},
+            "cooldown": {"ready": bool(cool.get("ready")), "started_at": cool.get("started_at"), "hours": cool.get("hours"),
+                         "ready_at": cool.get("ready_at"), "remaining_hours": cool.get("remaining_hours")},
+            "proxy": {"vpn": px.get("vpn"), "exit_country": px.get("exit_country"), "last_read": px.get("last_read")},
+            "account_status": {"state": chk.get("state"), "phone": (chk.get("phone") or {}).get("value"),
+                               "at": (chk.get("phone") or {}).get("at"), "zernio_connected": chk.get("zernio_connected")},
+            "warmup": {"live_sessions": len(live_sessions), "enrolled_at": wacc.get("enrolled_at"),
+                       "note": "not required (R-WARMUP: no warm-up gate)"},
+            "planned_card": {"cluster_id": pc.get("cluster_id"), "cluster_label": pc.get("cluster_label"), "since": pc.get("since")} if pc else None,
+            "test": {"id": qt["id"], "cluster": ((qt.get("strategy_cluster") or {}).get("id") if isinstance(qt.get("strategy_cluster"), dict)
+                                                else qt.get("strategy_cluster")), "created": qt.get("created"),
+                     "decision": (qt.get("decision") or {}).get("decision") if isinstance(qt.get("decision"), dict) else qt.get("decision")}
+            if qt else None,
+            "used_items": used,
+            "rosie_plan": next(({"start": p.get("start"), "end": p.get("end"), "notes": p.get("notes"), "updated_at": p.get("updated_at"),
+                                 "id": p.get("id")} for p in sorted(tl, key=lambda x: str(x.get("updated_at") or ""), reverse=True)
+                                if p.get("profile_id") == pid), None)})
+    items = []
+    for i in sorted((bank.get("items") or {}).values(), key=lambda x: -(x.get("usr") or 0)):
+        if i.get("status") != "active" or not (i.get("media") or {}).get("file"):
+            continue
+        items.append({"id": i["id"], "usr": i.get("usr"), "views": i.get("views"), "cluster": i.get("cluster"), "ec_id": i.get("ec_id"),
+                      "reel_url": i.get("reel_url"), "account": i.get("account"), "uses": len(i.get("uses") or [])})
+    return {"at": _iso(now), "mode": eng.get("mode"), "mode_label": eng.get("mode_label"), "target": eng.get("target"),
+            "qualified": eng.get("qualified"), "gap": plan.get("gap"),
+            "plan_qualification": plan.get("qualification") or [], "design": design, "bank": items, "accounts": accounts}
+
+
+# ------------------------------------------------------------------ derive (fast part: facts + store + posts)
+def _posts() -> list:
+    try:
+        import reel_post as RP
+        return [p for p in RP._read()["posts"] if isinstance(p, dict) and p.get("kind") != "bonus"]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _batch_state(pid: str, d: dict, posts: list) -> dict:
+    """This account's own set: the default batch carried through BOTH as its own inputs, and how far it got."""
+    st = (d.get("sets") or {}).get(pid)
+    if not st:
+        return {"released": False}
+    media = [m for m in (d.get("media") or {}).values() if m.get("profile_id") == pid and m.get("set_id") == st.get("set_id")]
+    urls = {m.get("media_url") for m in media if m.get("media_url")}
+    mine = [p for p in posts if p.get("profile_id") == pid and p.get("status") in LIVE_POST]
+    sched = [p for p in mine if _post_output(p) in urls] if urls else []
+    published = [p for p in sched if p.get("status") == "published" or p.get("published_url")]
+    n = len(media)
+    return {"released": True, "set_id": st.get("set_id"), "released_at": st.get("released_at"), "items": st.get("items") or [],
+            "skipped": st.get("skipped") or [], "n": n, "default_at": st.get("default_at"),
+            "in_both": sum(1 for m in media if m.get("status") == "both_ready"),
+            "in_media_tool": sum(1 for m in media if m.get("status") == "in_media_tool"),
+            "queued_for_media": sum(1 for m in media if m.get("status") == "queued"),
+            "media_failed": [m.get("id") for m in media if m.get("status") in ("failed", "duplicate")],
+            "copy_pending": sum(1 for m in media if m.get("status") in ("copy_pending", "copying")),
+            "copy_failed": [{"id": m.get("id"), "error": str(m.get("error") or "")[:200]} for m in media if m.get("status") == "copy_failed"],
+            "scheduled": len(sched), "published": len(published),
+            "first_slot": min((str(p.get("scheduled_for") or "") for p in sched), default=None) or None,
+            "last_slot": max((str(p.get("scheduled_for") or "") for p in sched), default=None) or None,
+            "last_published": max((str(p.get("published_at") or p.get("sent_at") or "") for p in published), default=None) or None}
+
+
+def _post_output(p: dict) -> str:
+    return _own_path(p.get("output") or p.get("media") or p.get("video") or "")   # qualurl-1110
+
+
+def _hold(pid: str, d: dict) -> dict | None:
+    h = (d.get("holds") or {}).get(pid) or {}
+    return h if h.get("on") else None
+
+
+def _left(a: dict) -> int:
+    return sum(1 for i in a["checklist"]["items"] if not i["done"]) + (0 if a["cooldown"]["ready"] else 1)
+
+
+def _next_step(a: dict, d: dict, b: dict, dflt: dict | None, now: datetime) -> tuple[dict, list]:
+    """(the single next step {text, owner, step}, extra 'also' lines)."""
+    also = []
+    tg = a["tag"]
+    items = a["checklist"]["items"]
+    miss = [i for i in items if not i["done"]]
+    elle = [i for i in miss if i["who"] == "Elle"]
+    zern = [i for i in elle if i["id"] in ZERNIO_ITEMS]
+    rosie = [i for i in miss if i["who"] == "Rosie"]
+    strat = [i for i in miss if i["who"] == "Strategist"]
+    if not dflt and a["role"] == "qualify":
+        also.append("Elle: tick Reels in Review > Qualification and press 'Current Qualification Batch Default' (one batch serves "
+                    "every account).")
+    if a.get("test") is None and not b.get("released"):
+        if zern:
+            short = {"identity_verified": "handle", "insights_ready": "Insights", "tracking_ready": "tracking", "schedule_read_ages": "schedule"}
+            return {"step": "setup", "owner": "Elle", "text": f"Connect {tg} to Zernio (then {', '.join(short[i['id']] for i in zern)} "
+                                                                   "tick themselves)"}, also
+        if elle:
+            return {"step": "setup", "owner": "Elle", "text": f"{tg}: " + "; ".join(i["how"] or i["label"] for i in elle[:3])}, also
+        if rosie:
+            return {"step": "setup", "owner": "Rosie", "text": f"{tg}: confirm and save " + "; ".join(i["label"] for i in rosie[:3])
+                    + " (data looks done)"}, also
+        if strat:
+            return {"step": "setup", "owner": "Strategist", "text": f"{tg}: confirm the approved Position / Brand Core is reused"}, also
+        if miss:
+            return {"step": "setup", "owner": miss[0]["who"], "text": f"{tg}: {miss[0]['label']}"}, also
+        if not a["cooldown"]["ready"]:
+            if not a["cooldown"].get("started_at"):
+                return {"step": "cooldown", "owner": "Rosie", "text": f"{tg}: record the cooldown start (24-48 h, Elle's word) on the checklist"}, also
+            return {"step": "cooldown", "owner": "Autopilot", "text": f"{tg}: cooldown ends {_ict(a['cooldown'].get('ready_at'))}"}, also
+        if not dflt:
+            return {"step": "pick", "owner": "Elle", "text": f"Set the Current Qualification Batch Default (Review > Qualification) for {tg}"}, []
+        return {"step": "test", "owner": "Autopilot", "text": f"{tg}: checklist done; the Qualification Test starts by itself within the hour"}, also
+    tid = (a.get("test") or {}).get("id")
+    if not b.get("released"):
+        if not dflt:
+            return {"step": "pick", "owner": "Elle", "text": f"Set the Current Qualification Batch Default (Review > Qualification) for {tg}"}, []
+        if _hold(a["profile_id"], d):
+            return {"step": "both", "owner": "Elle", "text": f"{tg}: its set waits for Elle's setup hold to end"}, also
+        return {"step": "both", "owner": "Rosie", "text": f"{tg}: the default batch goes through BOTH as {tg}'s own set on the next run"}, []
+    if b["in_both"] < b["n"]:
+        if b.get("copy_failed"):
+            cf = b["copy_failed"][0]
+            return {"step": "both", "owner": "Coder", "text": f"{tg}: second copy failed to build for {', '.join(x['id'] for x in b['copy_failed'])}: "
+                                                              f"{cf['error']}"}, []
+        if b.get("media_failed"):
+            return {"step": "both", "owner": "Coder", "text": f"{tg}: media tool BOTH failed for {', '.join(b['media_failed'])}"}, []
+        cp = f", {b['copy_pending']} second copies still being built" if b.get("copy_pending") else ""
+        return {"step": "both", "owner": "Rosie", "text": f"{tg}: media tool BOTH {b['in_both']}/{b['n']} back (automatic carrier, ~10 min{cp})"}, []
+    if not tid:
+        return {"step": "test", "owner": "Autopilot", "text": f"{tg}: its {b['n']} BOTH files are ready; the Test starts when the checklist is done"}, also
+    if _hold(a["profile_id"], d):
+        return {"step": "schedule", "owner": "Elle", "text": f"{tg}: {b['n']} files ready; scheduling waits for Elle's setup hold to end"}, []
+    if b["scheduled"] < b["n"]:
+        return {"step": "schedule", "owner": "Producer", "text": f"Producer: attach + schedule {tg}'s {b['n']} BOTH files on {tid} now "
+                                                               f"({b['scheduled']}/{b['n']} scheduled)"}, []
+    if b["published"] < b["n"]:
+        return {"step": "post", "owner": "Autopilot", "text": f"{tg}: {b['published']}/{b['n']} live, last slot {b.get('last_slot') or '?'}"}, []
+    due = _ts(b.get("last_published"))
+    due_txt = _ict(due + timedelta(hours=48)) if due else "48 h after the last Reel"
+    return {"step": "read", "owner": "Analyst", "text": f"{tg}: Qualification read {due_txt} (R-QUAL)"}, []
+
+
+def derive(f: dict, d: dict | None = None, now: datetime | None = None, posts: list | None = None) -> dict:
+    now = now or _now()
+    d = d if d is not None else store()
+    posts = _posts() if posts is None else posts
+    dflt = default_get()
+    rows = []
+    for a in f.get("accounts") or []:
+        b = _batch_state(a["profile_id"], d, posts)
+        nx, also = _next_step(a, d, b, dflt, now)
+        h = _hold(a["profile_id"], d)
+        rows.append({**a, "batch": b, "hold": h, "next": nx, "also": also,
+                     "plan": a.get("rosie_plan") or {},   # Rosie's PLAN_ROW qualification row (core/plan_rows.py -> test_timeline)
+                     "handoff": (d.get("handoffs") or {}).get(a["profile_id"])})
+    order = {"qualify": 0, "spare": 1, "waiting": 2}
+    rows.sort(key=lambda r: (order.get(r["role"], 3), r["tag"]))
+    holds = [r for r in rows if r["hold"]]
+    q = [r for r in rows if r["role"] == "qualify"]
+    summary = (f"{f.get('qualified')} of {f.get('target') or 5} qualified · {len(q)} qualifying now"
+               + (f" ({', '.join(r['tag'] for r in q)})" if q else "")
+               + (f" · {len(rows) - len(q)} next in line" if len(rows) > len(q) else "") + _spares_text())
+    return {"at": f.get("at"), "derived_at": _iso(now), "rule": RULE, "mode": f.get("mode"), "qualified": f.get("qualified"),
+            "target": f.get("target"), "gap": f.get("gap"), "summary": summary, "design": f.get("design"), "bank": f.get("bank") or [],
+            "default": _default_view(dflt, f.get("bank") or []), "review_url": REVIEW_QUAL,
+            "hold": ({"accounts": [r["tag"] for r in holds], "since": min(str(r["hold"].get("since")) for r in holds),
+                      "by": holds[0]["hold"].get("by"), "words": holds[0]["hold"].get("words")} if holds else None),
+            "accounts": rows}
+
+
+def build(now: datetime | None = None) -> dict:
+    return derive(facts(now), now=now)
+
+
+def cached_facts(max_age_s: int = 1800) -> dict | None:
+    s = _load(STATUS, None)
+    if isinstance(s, dict) and s.get("facts") and (_now() - (_ts(s["facts"].get("at")) or datetime(2000, 1, 1, tzinfo=UTC))).total_seconds() < max_age_s:
+        return s["facts"]
+    return None
+
+
+def refresh() -> dict:
+    """Rebuild the cached facts, the view and the brief only (no one-offs, no planner items, no releases)."""
+    f = facts()
+    v = derive(f)
+    prev = _load(STATUS, {}) or {}
+    _save(STATUS, {"facts": f, "view": v, "run": prev.get("run")})
+    BRIEF.write_text(brief_md(v, store()), encoding="utf-8")
+    os.chmod(BRIEF, 0o644)
+    return {"summary": v["summary"], "accounts": len(v["accounts"])}
+
+
+def _spares_text() -> str:
+    """R-SPARES counts READY spares only (core/account_pool.py), the same number as the System Tracker."""
+    try:
+        p = json.loads((ROOT / "state" / "account_pool.json").read_text(encoding="utf-8"))
+        return f" · spares ready {int(p.get('ready') or 0)} of {int(p.get('target') or 2)}"
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def view(person: str | None = None, viewer: str | None = None) -> dict:
+    """Dashboard view: cached facts (timer, 15 min) + the store now. Builds facts once if the cache is missing or old."""
+    f = cached_facts() or facts()
+    out = derive(f)
+    out["viewer"], out["viewing"] = viewer, person
+    out["can_set_default"] = viewer in ("Elle", "Vincent")
+    out["can_release_hold"] = viewer == "Elle"
+    return out
+
+
+# ------------------------------------------------------------------ Elle's default batch (the Qualification Databank)
+def default_get() -> dict | None:
+    d = _load(DEFAULT_FILE, None)
+    return d if isinstance(d, dict) and d.get("items") else None
+
+
+def _default_view(dflt: dict | None, bank: list) -> dict | None:
+    if not dflt:
+        return None
+    by_id = {b["id"]: b for b in bank}
+    return {"items": [{"id": i, **({k: by_id[i].get(k) for k in ("usr", "views", "cluster", "reel_url")} if i in by_id else {"missing": True})}
+                      for i in dflt["items"]], "n": len(dflt["items"]), "by": dflt.get("by"), "at": dflt.get("at"),
+            "at_ict": _ict(dflt.get("at")), "via": dflt.get("via")}
+
+
+def set_default(person: str, items: list, dry: bool = False, via: str = "HoleBot Review > Qualification") -> dict:
+    """Elle ticks Reels in the Databank and presses 'Current Qualification Batch Default': the ordered bank ids become the default
+    batch for every account that qualifies next (each account gets its own BOTH copy of each)."""
+    if person not in ("Elle", "Vincent"):
+        raise PermissionError("only Elle (or Vincent) sets the Qualification batch default")
+    items = [str(i).strip() for i in items if str(i).strip()]
+    if not items:
+        raise ValueError("tick at least one Reel")
+    if len(set(items)) != len(items):
+        raise ValueError("each Reel once")
+    if len(items) > 12:
+        raise ValueError("12 Reels at most")
+    import qual_bank as QB
+    bank = QB._read()
+    for i in items:
+        it = (bank.get("items") or {}).get(i)
+        if not it or it.get("status") != "active" or not (it.get("media") or {}).get("file"):
+            raise ValueError(f"{i} is not an active Qualification Databank Reel with a video")
+    prev = default_get() or {}
+    rec = {"items": items, "by": person, "at": _iso(), "via": via, "rule": RULE, "words": WORDS_DEFAULT,
+           "history": ((prev.get("history") or []) + ([{k: prev.get(k) for k in ("items", "by", "at")}] if prev.get("items") else []))[-20:]}
+    if not dry:
+        with _Locked():
+            _save(DEFAULT_FILE, rec)
+            d = store()
+            _log(d, event="default_set", by=person, items=items, via=via)
+            _store_save(d)
+    note = (f"{len(items)} Reels" + ("" if len(items) == 6 else " (the Test design counts 6 Reels = 3 ideas x 2; the batch is posted as set)"))
+    return {"ok": True, "dry_run": dry, "default": {k: rec[k] for k in ("items", "by", "at", "via")}, "note": note,
+            "message": f"Saved: Current Qualification Batch Default = {len(items)} Reels. Each new account gets its own BOTH copy of each."}
+
+
+# ------------------------------------------------------------------ Elle's hold
+def set_hold(pids: list, on: bool, by: str, words: str, since: str | None = None, dry: bool = False) -> dict:
+    words = str(words or "").strip()
+    if len(words) < 2:
+        raise ValueError("Elle's own words are required")
+    out = []
+    with _Locked():
+        d = store()
+        for pid in pids:
+            cur = (d["holds"] or {}).get(pid) or {}
+            if on:
+                rec = {"on": True, "by": by, "since": since or _iso(), "words": words[:500], "history": (cur.get("history") or [])[-10:]}
+            else:
+                if not cur.get("on"):
+                    continue
+                rec = {**cur, "on": False, "ended_at": _iso(), "ended_by": by, "end_words": words[:500],
+                       "history": (cur.get("history") or [])[-10:] + [{k: cur.get(k) for k in ("since", "by", "words")}]}
+            out.append({"profile_id": pid, **{k: rec.get(k) for k in ("on", "by", "since", "ended_at")}})
+            if not dry:
+                d["holds"][pid] = rec
+                _log(d, event="hold_on" if on else "hold_off", account=pid, by=by, words=words[:200])
+        if not dry:
+            _store_save(d)
+    return {"ok": True, "dry_run": dry, "holds": out}
+
+
+# ------------------------------------------------------------------ Rosie's ack lines (QUAL_HOLD / QUAL_PLAN)
+RX_HOLD = re.compile(r"QUAL_HOLD\s+([A-Za-z0-9_,\s]+?)\s+(on|off)\b\s*(?:words=\"([^\"]+)\")?", re.I)
+RX_BOTH = re.compile(r"QUAL_BOTH\s+([A-Za-z0-9_,\s]+?)(?:\s*$|\s*\n)", re.I | re.M)
+RX_PLAN = re.compile(r"QUAL_PLAN\s+(\S+)\s+(setup|cooldown|pick|both|schedule|post|read)\s+(\d{4}-\d\d-\d\d)(?:\s+owner=(\S+))?", re.I)
+
+
+def _resolve(token: str, f: dict) -> list:
+    out = []
+    accts = f.get("accounts") or []
+    for t in re.split(r"[,\s]+", token.strip()):
+        if not t:
+            continue
+        if t.lower() == "all":
+            return [a["profile_id"] for a in accts]
+        for a in accts:
+            if t.lower() in (a["profile_id"].lower(), str(a["tag"]).lower(), str(a.get("handle") or "").lower().lstrip("@")):
+                out.append(a["profile_id"])
+    return list(dict.fromkeys(out))
+
+
+def read_acks(f: dict, d: dict, dry: bool) -> dict:
+    w = _load(LIVE_STATE / "wake_items.json", {}) or {}
+    items = w.get("items") or {}
+    items = list(items.values()) if isinstance(items, dict) else items
+    seen = set(d.get("seen_acks") or [])
+    res = {"holds": [], "plans": [], "early": [], "refused": []}
+    for it in items:
+        la = (it or {}).get("last_ack") if isinstance(it, dict) else None
+        note = str((la or {}).get("note") or "")
+        if not la or not any(w in note.upper() for w in ("QUAL_HOLD", "QUAL_PLAN", "QUAL_BOTH")):
+            continue
+        key = f"{it.get('id')}|{la.get('at')}"
+        if key in seen:
+            continue
+        seen.add(key)
+        bot = str(it.get("bot") or "")
+        if bot not in ("rosie", "chief"):
+            res["refused"].append({"item": it.get("id"), "bot": bot, "why": "only Rosie (or the COS) sends QUAL_HOLD / QUAL_PLAN / QUAL_BOTH"})
+            continue
+        for m in RX_HOLD.finditer(note):
+            pids, on, words = _resolve(m.group(1), f), m.group(2).lower() == "on", (m.group(3) or "").strip()
+            if not pids or not words:
+                res["refused"].append({"item": it.get("id"), "line": m.group(0)[:120], "why": "unknown account or Elle's words missing"})
+                continue
+            res["holds"].append({"accounts": pids, "on": on, "words": words})
+            if not dry:
+                for pid in pids:
+                    cur = (d["holds"] or {}).get(pid) or {}
+                    if on:
+                        d["holds"][pid] = {"on": True, "by": f"Elle via {bot} wake ack", "since": la.get("at") or _iso(), "words": words[:500],
+                                           "history": (cur.get("history") or [])[-10:]}
+                    elif cur.get("on"):
+                        d["holds"][pid] = {**cur, "on": False, "ended_at": la.get("at") or _iso(), "ended_by": f"Elle via {bot} wake ack",
+                                           "end_words": words[:500]}
+                    _log(d, event="hold_on" if on else "hold_off", account=pid, by=f"{bot} ack", words=words[:200])
+        for m in RX_BOTH.finditer(note):
+            pids = _resolve(m.group(1), f)
+            if not pids:
+                res["refused"].append({"item": it.get("id"), "line": m.group(0)[:120], "why": "unknown account"})
+                continue
+            res["early"].append({"accounts": pids, "by": bot})
+            if not dry:
+                for pid in pids:
+                    d.setdefault("early", {})[pid] = {"by": bot, "at": la.get("at") or _iso()}
+        for m in RX_PLAN.finditer(note):
+            pids = _resolve(m.group(1), f)
+            if not pids:
+                res["refused"].append({"item": it.get("id"), "line": m.group(0)[:120], "why": "unknown account"})
+                continue
+            for pid in pids:
+                row = {"date": m.group(3), "owner": (m.group(4) or "").strip() or None, "by": bot, "at": la.get("at") or _iso()}
+                res["plans"].append({"account": pid, "step": m.group(2).lower(), **row})
+                if not dry:
+                    d.setdefault("plans", {}).setdefault(pid, {})[m.group(2).lower()] = row
+    if not dry:
+        d["seen_acks"] = sorted(seen)
+    return res
+
+
+def plans() -> dict:
+    """Rosie's qualification plan rows (for the timeline plan-row path): {profile_id: {step: {date, owner, by, at}}}."""
+    return store().get("plans") or {}
+
+
+# ------------------------------------------------------------------ one-off wake items (wake_events.det_oneoff; caps unchanged)
+def _oneoffs(fn, dry: bool):
+    """Locked read-modify-write of state/wake_oneoff.json (the same lock as sensors_watch.oneoff)."""
+    if dry:
+        d = _load(ONEOFF, {}) or {}
+        d.setdefault("tasks", [])
+        return fn(json.loads(json.dumps(d)))
+    ONEOFF.parent.mkdir(parents=True, exist_ok=True)
+    with open(ONEOFF_LOCK, "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        try:
+            d = _load(ONEOFF, None)
+            if not isinstance(d, dict):
+                if ONEOFF.exists():
+                    raise RuntimeError("wake_oneoff.json not readable: nothing written")
+                d = {"tasks": []}
+            d.setdefault("tasks", [])
+            r = fn(d)
+            if r.get("changed"):
+                _save(ONEOFF, d)
+            return r
+        finally:
+            fcntl.flock(lk, fcntl.LOCK_UN)
+
+
+def sync_oneoffs(want: dict, dry: bool) -> dict:
+    """want = {key: item}. Adds missing qualflow-* items, closes open qualflow-* items no longer wanted."""
+    def fn(d):
+        tasks = d["tasks"]
+        have = {t.get("key"): t for t in tasks if isinstance(t, dict)}
+        opened, closed = [], []
+        for t in tasks:
+            if isinstance(t, dict) and str(t.get("key") or "").startswith(PREFIX) and not t.get("done") and t["key"] not in want:
+                closed.append(t["key"])
+                t.update(done=True, done_at=_iso(), done_why="R-QUAL-FLOW: step done, replaced by today's item, or no longer needed")
+        updated = []
+        for k, it in want.items():
+            if k not in have:
+                opened.append(k)
+                tasks.append(it)
+            elif not have[k].get("done") and it.get("note") and have[k].get("note") != it["note"] and it["note"] != "(kept for today)":
+                have[k]["note"] = it["note"]          # same item, fresher numbers (no new wake)
+                updated.append(k)
+        return {"opened": opened, "closed": closed, "updated": updated, "changed": bool(opened or closed or updated)}
+    return _oneoffs(fn, dry)
+
+
+def _item(key: str, bot: str, ref: str, account: str, note: str, now: datetime) -> dict:
+    return {"key": key, "bot": bot, "ref": ref[:120], "account": account[:80], "note": note[:200],
+            "due": now.astimezone(ICT).date().isoformat(), "created_at": _iso(now), "by": f"core/qual_flow {RULE}"}
+
+
+# ------------------------------------------------------------------ Daily Planner item for Elle
+def _elle_item(v: dict, now: datetime, dry: bool) -> dict | None:
+    rows = [r for r in v["accounts"] if r["next"]["owner"] in ("Elle", "Rosie")]
+    if not rows and v.get("default"):
+        return None
+    extra = []
+    for r in rows:
+        bits = elle_actions(r)
+        ros = rosie_actions(r)
+        line = f"{r['tag']} ({'qualify now' if r['role'] == 'qualify' else 'next in line'}, {r['checklist'].get('done')}/{r['checklist'].get('total')}"
+        line += f", setup day {r['setup_day']})" if r.get("setup_day") else ")"
+        if bits:
+            line += ": you - " + ", ".join(bits)
+        if ros:
+            line += "; Rosie - " + ", ".join(ros)
+        extra.append(line[:220])
+    if not v.get("default"):
+        extra.insert(0, "Tick the Reels in HoleBot Review > Qualification and press 'Current Qualification Batch Default' "
+                        "(one batch; every account gets its own copy).")
+    if v.get("hold"):
+        extra.insert(0, f"Your setup hold is on for {', '.join(v['hold']['accounts'])}: bots only check, nothing changes. "
+                        "Press 'Setup done' in Qualification when you are ready.")
+    it = {"person": "Elle", "day": now.astimezone(ICT).date(), "title": "Qualification setup with Rosie (checklist + batch default)",
+          "minutes": 15, "done_means": "each account's checklist items ticked (Rosie saves them) or written why not; a batch default is set",
+          "link": "day", "merge_into": "ops", "extra": extra[:8], "by": f"core/qual_flow {RULE} ({WORDS[:60]}...)"}
+    if dry:
+        return {**it, "day": it["day"].isoformat(), "dry_run": True}
+    import day_planner as DP
+    return DP.add_item(it["person"], it["day"], it["title"], minutes=it["minutes"], done_means=it["done_means"], link=it["link"],
+                       merge_into=it["merge_into"], extra=it["extra"], by=it["by"])
+
+
+def _elle_report_item(r: dict, now: datetime, dry: bool) -> dict:
+    b = r["batch"]
+    it = {"person": "Elle", "day": now.astimezone(ICT).date(), "title": f"{r['tag']}: Qualification Reels scheduled ({b['scheduled']}) - nothing to do",
+          "minutes": 1, "done_means": "seen", "link": "day", "merge_into": "ops",
+          "extra": [f"{r['tag']} set {b.get('set_id')}: first slot {b.get('first_slot')}, last {b.get('last_slot')} (New York). "
+                    "Read 48 h after the last Reel (R-QUAL)."], "by": f"core/qual_flow {RULE}"}
+    if dry:
+        return {**it, "day": it["day"].isoformat(), "dry_run": True}
+    import day_planner as DP
+    return DP.add_item(it["person"], it["day"], it["title"], minutes=1, done_means="seen", link="day", merge_into="ops",
+                       extra=it["extra"], by=it["by"])
+
+
+# ------------------------------------------------------------------ release to the media tool (BOTH) + Producer brief
+def _copy_row(base: dict, n: int, now: datetime) -> dict:
+    """The copy-2 row for a copy-1 row: same account, set and bank Reel; src is empty until `copies` has built the file."""
+    mid = f"qf-{base['item']}-c2__{base['profile_id']}"
+    return {"id": mid, "set_id": base["set_id"], "profile_id": base["profile_id"], "account_tag": base["account_tag"], "item": base["item"],
+            "n": n, "copy": 2, "input_name": f"{mid}_1080.mp4", "output_name": f"{mid}_1080_001.mp4",
+            "src": "", "src_master": base["src"], "size": 0, "src_sha": "", "wh": "", "duration": base.get("duration"),
+            "status": "copy_pending", "queued_at": _iso(now), "source_reel": base.get("source_reel"), "usr": base.get("usr"),
+            "master_sha": base.get("src_sha")}
+
+
+def _bank_uses(rows: list, now: datetime, d: dict) -> None:
+    """Record bank uses for new media rows (bank store, under its own lock). Idempotent per input id."""
+    import qual_bank as QB
+    try:
+        with open("/run/reels-qual-bank.lock", "a") as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            b2 = QB._read()
+            for x in rows:
+                us = b2["items"][x["item"]].setdefault("uses", [])
+                if any(u.get("input") == x["id"] for u in us):
+                    continue
+                us.append({"account": x["profile_id"], "batch": x["set_id"], "at": _iso(now), "copy": x.get("copy", 1),
+                           "via": "qual_flow BOTH set (R-QUAL-FLOW)", "input": x["id"]})
+            QB._write(b2)
+    except Exception as exc:  # noqa: BLE001
+        _log(d, event="bank_use_error", account=rows[0]["profile_id"] if rows else "", error=f"{type(exc).__name__}: {str(exc)[:160]}")
+
+
+def add_copies(d: dict, now: datetime, dry: bool) -> list:
+    """Every set gets the missing copy-2 rows (3 Reels x 2 = 6): new sets are born with them (_release), sets released before get just the
+    missing ones. One row per (account, bank Reel, copy) -> re-running adds nothing. Returns the ids added (or that would be)."""
+    added = []
+    for pid, st in list((d.get("sets") or {}).items()):
+        if _hold(pid, d):
+            continue                     # Elle's setup hold: sets wait
+        sid = st.get("set_id")
+        mine = [m for m in (d.get("media") or {}).values() if m.get("profile_id") == pid and m.get("set_id") == sid]
+        if not mine or all(m.get("status") == "cancelled" for m in mine):
+            continue                     # retired / cancelled set
+        have = {(m.get("item"), int(m.get("copy") or 1)) for m in mine}
+        new = []
+        for m1 in sorted((m for m in mine if int(m.get("copy") or 1) == 1 and m.get("status") != "cancelled"), key=lambda m: m.get("n") or 0):
+            if (m1["item"], 2) not in have:
+                new.append(_copy_row(m1, len(mine) + len(new) + 1, now))
+        added += [x["id"] for x in new]
+        if new and not dry:
+            for x in new:
+                d["media"][x["id"]] = x
+            st.setdefault("ids", []).extend(x["id"] for x in new)
+            st["copies"] = 2
+            _log(d, event="copies_added", account=pid, set=sid, n=len(new))
+            _bank_uses(new, now, d)
+    return added
+
+
+def _release(r: dict, d: dict, dflt: dict, dry: bool, now: datetime) -> dict:
+    """Rosie's mechanical step: every Reel of the default batch goes through the media tool BOTH folder as THIS account's own input
+    (id qf-<bankid>__<account>), so the account gets one unique set. A Reel the account already used is skipped. Records the uses
+    in the bank (its own store, under its lock)."""
+    import qual_bank as QB
+    pid = r["profile_id"]
+    bank = QB._read()
+    used = set(QB._posted_by(pid, bank))
+    set_id = "QFS-" + hashlib.sha256(f"{pid}|{_iso(now)}".encode()).hexdigest()[:6]
+    rows, skipped = [], []
+    for n, item in enumerate(dflt["items"], 1):
+        if item in used:
+            skipped.append({"item": item, "why": "this account already used this Reel"})
+            continue
+        it = (bank.get("items") or {}).get(item) or {}
+        src = Path(str((it.get("media") or {}).get("file") or ""))
+        if it.get("status") != "active" or not src.is_file():
+            skipped.append({"item": item, "why": "not an active Databank Reel with a video any more"})
+            continue
+        base = f"qf-{item}__{pid}"
+        mid, k = base, 2
+        while mid in (d.get("media") or {}):
+            mid, k = f"{base}-r{k}", k + 1
+        pr = _probe(src)
+        ok = min(pr["width"], pr["height"]) >= SHORT_MIN
+        rows.append({"id": mid, "set_id": set_id, "profile_id": pid, "account_tag": r["tag"], "item": item, "n": n,
+                     "input_name": f"{mid}_1080.mp4", "output_name": f"{mid}_1080_001.mp4",
+                     "src": str(src), "size": src.stat().st_size, "src_sha": _sha(src), "wh": f"{pr['width']}x{pr['height']}",
+                     "duration": pr["duration"], "status": "queued" if ok else "failed",
+                     **({} if ok else {"error": f"source is {pr['width']}x{pr['height']}, not 1080p"}),
+                     "queued_at": _iso(now), "source_reel": it.get("reel_url"), "usr": it.get("usr"), "copy": 1})
+    # second distinct copy of each (R-QUAL 3 x 2): rows born copy_pending, built by `copies`, then queued like the first
+    for x in list(rows):
+        if x["status"] == "queued":
+            rows.append(_copy_row(x, len(rows) + 1, now))
+    plan = {"set_id": set_id, "account": r["tag"], "inputs": [x["input_name"] for x in rows], "skipped": skipped,
+            "copies_pending": [x["id"] for x in rows if x.get("copy") == 2]}
+    if dry:
+        return {**plan, "dry_run": True}
+    for x in rows:
+        d["media"][x["id"]] = x
+    d.setdefault("sets", {})[pid] = {"set_id": set_id, "items": [x["item"] for x in rows], "ids": [x["id"] for x in rows],
+                                     "skipped": skipped, "copies": 2, "released_at": _iso(now), "default_at": dflt.get("at"),
+                                     "default_by": dflt.get("by"), "test_id": (r.get("test") or {}).get("id"),
+                                     "by": "Rosie (automatic, R-QUAL-FLOW)"}
+    (d.get("early") or {}).pop(pid, None)
+    _log(d, event="set_to_media", account=pid, set=set_id, n=len(rows), skipped=len(skipped))
+    _bank_uses(rows, now, d)
+    return plan
+
+
+def suggested_slots(pid: str, test_id: str, n: int) -> list:
+    try:
+        import autopost as AP
+        c = AP.cfg()
+        taken, out = [], []
+        for _ in range(n):
+            s = AP.next_slot(pid, test_id, c, taken)
+            if not s:
+                break
+            out.append(s)
+            taken.append({"scheduled_for": s, "test_id": test_id, "profile_id": pid})
+        return out
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def brief_md(v: dict, d: dict) -> str:
+    L = [f"# Qualification flow ({RULE}) - {_ict(_now())}", "",
+         f"{v['summary']}. Mode {v.get('mode')}. Rule: {WORDS}", f"Batch rule: {WORDS_DEFAULT}", "",
+         "Owners: Elle = setup checklist + the Current Qualification Batch Default (HoleBot Review > Qualification). Rosie = plans it "
+         "(QUAL_PLAN lines), nudges Elle daily, ticks with her or verifies data herself (marketing_account_setup_update, evidence); her "
+         "BOTH step is automatic (each account gets its own copy of every batch Reel). Autopilot = the Test starts by itself when the "
+         "checklist is done. Producer = the account's BOTH files -> RVs on its Test -> schedule at once (reel_post), report. Analyst = "
+         "pre-publish read (R-POST-GATE) + the 48 h read. COS = oversight (Producer item over 24 h).", ""]
+    dv = v.get("default")
+    if dv:
+        L += [f"Current Qualification Batch Default: {dv['n']} Reels, set by {dv.get('by')} {dv.get('at_ict')}: "
+              + ", ".join(f"{x['id']} ({x.get('usr')}% US)" for x in dv["items"]), ""]
+    else:
+        L += ["Current Qualification Batch Default: NOT SET. Elle ticks Reels in HoleBot Review > Qualification and presses "
+              "'Current Qualification Batch Default'.", ""]
+    if v.get("hold"):
+        h = v["hold"]
+        L += [f"HOLD (Elle): {', '.join(h['accounts'])} since {_ict(h['since'])} - \"{h.get('words')}\". Rosie nudges and checks read-only; "
+              "no bot changes these accounts; no Pixel job on their phone users; their BOTH sets and posts wait. It ends only on Elle's "
+              "word (Planner 'Setup done' or `QUAL_HOLD <IG..|all> off words=\"<Elle's words>\"`).", ""]
+    for r in v["accounts"]:
+        b = r["batch"]
+        L.append(f"## {r['tag']} {r.get('handle') or ''} - {'qualify now' if r['role'] == 'qualify' else r['role']}")
+        L.append(f"Next: {r['next']['owner']} - {r['next']['text']}")
+        miss = [i for i in r["checklist"]["items"] if not i["done"]]
+        L.append(f"Checklist {r['checklist'].get('done')}/{r['checklist'].get('total')}, setup day {r.get('setup_day')}; cooldown "
+                 + ("ready" if r["cooldown"]["ready"] else ("started " + _ict(r["cooldown"]["started_at"]) if r["cooldown"].get("started_at")
+                                                            else "not recorded")))
+        for i in miss:
+            L.append(f"- [{i['who']}] {i['label']}" + (f" (data looks done: {i.get('source')})" if i.get("data_says_done") else "")
+                     + (f" - {i['how']}" if i.get("how") else ""))
+        px = r["proxy"]
+        L.append(f"Proxy/VPN: {px.get('vpn') or 'no read'} exit {px.get('exit_country') or '?'} ({_ict(px.get('last_read')) or 'never read'}); "
+                 f"Account Status read: {r['account_status'].get('state') or 'never'}; warm-up: {r['warmup']['note']}")
+        if r.get("test"):
+            L.append(f"Test: {r['test']['id']} ({r['test'].get('cluster') or '?'})")
+        elif r.get("planned_card"):
+            L.append(f"Test: planned card ({r['planned_card'].get('cluster_id')}), starts when the checklist is done")
+        if b.get("released"):
+            tid = (r.get("test") or {}).get("id") or ((d.get("sets") or {}).get(r["profile_id"]) or {}).get("test_id")
+            L.append(f"Set {b['set_id']} (this account only): BOTH {b['in_both']}/{b['n']}, scheduled {b['scheduled']}/{b['n']}, "
+                     f"live {b['published']}/{b['n']}" + (f"; skipped {', '.join(x['item'] for x in b['skipped'])}" if b.get("skipped") else ""))
+            if tid and b["in_both"] >= b["n"] > b["scheduled"]:
+                L.append(f"Producer: for each file below make an EC on {tid} (source = the Databank Reel URL, our own posted Reel), "
+                         "attach the file as the RV output (marketing_reel_attach_output), QA it, then schedule it at once (reel_post) - 2 a "
+                         "day, the slots below; post text = that Reel's own caption. These files are this account's own media tool BOTH "
+                         "outputs: never post them on another account. R-QUAL-FLOW gives them their lineage (L39, R-SOURCE-VIDEO do not "
+                         "apply to a recycled Scarlett Reel); the media gate and R-POST-GATE still apply (hole.fm wakes the Analyst). Ack "
+                         "with the slot times; hole.fm tells Elle + Rosie when all are scheduled.")
+            for m in sorted((x for x in d["media"].values() if x.get("set_id") == b["set_id"]), key=lambda x: x["n"]):
+                L.append(f"  {m['n']}. {m['item']} (USR {m.get('usr')}%, source {m.get('source_reel')}): "
+                         + (m.get("media_url") or m.get("status")))
+            if tid and b["in_both"] >= b["n"] > b["scheduled"]:
+                sl = suggested_slots(r["profile_id"], tid, b["n"] - b["scheduled"])
+                if sl:
+                    L.append("  Suggested slots (autopost rule, 2 a day, 20 min gaps): " + ", ".join(sl))
+        pl = r.get("plan") or {}
+        L.append(f"Rosie's plan (PLAN_ROW): start {pl.get('start')}, decide {pl.get('end') or '?'}" + (f" - {pl.get('notes')}" if pl.get("notes") else "")
+                 if pl.get("start") else "Rosie's plan: none yet (PLAN_ROW qualification <IG..> <date> end=<date> notes=...)")
+        L.append("")
+    L += ["Rosie's lines (wake_ack note): her plan = `PLAN_ROW qualification <IG17> <YYYY-MM-DD> end=<decide date> notes=<who does what>` "
+          "(core/plan_rows.py, R-STAGE-PLANNERS, daily by 20:00 ICT with Elle's times); `QUAL_HOLD <IG17,IG18|all> <on|off> "
+          "words=\"<Elle's own words>\"`; `QUAL_BOTH <IG17,IG18>` (start an account's BOTH set now; never during a hold)."]
+    return "\n".join(L) + "\n"
+
+
+# ------------------------------------------------------------------ Analyst pre-publish reads for qualification Reels
+ANALYST_REASK = 2   # TARGET: re-asks per file when the Analyst answered "done" but saved no read
+
+
+def _wake_done_keys() -> set:
+    """qualreask-1110: keys of wake items a bot closed as done (wake_dispatch never wakes a done key again)."""
+    w = _load(LIVE_STATE / "wake_items.json", {}) or {}
+    items = w.get("items") or {}
+    items = list(items.values()) if isinstance(items, dict) else items
+    return {str(i.get("key") or "").split("oneoff:", 1)[-1] for i in items if isinstance(i, dict) and i.get("state") == "done"}
+
+
+def _wake_failed_keys() -> set:
+    """bankqual-1110: keys of wake items a bot answered with "failed" (wake_dispatch offers those again only after 12 h)."""
+    w = _load(LIVE_STATE / "wake_items.json", {}) or {}
+    items = w.get("items") or {}
+    items = list(items.values()) if isinstance(items, dict) else items
+    return {str(i.get("key") or "").split("oneoff:", 1)[-1] for i in items if isinstance(i, dict) and i.get("state") == "failed"}
+
+
+def _analyst_want(v: dict, d: dict, now: datetime) -> dict:
+    if (d.get("config") or {}).get("bank_no_analyst") is not False:
+        return {}   # bankqual-1110 (Vincent 2026-11-10): bank Reels were already posted, the Analyst is not asked (reel_post.bank_reel)
+    urls = {m.get("media_url"): m for m in (d.get("media") or {}).values() if m.get("media_url")}
+    if not urls:
+        return {}
+    want = {}
+    try:
+        import reel_workspace as RW
+        import reel_post as RP
+        cards = RW._read()["cards"]
+        closed = _wake_done_keys()
+    except Exception:  # noqa: BLE001
+        return {}
+    for card in cards:
+        for rv in card.get("variants") or []:
+            m = urls.get(_own_path(rv.get("output")))   # qualurl-1110
+            if not m or rv.get("published_url"):
+                continue
+            try:
+                g = RP._post_gate(card, rv)
+            except Exception:  # noqa: BLE001
+                continue
+            if g.get("rule_blockers"):
+                k = f"{PREFIX}analyst-{rv['id']}-{hashlib.sha1(str(rv.get('output')).encode()).hexdigest()[:6]}"
+                base, n = k, 0   # qualreask-1110: "done" with no saved read = ask again under a new key, max ANALYST_REASK
+                while k in closed and n < ANALYST_REASK:
+                    n += 1
+                    k = f"{base}-r{n}"
+                if k in closed:
+                    continue
+                note = (f"{RULE}: pre-publish US-fit read of qualification Reel {rv['id']} ({m['profile_id']}, EC {card['id']}), "
+                        "R-POST-GATE 70+, so the Producer can schedule it.") if not n else (
+                        f"{RULE}: {rv['id']} has NO saved read (ack said done). A note file does not count: save it "
+                        f"(observation + us_rubric, rv_id {rv['id']}). 70+ to post.")
+                want[k] = _item(k, "analyst", rv["id"], f"qualification {m['profile_id']}", note, now)
+    return want
+
+
+# ------------------------------------------------------------------ the timer run
+def run(dry: bool = False, now: datetime | None = None) -> dict:
+    now = now or _now()
+    today = now.astimezone(ICT).date().isoformat()
+    f = facts(now)
+    out = {"at": _iso(now), "dry_run": dry, "actions": [], "errors": []}
+    with _Locked():
+        d = store()
+        try:
+            out["acks"] = read_acks(f, d, dry)
+        except Exception as exc:  # noqa: BLE001
+            out["errors"].append(f"acks: {type(exc).__name__}: {str(exc)[:160]}")
+        posts = _posts()
+        v = derive(f, d, now, posts)
+        # 1 Rosie's BOTH step: each account that needs qualifying gets its own set of the default batch (no hold; setup done or
+        #   about done, or its Test is real, or Rosie started it early with QUAL_BOTH)
+        dflt = default_get()
+        for r in v["accounts"]:
+            pid = r["profile_id"]
+            if not dflt or (d.get("sets") or {}).get(pid) or r.get("hold"):
+                continue
+            early = (d.get("early") or {}).get(pid)
+            if (r["role"] == "qualify" and (r.get("test") or _left(r) <= NEAR_DONE)) or early:
+                try:
+                    out["actions"].append({"both_set": r["tag"], **_release(r, d, dflt, dry, now)})
+                except Exception as exc:  # noqa: BLE001
+                    out["errors"].append(f"release {r['tag']}: {type(exc).__name__}: {str(exc)[:200]}")
+        try:
+            added = add_copies(d, now, dry)
+            if added:
+                out["actions"].append({"copies_added": added, "dry_run": dry})
+        except Exception as exc:  # noqa: BLE001
+            out["errors"].append(f"add_copies: {type(exc).__name__}: {str(exc)[:200]}")
+        v = derive(f, d, now, posts)
+        want = {}
+        ict_h = now.astimezone(ICT).hour
+        # 2 Rosie's daily nudge (from 07:00 ICT) while any account has an Elle / Rosie step or no batch
+        need = [r for r in v["accounts"] if r["next"]["owner"] in ("Elle", "Rosie")]
+        if (need or not v.get("default")) and v["accounts"] and ict_h >= NUDGE_FROM_H:
+            elle_n = sum(len(elle_actions(r)) for r in need)
+            ros_n = sum(len(rosie_actions(r)) for r in need)
+            hold = " Elle's hold: read-only." if v.get("hold") else ""
+            nod = "" if v.get("default") else " Ask her for the batch default."
+            note = (f"Qualification {today} ({BRIEF_SHARED}): {','.join(r['tag'] for r in need) or 'all set'}. Elle {elle_n} steps, "
+                    f"you {ros_n}.{hold}{nod} Nudge her via Daily Planner.")
+            k = f"{PREFIX}rosie-{today}"
+            want[k] = _item(k, "rosie", f"qualification {today}", "Elle (Qualification setup)", note, now)
+        # 3 Producer: batch fully back from BOTH, not all scheduled -> daily item until scheduled
+        for r in v["accounts"]:
+            b = r["batch"]
+            tid = (r.get("test") or {}).get("id")
+            if b.get("released") and b["n"] and b["in_both"] >= b["n"] > b["scheduled"] and tid and not r.get("hold"):
+                k = f"{PREFIX}producer-{r['profile_id']}-{today}"
+                if k in _wake_failed_keys() and (d.get("config") or {}).get("bank_no_analyst") is not False:
+                    k += "-r1"   # bankqual-1110: the Producer answered "failed" while the Analyst read still blocked; that block is gone, ask once more today
+                want[k] = _item(k, "producer", f"{b['set_id']} {tid}", f"{r['tag']} Qualification (from Rosie)",
+                                f"{RULE} (Rosie -> Producer): {r['tag']}'s own Qualification set is in BOTH ({b['n']} files). Attach to {tid} + "
+                                f"schedule now (2/day), ack slot times. {BRIEF_SHARED}", now)
+                ho = d["handoffs"].setdefault(r["profile_id"], {}) if not dry else dict(d["handoffs"].get(r["profile_id"]) or {})
+                if ho.get("set_id") != b["set_id"]:
+                    ho.update(set_id=b["set_id"], producer_since=_iso(now))
+                ho.setdefault("producer_since", _iso(now))
+                since = _ts(ho.get("producer_since"))
+                if since and (now - since).total_seconds() > PRODUCER_LATE_H * 3600:
+                    kc = f"{PREFIX}cos-{r['profile_id']}-{today}"
+                    want[kc] = _item(kc, "chief", f"{b['set_id']} late", f"{r['tag']} Qualification",
+                                     f"{RULE} oversight: Producer has not scheduled {r['tag']}'s Qualification batch "
+                                     f"({b['scheduled']}/{b['n']}) for over {PRODUCER_LATE_H} h. Unblock it. {BRIEF_SHARED}", now)
+            # 4 report back once everything is scheduled
+            if b.get("released") and b["n"] and b["scheduled"] >= b["n"]:
+                ho = d["handoffs"].setdefault(r["profile_id"], {}) if not dry else dict(d["handoffs"].get(r["profile_id"]) or {})
+                if ho.get("reported_set") != b["set_id"]:
+                    k = f"{PREFIX}sched-{r['profile_id']}-{b['set_id']}"
+                    want[k] = _item(k, "rosie", b["set_id"], f"{r['tag']} Qualification",
+                                    f"{RULE}: {r['tag']} Qualification set scheduled ({b['n']}): {b.get('first_slot')} to {b.get('last_slot')} "
+                                    "NY. Tell Elle in one line (her Planner shows it too).", now)
+                    try:
+                        out["actions"].append({"elle_report": r["tag"], "item": _elle_report_item(r, now, dry)})
+                    except Exception as exc:  # noqa: BLE001
+                        out["errors"].append(f"elle report {r['tag']}: {type(exc).__name__}: {str(exc)[:160]}")
+                    if not dry:
+                        ho.update(reported_set=b["set_id"], reported_at=_iso(now))
+        # 5 Analyst reads for qualification Reels the Producer attached
+        try:
+            want.update(_analyst_want(v, d, now))
+        except Exception as exc:  # noqa: BLE001
+            out["errors"].append(f"analyst: {type(exc).__name__}: {str(exc)[:160]}")
+        # keep a scheduled report item visible until the end of its day (its key has no date)
+        try:
+            cur = {t.get("key"): t for t in (_load(ONEOFF, {}) or {}).get("tasks") or [] if isinstance(t, dict)}
+            for k, t in cur.items():
+                if str(k).startswith(PREFIX + "sched-") and not t.get("done") and str(t.get("due")) == today and k not in want:
+                    want[k] = t
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            out["oneoffs"] = sync_oneoffs(want, dry)
+        except Exception as exc:  # noqa: BLE001
+            out["errors"].append(f"oneoffs: {type(exc).__name__}: {str(exc)[:160]}")
+        out["want"] = sorted(want)
+        if dry:
+            out["want_items"] = list(want.values())
+        # 6 Elle's Daily Planner item (once a day from 07:00 ICT; re-added with the same id when its lines change)
+        if ict_h >= NUDGE_FROM_H:
+            try:
+                sig = hashlib.sha1(json.dumps([(r["tag"], r["next"]["text"], bool(r.get("hold"))) for r in v["accounts"]]
+                                              + [bool(v.get("default"))]).encode()).hexdigest()[:12]
+                nd = d["nudges"].get(today) or {}
+                if nd.get("elle_sig") != sig:
+                    it = _elle_item(v, now, dry)
+                    out["actions"].append({"elle_day_item": it})
+                    if not dry and it:
+                        d["nudges"] = {k2: v2 for k2, v2 in (d.get("nudges") or {}).items() if k2 >= (now - timedelta(days=7)).astimezone(ICT).date().isoformat()}
+                        d["nudges"][today] = {**nd, "elle_sig": sig, "elle_item": it.get("id"), "at": _iso(now)}
+            except Exception as exc:  # noqa: BLE001
+                out["errors"].append(f"elle item: {type(exc).__name__}: {str(exc)[:160]}")
+        if not dry:
+            _store_save(d)
+    v = derive(f, store() if not dry else d, now, posts)
+    if not dry:
+        _save(STATUS, {"facts": f, "view": v, "run": {k: out.get(k) for k in ("at", "actions", "errors", "oneoffs", "want", "acks")}})
+        try:
+            BRIEF.write_text(brief_md(v, store()), encoding="utf-8")
+            os.chmod(BRIEF, 0o644)
+        except Exception as exc:  # noqa: BLE001
+            out["errors"].append(f"brief: {type(exc).__name__}: {str(exc)[:160]}")
+    else:
+        out["view_summary"] = v["summary"]
+        out["next_steps"] = [{"tag": r["tag"], "role": r["role"], **r["next"]} for r in v["accounts"]]
+    if STATE == LIVE_STATE:   # qualsched-1110: R-QUAL-POST queues the banked Reels, 2 a day per account (core/qual_post.py; own dry/off switch)
+        try:
+            import qual_post as QP
+            out["qual_post"] = QP.run(dry=True if dry else None, now=now)
+        except Exception as exc:  # noqa: BLE001  never stops the flow
+            out["errors"].append(f"qual_post: {type(exc).__name__}: {str(exc)[:160]}")
+    return out
+
+
+# ------------------------------------------------------------------ second copies (own unit reels-qual-copy, off the flow lock)
+def make_copies(dry: bool = False, cap: int = COPY_CAP, now: datetime | None = None, maker=None) -> dict:
+    """Build the copy-2 files, one ffmpeg at a time (own non-blocking lock), at most `cap` per run. The store lock is held only to claim a
+    row and to record the result, never during ffmpeg. A copy that fails keeps its error, waits COPY_RETRY_H, and after COPY_MAX_TRIES
+    tries becomes copy_failed; other copies carry on. A built copy goes to status queued -> the media tool carrier takes it like copy 1."""
+    import qual_bank as QB
+    now = now or _now()
+    out = {"at": _iso(now), "dry_run": dry, "made": [], "failed": [], "would_make": []}
+    maker = maker or QB._make_copy
+    COPY_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    lk = open(COPY_LOCK, "a")
+    try:
+        try:
+            fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            out["busy"] = True
+            return out
+        # claim (store lock, short). Holding COPY_LOCK means no live worker: a row still `copying` is a dead run.
+        with _Locked():
+            d = store()
+            claim = []
+            for m in sorted((m for m in (d.get("media") or {}).values() if m.get("status") in ("copy_pending", "copying")),
+                            key=lambda m: (m.get("profile_id") or "", m.get("n") or 0)):
+                if m["status"] == "copying" and not dry:
+                    m.update(status="copy_pending", error="the copy run died mid-copy", next_try_at=_iso(now + timedelta(hours=COPY_RETRY_H)))
+                nt = _ts(m.get("next_try_at"))
+                if nt and nt > now:
+                    continue
+                if len(claim) >= cap:
+                    break
+                claim.append(m)
+                if not dry:
+                    m.update(status="copying", copy_started_at=_iso(now), copy_tries=int(m.get("copy_tries") or 0) + 1)
+            out["would_make"] = [m["id"] for m in claim] if dry else []
+            if dry:
+                return out
+            if claim:
+                _store_save(d)
+            claim = [dict(m) for m in claim]
+        strength = QB.settings()["strength"]
+        for m in claim:
+            res, err = None, None
+            try:
+                out_dir = COPY_DIR / m["profile_id"] / m["item"]
+                out_dir.mkdir(parents=True, exist_ok=True)
+                master = Path(m["src_master"])
+                if not master.is_file():
+                    raise RuntimeError(f"bank master missing: {master}")
+                res = maker({"media": {"file": str(master)}}, m["profile_id"], 2, out_dir, strength)
+                f = Path(res["file"])
+                pr = _probe(f)
+                s = _sha(f)
+                if min(pr["width"], pr["height"]) < SHORT_MIN:
+                    raise RuntimeError(f"copy is {pr['width']}x{pr['height']}, not 1080p")
+                if abs(pr["duration"] - float(m.get("duration") or pr["duration"])) > 1.0:
+                    raise RuntimeError(f"copy duration {pr['duration']:.1f}s differs from the source {m.get('duration')}s")
+                if s == m.get("master_sha"):
+                    raise RuntimeError("copy is identical to the master")
+                res = {**res, "file": str(f), "sha": s, "wh": f"{pr['width']}x{pr['height']}", "duration": pr["duration"], "size": f.stat().st_size}
+            except Exception as exc:  # noqa: BLE001
+                err = f"{type(exc).__name__}: {str(exc)[:300]}"
+                res = None
+            with _Locked():
+                d = store()
+                x = (d.get("media") or {}).get(m["id"])
+                if not x or x.get("status") != "copying":
+                    continue                      # cancelled meanwhile (account retired): keep the file, record nothing
+                other = [o["id"] for o in d["media"].values() if o["id"] != x["id"] and res and o.get("src_sha") == res["sha"]]
+                if res and other:
+                    err = f"identical to {other[0]}"
+                if err:
+                    perm = int(x.get("copy_tries") or 1) >= COPY_MAX_TRIES
+                    x.update(status="copy_failed" if perm else "copy_pending", error=err, failed_at=_iso(),
+                             next_try_at=None if perm else _iso(now + timedelta(hours=COPY_RETRY_H)))
+                    _log(d, event="copy_failed" if perm else "copy_retry_later", id=x["id"], error=err)
+                    out["failed"].append({"id": x["id"], "error": err, "final": perm})
+                else:
+                    x.update(status="queued", src=res["file"], src_sha=res["sha"], size=res["size"], wh=res["wh"], duration=res["duration"],
+                             copy_made_at=_iso(), next_try_at=None)
+                    x.pop("error", None)
+                    _log(d, event="copy_made", id=x["id"])
+                    out["made"].append(x["id"])
+                _store_save(d)
+        return out
+    finally:
+        lk.close()
+
+
+# ------------------------------------------------------------------ media tool carrier (called from core/media_autoclean.py)
+def _gate_on() -> bool:
+    return bool((_load(LIVE_STATE / "media_autoclean.json", {}) or {}).get("on") is True)
+
+
+def carrier_rows() -> list:
+    """Rows for media_autoclean `list` -> pending (same shape as an RV: rv_id, ec_id, size, sha, wh)."""
+    if not _gate_on():
+        return []
+    return [{"rv_id": m["id"], "ec_id": "qual-flow", "kind": "qual", "size": m["size"], "sha": m["src_sha"], "wh": m["wh"]}
+            for m in (store().get("media") or {}).values() if m.get("status") == "queued" and Path(m.get("src") or "").is_file()]
+
+
+def carrier(cmd: str, mid: str, dry: bool = False) -> int:
+    if not re.fullmatch(r"qf-[A-Za-z0-9_-]{3,76}", mid):
+        sys.stderr.write("bad id\n")
+        return 2
+    m = (store().get("media") or {}).get(mid)
+    if not m:
+        sys.stderr.write("unknown qualification media id\n")
+        return 3
+    if cmd == "get":
+        if m.get("status") != "queued":
+            sys.stderr.write("not pending\n")
+            return 3
+        with open(m["src"], "rb") as fh:
+            while c := fh.read(1 << 20):
+                sys.stdout.buffer.write(c)
+        return 0
+    if cmd == "sent":
+        with _Locked():
+            d = store()
+            x = d["media"].get(mid)
+            if not x or x.get("status") != "queued":
+                sys.stderr.write("not pending\n")
+                return 3
+            x.update(status="in_media_tool", sent_at=_iso())
+            _log(d, event="sent_to_media_inbox", id=mid)
+            _store_save(d)
+        print("ok")
+        return 0
+    if cmd == "put":
+        if not _gate_on():
+            sys.stderr.write("off\n")
+            return 4
+        if m.get("status") != "in_media_tool" and not (dry and m.get("status") == "both_ready"):
+            sys.stderr.write("not waiting for the media tool output\n")
+            return 3
+        MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = MEDIA_DIR / f".{mid}_1080_001.upload"
+        with open(tmp, "wb") as fh:
+            while c := sys.stdin.buffer.read(1 << 20):
+                fh.write(c)
+        try:
+            s = _sha(tmp)
+            reg = (_load(LIVE_STATE / "media_tool_outputs.json", {}) or {}).get("files") or {}
+            if s not in reg:
+                sys.stderr.write("sha not in the media-tool registry yet (retry next run)\n")
+                return 5
+            if not str((reg.get(s) or {}).get("name") or "").startswith("both/"):
+                sys.stderr.write("not a BOTH output\n")
+                return 6
+            pi = _probe(tmp)
+            if min(pi["width"], pi["height"]) < SHORT_MIN:
+                sys.stderr.write(f"too small {pi['width']}x{pi['height']}\n")
+                return 6
+            if abs(pi["duration"] - float(m.get("duration") or pi["duration"])) > 1.0:
+                sys.stderr.write("duration differs from the source\n")
+                return 6
+            if dry:
+                print(json.dumps({"dry": True, "would_keep": mid, "sha": s, "size": f"{pi['width']}x{pi['height']}"}))
+                return 0
+            dest = MEDIA_DIR / f"{mid}_1080_001.mp4"
+            os.replace(tmp, dest)
+            import reel_workspace as RW
+            url = RW.store_local_media(str(dest))
+            with _Locked():
+                d = store()
+                x = d["media"][mid]
+                dup = [o["id"] for o in d["media"].values() if o["id"] != mid and o.get("both_sha") == s]   # one file, one account
+                x.update(status="duplicate" if dup else "both_ready", both_sha=s, file=str(dest), media_url=url, both_at=_iso(),
+                         size_out=f"{pi['width']}x{pi['height']}", **({"error": f"same BOTH output as {dup[0]}"} if dup else {}))
+                _log(d, event="both_ready" if not dup else "both_duplicate", id=mid, media_url=url)
+                _store_save(d)
+            print(json.dumps({"kept": mid, "media_url": url}))
+            return 0
+        finally:
+            tmp.unlink(missing_ok=True)
+    sys.stderr.write("unknown command\n")
+    return 2
+
+
+_OWN_SITE = "https://ai.holeacquisition.com"
+
+
+def _own_path(out) -> str:
+    """qualurl-1110: our own media link written with the site name in front is the same file as the bare path.
+    Only this exact site and only the workspace media folder; any other link is left as it is."""
+    out = str(out or "")
+    for site in (_OWN_SITE, "https://dashboard.holeacquisition.com", "https://bot.holeacquisition.com"):   # coder-rr3: same workspace media names
+        if out.startswith(site + "/api/reel-workspace/media/"):
+            return out[len(site):]
+    return out
+
+
+def lineage_ok(output: str, profile_ids=None) -> bool:
+    """reel_post (L39 + R-SOURCE-VIDEO): True when this RV output is a qualification BOTH file recorded here for THIS account
+    (R-QUAL-FLOW: a recycled, already-posted Scarlett bank Reel, not a new render; one file serves one account only).
+    profile_ids = the accounts of the EC's Test assignments. Switch: state/qual_flow.json config.bank_lineage (default on)."""
+    output = _own_path(output)
+    if not output or not str(output).startswith("/api/reel-workspace/media/"):
+        return False
+    d = _load(STORE, {}) or {}
+    if (d.get("config") or {}).get("bank_lineage") is False:
+        return False
+    pids = {str(p) for p in (profile_ids or []) if p}
+    return any(m.get("media_url") == output and m.get("status") == "both_ready" and (not pids or pids == {m.get("profile_id")})
+               for m in (d.get("media") or {}).values())
+
+
+def lineage_ok_work(output: str, work: dict) -> bool:
+    try:
+        pids = [t.get("profile_id") for t in (work or {}).get("test_assignments") or [] if isinstance(t, dict)]
+        return bool(pids) and lineage_ok(output, pids)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+# ------------------------------------------------------------------ CLI
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(prog="qual_flow")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--dry", action="store_true")
+    s = sub.add_parser("status")
+    s.add_argument("--person", default=None)
+    s.add_argument("--full", action="store_true")
+    p = sub.add_parser("default")
+    p.add_argument("--set", default="")
+    p.add_argument("--person", default="")
+    p.add_argument("--dry", action="store_true")
+    h = sub.add_parser("hold")
+    h.add_argument("--accounts", required=True)
+    h.add_argument("--off", action="store_true")
+    h.add_argument("--by", required=True)
+    h.add_argument("--words", required=True)
+    h.add_argument("--since", default=None)
+    h.add_argument("--dry", action="store_true")
+    cp = sub.add_parser("copies")
+    cp.add_argument("--dry", action="store_true")
+    cp.add_argument("--cap", type=int, default=COPY_CAP)
+    sub.add_parser("brief")
+    sub.add_parser("refresh")
+    c = sub.add_parser("carrier")
+    c.add_argument("what", choices=["list"])
+    a = ap.parse_args(argv)
+    if a.cmd == "run":
+        res = run(dry=a.dry)
+    elif a.cmd == "status":
+        v = view(a.person, a.person)
+        res = v if a.full else {"summary": v["summary"], "hold": v.get("hold"), "default": v.get("default"),
+                                "accounts": [{"tag": x["tag"], "role": x["role"], "checklist": f"{x['checklist'].get('done')}/{x['checklist'].get('total')}",
+                                              "test": (x.get("test") or {}).get("id"), "set": x["batch"], "next": x["next"], "hold": bool(x.get("hold"))}
+                                             for x in v["accounts"]]}
+    elif a.cmd == "default":
+        res = set_default(a.person, a.set.split(","), dry=a.dry, via="cli") if a.set else default_get()
+    elif a.cmd == "hold":
+        f = cached_facts() or facts()
+        res = set_hold(_resolve(a.accounts, f), not a.off, a.by, a.words, a.since, dry=a.dry)
+    elif a.cmd == "refresh":
+        res = refresh()
+    elif a.cmd == "copies":
+        res = make_copies(dry=a.dry, cap=a.cap)
+    elif a.cmd == "brief":
+        print(brief_md(build(), store()))
+        return 0
+    else:
+        res = carrier_rows()
+    print(json.dumps(res, indent=1, ensure_ascii=False, default=str)[:12000])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

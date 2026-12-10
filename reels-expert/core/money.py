@@ -124,7 +124,7 @@ def costs() -> dict:
         d = json.loads(COSTS.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         d = {}
-    return {"items": d.get("items") or [], "updated": d.get("updated")}
+    return {"items": d.get("items") or [], "updated": d.get("updated"), "unknown_items": d.get("unknown_items") or []}
 
 
 def save_costs(items: list, by: str = "owner") -> dict:
@@ -144,6 +144,12 @@ def save_costs(items: list, by: str = "owner") -> dict:
             raise ValueError(f"{name or 'a cost'}: name, kind ({', '.join(KINDS)}) and 0-1,000,000 USD a month")
         out.append({"name": name, "usd_month": usd, "kind": kind})
     data = {"items": out, "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "by": by}
+    try:   # money-unknown-v1 (PC Claude 2026-11-07, leak audit "Yes, fix all"): bills whose price is unknown ride along
+        prev = json.loads(COSTS.read_text(encoding="utf-8"))   # untouched (never summed, never guessed)
+        if isinstance(prev, dict) and isinstance(prev.get("unknown_items"), list):
+            data["unknown_items"] = prev["unknown_items"]
+    except (OSError, ValueError):
+        pass
     tmp = COSTS.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(COSTS)
@@ -165,9 +171,32 @@ def stacked_month() -> float | None:
         return None
 
 
+LEDGER = Path(__file__).resolve().parent.parent / "state" / "stacked_month.json"
+
+
+def ledger_30d(max_age_h: float = 3.0) -> float | None:
+    """L04 2026-11-06: the last 30 days from the SAME Stacked ledger as the calendar-month NET (core/stacked_month.py), when fresh."""
+    try:
+        d = json.loads(LEDGER.read_text(encoding="utf-8"))
+        r = d.get("rolling_30d") or {}
+        at = datetime.fromisoformat(str(d.get("read_at")).replace("Z", "+00:00"))
+        if r.get("net") is None or (datetime.now(timezone.utc) - at).total_seconds() > max_age_h * 3600:
+            return None
+        return round(float(r["net"]), 2)
+    except Exception:
+        return None
+
+
 def net_month(now: datetime) -> tuple[float | None, str]:
-    """NET this month: the larger of the tracking-link NET and Stacked's own earnings (owner 2026-10-25: the tracking links
-    showed $0 while Stacked had real sales). The larger, not the sum: both can count the same sale."""
+    """The money check's NET = the last 30 days (R7 reads it; Vincent 2026-11-05: R7 keeps the last 30 days).
+    L04 2026-11-06 (Vincent: "let handle 2345"), one NET definition: Stacked succeeded transactions, the ledger the calendar-month
+    NET uses, summed over the last 30 days. Stacked analytics' own "month" earnings is only a cross-check in the label; the old
+    rule below (the larger of the tracking-link NET and Stacked earnings) is the fallback while the ledger read is stale."""
+    led = ledger_30d()
+    if led is not None:
+        an = stacked_month()
+        return led, ("Stacked transactions, last 30 days (the ledger NET this month uses; Stacked analytics says "
+                     + (f"{an}" if an is not None else "n/a") + ")")
     try:
         import business_revenue as BR
         rev = BR.cached() or {}
@@ -181,7 +210,7 @@ def net_month(now: datetime) -> tuple[float | None, str]:
     if not vals:
         return None, "not connected"
     v, s = max(vals)
-    return v, f"{s} (tracking links {links if links is not None else 'n/a'}, Stacked {stacked if stacked is not None else 'n/a'})"
+    return v, f"fallback, ledger read stale: {s} (tracking links {links if links is not None else 'n/a'}, Stacked {stacked if stacked is not None else 'n/a'})"
 
 
 def month(now: datetime | None = None) -> dict:

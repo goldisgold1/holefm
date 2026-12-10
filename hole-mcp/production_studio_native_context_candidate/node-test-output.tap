@@ -1,0 +1,50 @@
+TAP version 13
+# (node:28940) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node.EXE --trace-warnings ...` to show where the warning was created)
+# (node:28940) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+# (node:28940) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# Subtest: actual Store.get + pure native constants reads selected owned context with no constructor/write/provider
+ok 1 - actual Store.get + pure native constants reads selected owned context with no constructor/write/provider
+  ---
+  duration_ms: 309.7072
+  type: 'test'
+  ...
+# Subtest: actual WaveSpeed.models/toModel + Keys.get prototypes use only one fixed GET and preserve native schema provenance
+ok 2 - actual WaveSpeed.models/toModel + Keys.get prototypes use only one fixed GET and preserve native schema provenance
+  ---
+  duration_ms: 580.3055
+  type: 'test'
+  ...
+# Subtest: disabled key reuse or missing current original proof denies before fetch
+ok 3 - disabled key reuse or missing current original proof denies before fetch
+  ---
+  duration_ms: 383.9946
+  type: 'test'
+  ...
+# Subtest: proof revocation immediately before native model GET prevents transport initiation
+ok 4 - proof revocation immediately before native model GET prevents transport initiation
+  ---
+  duration_ms: 571.5823
+  type: 'test'
+  ...
+# Subtest: member/foreign asset/foreign character/source pin/raw URL selectors fail closed
+ok 5 - member/foreign asset/foreign character/source pin/raw URL selectors fail closed
+  ---
+  duration_ms: 436.8955
+  type: 'test'
+  ...
+# Subtest: native failed/malformed/oversized catalog is held and never retried by capture
+ok 6 - native failed/malformed/oversized catalog is held and never retried by capture
+  ---
+  duration_ms: 1290.78
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3730.0373

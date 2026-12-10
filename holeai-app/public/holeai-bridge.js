@@ -90,8 +90,184 @@
     if(!uiAnnounced){uiAnnounced=true;new ResizeObserver(positionHost).observe(header);notify('holeai:ui-ready');}
     if(bootstrapped&&!initialPageShown){const settings=[...aside.querySelectorAll('button')].find(btn=>btn.textContent.trim()==='Creator AI Settings');if(settings){initialPageShown=true;if(section==='workspace'){settings.click();aside.scrollTop=0;}}}
   }
+  // PKG5 1130 (Vincent approved the new-model mockups, Nov 30): "Copy from another page" on Selling, Funnel pacing and Script
+  // Center (the server copies; scripts as structure only, switched off, no prices), and three more items on the Voice checklist:
+  // Selling, Script, Her chats. Prices, her voice lines, bio, facts, chats and fans are never copied.
+  const setup={id:'',at:0,status:null,pages:[],loading:false};
+  const COPY={
+    selling:{page:'.aics-selling',after:'.aics-hero',title:'Copy selling from',what:'Sales pressure, how she sells, not-buying and whale rules.'},
+    pacing:{page:'.aics-pacing',after:'.aics-hero',title:'Copy pacing from',what:'When she warms up, teases and sends her first PPV.'},
+    scripts:{page:'.mc.scx',after:'.mc-head',title:'Copy scripts from',what:'Steps and order, switched off; you set the prices.'}};
+  async function loadSetup(id){
+    setup.loading=true;
+    try{const [st,pg]=await Promise.all([api(`/api/setup/${encodeURIComponent(id)}/status`),setup.pages.length?{pages:setup.pages}:api('/api/setup/pages')]);setup.status=st;setup.pages=pg.pages??[];}
+    catch{setup.status=null;}
+    finally{setup.id=id;setup.at=Date.now();setup.loading=false;paintSetup();}
+  }
+  function setupStyle(){
+    if(document.getElementById('hx-setup-style'))return;
+    const st=document.createElement('style');st.id='hx-setup-style';
+    st.textContent=`.hx-copy{margin:14px 0;padding:14px 16px}.hx-copy-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.hx-copy-text{flex:1 1 220px;min-width:0}.hx-copy-eyebrow{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;opacity:.75}
+.hx-copy-text b{display:block;font-size:15px;margin-top:2px}.hx-copy-what{display:block;font-size:13px;opacity:.8;overflow-wrap:anywhere}
+.hx-copy select{min-height:44px;max-width:100%;padding:0 10px;border-radius:10px;background:transparent;color:inherit;border:1px solid currentColor}
+.hx-copy select option{color:#111}.hx-copy-go{min-height:44px;padding:0 18px;font-weight:700}.hx-copy-go:disabled{opacity:.45;cursor:default}
+.hx-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.hx-copy-never{margin:10px 0 0;font-size:12.5px;opacity:.75}.hx-copy-msg{margin:6px 0 0;font-size:13px;font-weight:600}.hx-copy-msg:empty{display:none}
+.hx-copy select:focus-visible,.hx-copy-go:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
+@media (max-width:760px){.hx-copy-row{flex-direction:column;align-items:stretch}.hx-copy-text{flex:none}.hx-copy-pick{display:block}.hx-copy select,.hx-copy-go{width:100%}
+/* Phones: her AI settings scroll as one page (the section box was squeezed to about 190 px under the creators card). */
+.aic.aic-final .aicp-main,.aic.aic-final .aicp-scroll{height:auto!important;flex:none!important;overflow:visible!important}
+/* Phones: a wide setting tile (Chatter hours) put its controls beside a one-word-wide text column. */
+.hx-tile.is-wide{flex-wrap:wrap}.hx-tile.is-wide .hx-tile-text{flex:1 1 0;min-width:0}.hx-tile.is-wide .hx-tile-ctl{flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start;margin-left:0}}`;
+    document.head.append(st);
+  }
+  function paintCopy(part){
+    const c=COPY[part],root=document.querySelector(c.page),anchor=root?.querySelector(c.after);if(!root||!anchor)return;
+    let card=root.querySelector(':scope .hx-copy[data-part="'+part+'"]');
+    if(card&&card.dataset.for===active){if(anchor.nextElementSibling!==card)anchor.after(card);return;}
+    setupStyle();if(!card){card=document.createElement('section');card.className='aics-card hx-copy';card.dataset.part=part;}
+    card.dataset.for=active;const others=setup.pages.filter(p=>p.id!==active),sid=`hx-copy-${part}`;
+    card.setAttribute('aria-labelledby',sid+'-t');
+    card.innerHTML=`<div class="hx-copy-row"><div class="hx-copy-text"><span class="hx-copy-eyebrow">Start from another page</span><b id="${sid}-t">${esc(c.title)}</b><span class="hx-copy-what">${esc(c.what)}</span></div>
+<label class="hx-copy-pick"><span class="hx-sr">Page to copy from</span><select id="${sid}-s"><option value="">Choose a page</option>${others.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
+<button type="button" class="aic-btn hx-copy-go" disabled>Copy</button></div>
+<p class="hx-copy-never">Never copied: prices, her voice lines, bio, facts, chats, fans.</p><p class="hx-copy-msg" role="status" aria-live="polite"></p>`;
+    const sel=card.querySelector('select'),go=card.querySelector('.hx-copy-go'),msg=card.querySelector('.hx-copy-msg');
+    sel.addEventListener('change',()=>{go.disabled=!sel.value;msg.textContent='';});
+    go.addEventListener('click',async()=>{if(!sel.value)return;go.disabled=true;msg.textContent='Copying…';
+      try{await api(`/api/setup/${encodeURIComponent(active)}/copy`,'POST',{from:sel.value,part});msg.textContent=`Copied from ${sel.options[sel.selectedIndex].text}. Reloading…`;
+        // The page shows her settings from its own copy: reload, then come back to this page and section.
+        try{sessionStorage.setItem('hx-after-copy',JSON.stringify({name:setup.pages.find(p=>p.id===active)?.name??'',nav:part==='scripts'?'Script Center':'Creator AI Settings',section:part==='selling'?'Selling':part==='pacing'?'Funnel pacing':''}));}catch{}
+        setTimeout(()=>location.reload(),900);}
+      catch(e){msg.textContent=e.message;go.disabled=false;}});
+    if(anchor.nextElementSibling!==card)anchor.after(card);
+  }
+  function paintChecklist(){
+    const ul=document.querySelector('.aics-persona .pz-items'),st=setup.status;if(!ul||!st)return;
+    const key=JSON.stringify([active,st]);if(ul.dataset.hxSetup===key&&ul.querySelector('[data-hx-setup]'))return;
+    ul.querySelectorAll('[data-hx-setup]').forEach(n=>n.remove());ul.dataset.hxSetup=key;
+    const items=[
+      ['selling','Selling',st.selling.done,st.selling.from?`From ${st.selling.from}`:st.selling.done?'Set':'Copy from another page'],
+      ['script','Script',st.script.done,!st.script.scripts?'No script yet':`${st.script.steps} steps${st.script.done?'':', off'}${st.script.pricesToSet?', set prices':''}`],
+      ['chats','Her chats',st.chats.done,st.chats.done?`${st.chats.lines} real lines${st.chats.imported?`, ${st.chats.imported} chats`:''}`:'None yet']];
+    for(const [k,title,done,sub] of items){
+      const li=document.createElement('li');li.dataset.hxSetup=k;
+      li.innerHTML=`<button type="button" class="pz-item ${done?'is-done':'is-todo'}"><span class="pz-item-mark" aria-hidden="true"></span><span class="pz-item-text"><b>${esc(title)}</b><span>${esc(sub)}</span></span><span class="pc-sr">, ${done?'done':'not started'}.</span></button>`;
+      li.querySelector('button').addEventListener('click',()=>{const nav=t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t)?.click();
+        if(k==='selling')nav('Selling');else if(k==='script')nav('Script Center');
+        else [...document.querySelectorAll('.hx-voice *,section *')].find(e=>e.childElementCount===0&&/^Learn from my chats$/.test(e.textContent.trim()))?.scrollIntoView({block:'start',behavior:'smooth'});});
+      ul.append(li);
+    }
+  }
+  let returning=false;
+  async function returnAfterCopy(){
+    let hint;try{hint=JSON.parse(sessionStorage.getItem('hx-after-copy')||'null');sessionStorage.removeItem('hx-after-copy');}catch{return;}
+    if(!hint?.name)return;returning=true;const wait=ms=>new Promise(r=>setTimeout(r,ms)),btn=t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t);
+    try{
+      // Let the page finish its own first steps (it opens a default page), then pick her, the page and the section.
+      for(let i=0;i<25&&!document.querySelector('.sidebar .nav-list');i++)await wait(400);await wait(2500);
+      for(let tries=0;tries<3;tries++){
+        const cur=document.querySelector('button.creator-current');if(!cur)break;
+        if(cur.textContent.trim().startsWith(hint.name))break;
+        cur.click();await wait(600);[...document.querySelectorAll('button')].filter(b=>b!==cur&&b.textContent.trim().startsWith(hint.name)).pop()?.click();await wait(1500);
+      }
+      btn(hint.nav)?.click();await wait(1800);if(hint.section)btn(hint.section)?.click();}finally{returning=false;}
+  }
+  function paintSetup(){
+    if(!bootstrapped)return;
+    setupStyle();
+    if(!returning&&document.querySelector('button.creator-current')){try{if(sessionStorage.getItem('hx-after-copy'))void returnAfterCopy();}catch{}}
+    if(!active)return;
+    if(!document.querySelector('.aics-selling,.aics-pacing,.mc.scx,.aics-persona .pz-items'))return;
+    if(active!==setup.id||Date.now()-setup.at>60_000){if(!setup.loading)void loadSetup(active);if(active!==setup.id)return;}
+    for(const part of Object.keys(COPY))paintCopy(part);
+    paintChecklist();
+  }
   window.holeaiUi={show,health};
-  new MutationObserver(()=>{brandLogo();installUi();paintVoice();paintNeg();paintNb();paintWhale();paintAggro();paintAssetInfo();paintPhotos();}).observe(document.documentElement,{subtree:true,childList:true});
+
+  // 2fans (DropFans) <-> Stacked seller toggle & Script Center vault switcher (2026-12-06)
+  const tgSeller={status:null,loading:false,at:0,vaultPick:'auto',busy:''};
+  async function loadTgSeller(force){
+    if(tgSeller.loading)return;
+    if(!force&&tgSeller.status&&Date.now()-tgSeller.at<30_000)return;
+    tgSeller.loading=true;
+    try{tgSeller.status=await api('/api/telegram/status');tgSeller.at=Date.now();}catch{tgSeller.status=null;}
+    finally{tgSeller.loading=false;paintTgSeller();}
+  }
+  function paintTgSeller(){
+    const host=document.querySelector('.mc.scx')||document.querySelector('.aics-selling');
+    if(!host||!active)return;
+    const isScx=host.classList.contains('mc');
+    if(!tgSeller.status){if(!tgSeller.loading)void loadTgSeller(false);return;}
+    const st=tgSeller.status;
+    if(!st?.configured||!st.creatorId)return;
+    const matches=isTelegram(active);
+    const existing=host.querySelector('.hx-tg-seller');
+    if(!matches){existing?.remove();return;}
+    const anchor=host.querySelector(isScx?'.scx-dhead,.mc-head':'.aics-hero');if(!anchor)return;
+    let bar=existing;
+    const afterEl=anchor.nextElementSibling?.classList?.contains('hx-copy')?anchor.nextElementSibling:anchor;
+    if(!bar){
+      bar=document.createElement('section');bar.className='aics-card hx-tg-seller';
+      bar.style.cssText='margin:10px 0 14px;padding:12px 16px;border-radius:14px;border:1.5px solid rgba(22,163,74,.45);background:rgba(22,163,74,.08);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;';
+      afterEl.insertAdjacentElement('afterend',bar);
+    }else if(bar.parentElement!==anchor.parentElement){
+      afterEl.insertAdjacentElement('afterend',bar);
+    }
+    const cur=st.seller==='stacked'?'stacked':'dropfans';
+    const vPick=tgSeller.vaultPick==='auto'?(isTelegram(active)?cur:'stacked'):tgSeller.vaultPick;
+    const key=`${cur}|${vPick}|${isScx?1:0}|${active}|${tgSeller.busy}`;
+    if(bar.dataset.key===key)return;
+    bar.dataset.key=key;
+    const btnCss=(on)=>`padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;border:${on?'1.5px solid #16a34a':'1px solid rgba(100,116,139,.45)'};background:${on?'#16a34a':'rgba(100,116,139,.10)'};color:${on?'#ffffff':'inherit'};`;
+    const subCss=`padding:6px 11px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(100,116,139,.45);background:rgba(100,116,139,.10);color:inherit;`;
+    bar.innerHTML=
+      `<div style="display:flex;flex-direction:column;gap:2px;min-width:220px;">`+
+        `<div style="font-size:13px;font-weight:700;">Telegram Chatbot Paywall &amp; Vault</div>`+
+        `<div class="hx-tg-sub" style="font-size:12px;opacity:.75;">`+
+          (cur==='dropfans'?'Bot sells via <b>2fans (DropFans)</b> · uses 2fans scripts &amp; vault':'Bot sells via <b>Stacked paid links</b> · uses Stacked scripts &amp; vault')+
+          (isScx?` · Picker: <b>${vPick==='dropfans'?'2fans Vault':'Stacked Vault'}</b>`:'')+
+        `</div>`+
+      `</div>`+
+      `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">`+
+        `<button type="button" data-tg-seller="dropfans" ${tgSeller.busy?'disabled':''} style="${btnCss(cur==='dropfans')}">2fans (DropFans)</button>`+
+        `<button type="button" data-tg-seller="stacked" ${tgSeller.busy?'disabled':''} style="${btnCss(cur==='stacked')}">Stacked</button>`+
+        (isScx?`<button type="button" data-tg-sync="1" ${tgSeller.busy?'disabled':''} style="${subCss}">${tgSeller.busy==='sync'?'Syncing…':'↻ Sync 2fans'}</button>`:'')+
+      `</div>`;
+    bar.querySelectorAll('[data-tg-seller]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const next=btn.dataset.tgSeller;if(!next||tgSeller.busy)return;
+      tgSeller.busy=next;bar.dataset.key='';paintTgSeller();
+      try{
+        await api('/api/telegram/seller','PUT',{seller:next});
+        tgSeller.status={...tgSeller.status,seller:next};
+        tgSeller.vaultPick=next;
+        tgSeller.at=Date.now();
+        vaultIds.clear();
+        notify('holeai:settings',{id:own(active)});
+        if(isScx&&!document.querySelector('.scx-modal,.scx-editor-open')){
+          const sub=bar.querySelector('.hx-tg-sub');
+          if(sub)sub.innerHTML=`Switched to <b>${next==='dropfans'?'2fans (DropFans)':'Stacked'}</b>! Re-open any step's Attach media picker to see ${next==='dropfans'?'2fans':'Stacked'} items.`;
+        }
+      }catch(error){notify('holeai:error',{error:'Could not switch chatbot seller: '+error.message});}
+      finally{tgSeller.busy='';bar.dataset.key='';paintTgSeller();}
+    }));
+    const syncBtn=bar.querySelector('[data-tg-sync]');
+    if(syncBtn)syncBtn.addEventListener('click',async()=>{
+      if(tgSeller.busy)return;
+      tgSeller.busy='sync';bar.dataset.key='';paintTgSeller();
+      try{
+        const r=await api('/api/telegram/vault-sync','POST',{});
+        tgSeller.vaultPick='dropfans';
+        vaultIds.clear();
+        const sub=bar.querySelector('.hx-tg-sub');
+        if(sub)sub.innerHTML=`Synced <b>${r?.items??'all'}</b> 2fans items! Re-open Attach media to pick them.`;
+      }catch(error){notify('holeai:error',{error:'2fans sync failed: '+error.message});}
+      finally{tgSeller.busy='';bar.dataset.key='';paintTgSeller();}
+    });
+  }
+
+  new MutationObserver(()=>{brandLogo();installUi();paintVoice();paintNeg();paintNb();paintWhale();paintAggro();paintAssetInfo();paintPhotos();paintSetup();paintTgSeller();}).observe(document.documentElement,{subtree:true,childList:true});
   window.addEventListener('resize',positionHost);
   // Phones (owner 2026-10-12: "I cannot see the chat properly on mobile"): the sidebar is a drawer over the page. It starts closed,
   // closes after picking a page and when the dimmed page behind it is tapped; the shell's own collapse state drives it.
@@ -110,7 +286,8 @@
   const rawFetch=window.fetch.bind(window);
   async function api(path,method='GET',body){
     if(!csrf){const status=await rawFetch('/api/auth/status').then(r=>r.json());if(!status.authenticated)throw new Error('Sign in to hole.fm first');csrf=status.csrf;}
-    const response=await rawFetch(path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','X-HoleAI-CSRF':csrf},...(body!==undefined?{body:JSON.stringify(body)}:{})});
+    const hdrs={'Content-Type':'application/json','X-HoleAI-CSRF':csrf};if(isTelegram(active)&&String(path).startsWith('/api/telegram'))hdrs['X-HoleAI-TG-Page']=own(active);
+    const response=await rawFetch(path,{method,credentials:'same-origin',headers:hdrs,...(body!==undefined?{body:JSON.stringify(body)}:{})});
     const result=await response.json();if(!response.ok)throw new Error(result.error||'Local request failed');return result;
   }
   const notify=(type,detail={})=>window.parent.postMessage({type,...detail},location.origin);
@@ -124,7 +301,7 @@
   // creator, so Creator AI Settings, Script Center and Custom Requests are hers; Fan Center lists her Telegram fans.
   const own=id=>isTelegram(id)?String(id).slice(3):id;
   /** Her Telegram account as a dashboard page (Telegram Mode): there once the bot is connected to a creator. */
-  async function telegramPages(){try{const t=await api('/api/telegram/status');if(!t?.configured||!t.creatorId)return [];const c=(await api('/api/creators')).find(x=>x.id===t.creatorId);const name=c?.config?.creatorName||c?.name||'Her Telegram';return [{id:`tg_${t.creatorId}`,creatorId:t.creatorId,name,username:t.bot?.username?`${name.toLowerCase().replace(/\s+/g,'')}·tg`:'telegram',live:!!t.liveSend,connected:(t.connections??[]).some(x=>x.enabled)}];}catch{return [];}}
+  async function telegramPages(){try{const t=await api('/api/telegram/status');if(!t?.configured||!t.creatorId)return [];const all=await api('/api/creators'),c=all.find(x=>x.id===t.creatorId);const name=c?.config?.creatorName||c?.name||'Her Telegram';const out=[{id:`tg_${t.creatorId}`,creatorId:t.creatorId,name,username:t.bot?.username?`${name.toLowerCase().replace(/\s+/g,'')}·tg`:'telegram',live:!!t.liveSend,connected:(t.connections??[]).some(x=>x.enabled)}];/* tg-accounts-1111: every other model's Telegram page (her own account on the same bot) */try{for(const p of (await api('/api/telegram/pages')).pages??[]){if(p.primary||p.creatorId===t.creatorId)continue;const pc=all.find(x=>x.id===p.creatorId),pn=pc?.config?.creatorName||pc?.name||p.name||'Her Telegram';out.push({id:`tg_${p.creatorId}`,creatorId:p.creatorId,name:pn,username:`${pn.toLowerCase().replace(/\s+/g,'')}·tg`,live:!!p.liveSend,connected:!!p.connected});}}catch{/* not the owner, or an older server: her first page only */}return out;}catch{return [];}}
   function openStacked(accountId,path='/messages'){
     const [,view='messages',fanId='']=String(path||'/messages').split('/');
     Object.assign(stackedView,{view:Object.hasOwn(STACKED_PAGES,view)?view:'messages',accountId,fanId:decodeURIComponent(fanId)});
@@ -226,9 +403,9 @@
       // Stacked Mode: the account list carries the Stacked pages; their dashboard pages read Stacked.
       listAccounts:()=>mergedAccounts(legacy),listCreators:()=>mergedCreators(legacy),
       showInbox:async(id,path)=>{if(isStacked(id)){openStacked(id,path);return {ok:true};}if(isTelegram(id)){openTelegram(id,path);return {ok:true};}return legacy.showInbox(id,path);},
-      showNative:(...args)=>{if(section==='stacked'){show('workspace');notify('holeai:navigate',{page:'workspace'});}return legacy.showNative?.(...args);},
-      getVault:async(opts={})=>rememberVault(await (isStacked(active)?call(`/api/stacked/c/${encodeURIComponent(active)}/dash/vault?limit=${Number(opts.limit??60)}&offset=${Number(opts.offset??0)}${opts.type?`&type=${encodeURIComponent(opts.type)}`:''}`):legacy.getVault(opts))),
-      getVaultLists:async(...args)=>isStacked(active)?call(`/api/stacked/c/${encodeURIComponent(active)}/dash/vault-lists`):legacy.getVaultLists(...args),
+      showNative:(...args)=>{if(section==='stacked'||section==='telegram'){show('workspace');notify('holeai:navigate',{page:'workspace'});}return legacy.showNative?.(...args);},
+      getVault:async(opts={})=>{const lim=isTelegram(active)?Math.max(Number(opts.limit??200)||200,200):Number(opts.limit??60);const q=`limit=${lim}&offset=${Number(opts.offset??0)}${opts.type?`&type=${encodeURIComponent(opts.type)}`:''}`;const viaQ=tgSeller.vaultPick!=='auto'?`&via=${encodeURIComponent(tgSeller.vaultPick)}`:'';return rememberVault(await (isTelegram(active)?call(`/api/telegram/chats/dash-vault?${q}${viaQ}`):isStacked(active)?call(`/api/stacked/c/${encodeURIComponent(active)}/dash/vault?${q}`):legacy.getVault(opts)));},
+      getVaultLists:async(...args)=>{const viaQ=tgSeller.vaultPick!=='auto'?`?via=${encodeURIComponent(tgSeller.vaultPick)}`:'';return isTelegram(active)?call(`/api/telegram/chats/dash-vault-lists${viaQ}`):isStacked(active)?call(`/api/stacked/c/${encodeURIComponent(active)}/dash/vault-lists`):legacy.getVaultLists(...args);},
       getMass:async(id,...args)=>isTelegram(id||active)?{messages:[],best:[],queue:[]}:isStacked(id||active)?call(`/api/stacked/c/${encodeURIComponent(id||active)}/dash/mass`):legacy.getMass(id,...args),
       massAction:async(id,action,body)=>isStacked(id||active)?{ok:false,error:'Stacked cannot unsend a mass message that has gone out. Scheduled ones can be cancelled on the Stacked Mass Messages page.'}:legacy.massAction(id,action,body),
       listChats:async(id,...args)=>isTelegram(id||active)?call('/api/telegram/dash/chats'):isStacked(id||active)?call(`/api/stacked/c/${encodeURIComponent(id||active)}/dash/chats`):legacy.listChats(id,...args),
@@ -261,7 +438,7 @@
       revokeEmployeeInvite:async id=>{await call(`/api/team/${encodeURIComponent(id)}/invite`,'DELETE');return {ok:true};},
       getEmployeeMetrics:period=>call(`/api/team/metrics?window=${encodeURIComponent(period??'month')}`),
       getShifts:()=>call('/api/team/shifts'),
-      setAccount:async id=>{active=typeof id==='string'?id:id?.id||active;notify('holeai:creator',{id:own(active)});return {ok:true};}
+      setAccount:async id=>{active=typeof id==='string'?id:id?.id||active;tgSeller.vaultPick='auto';notify('holeai:creator',{id:own(active)});setTimeout(paintTgSeller,50);return {ok:true};}
     };
     bridge=new Proxy(legacy,{get:(target,key)=>key in methods?methods[key]:target[key]});
     window.holeaiBridge={api,ready:()=>ready};
@@ -577,18 +754,80 @@
   // Script Center media (owner 2026-10-12: "click over and it pops up, auto describe or adjust the context"): a small "i" on each
   // vault item opens what the AI knows about it (src/asset-details.tsx, opened by the parent page). The cells carry only the
   // thumbnail, so the item is found from the vault pages the editor loaded through getVault.
-  const vaultIds=new Map();
-  function rememberVault(page){for(const it of page?.items??[])if(it?.thumb&&it?.id)vaultIds.set(it.thumb,it.id);return page;}
+  const vaultIds=new Map(),vaultMeta=new Map();
+  let tgVaultCacheAt=0,tgVaultCacheLoading=false;
+  function keyThumb(u){if(!u)return '';try{return new URL(u,location.origin).pathname;}catch{return String(u).split('?')[0];}}
+  function indexVaultItem(it){
+    if(!it?.id)return;
+    const thumb=it.thumb||'',videoUrl=it.videoUrl||(it.type==='video'&&it.full&&it.full!==thumb?it.full:undefined);
+    const meta={id:it.id,thumb,type:it.type==='video'?'video':'photo',videoUrl,full:videoUrl||it.full||thumb,title:it.title||it.name||'',description:it.description||''};
+    if(thumb){vaultIds.set(thumb,it.id);vaultMeta.set(thumb,meta);const kp=keyThumb(thumb);if(kp)vaultMeta.set(kp,meta);}
+    vaultMeta.set(it.id,meta);
+  }
+  function lookupMeta(src){if(!src)return undefined;return vaultMeta.get(src)||vaultMeta.get(keyThumb(src));}
+  function rememberVault(page){for(const it of page?.items??[])indexVaultItem(it);return page;}
+  async function warmTgVaultMeta(){
+    if(tgVaultCacheLoading||Date.now()-tgVaultCacheAt<60_000)return;
+    tgVaultCacheLoading=true;
+    try{const list=await api('/api/telegram/chats/vault-full');for(const it of list??[])indexVaultItem(it);tgVaultCacheAt=Date.now();paintAssetInfo();}
+    catch{}finally{tgVaultCacheLoading=false;}
+  }
+  function openMediaPreview(meta){
+    if(!meta)return;
+    let dlg=document.getElementById('hx-vid-preview');
+    if(!dlg){
+      dlg=document.createElement('dialog');dlg.id='hx-vid-preview';
+      dlg.style.cssText='padding:0;border:0;border-radius:14px;background:#111318;color:#f8fafc;max-width:min(460px,92vw);max-height:92vh;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.6);';
+      dlg.addEventListener('click',e=>{if(e.target===dlg)closeMediaPreview();});
+      dlg.addEventListener('cancel',e=>{e.preventDefault();closeMediaPreview();});
+      document.body.append(dlg);
+    }
+    const closeMediaPreview=()=>{const v=dlg.querySelector('video');if(v){try{v.pause();v.removeAttribute('src');v.load();}catch{}}try{dlg.close();}catch{}};
+    const isVid=meta.type==='video'&&!!(meta.videoUrl||meta.full);
+    const src=isVid?(meta.videoUrl||meta.full):(meta.full||meta.thumb);
+    dlg.innerHTML=
+      `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.12);">`+
+        `<span style="font:600 13px/1.3 system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(meta.title||(isVid?'Video preview':'Photo preview'))}</span>`+
+        `<button type="button" data-hx-close style="border:0;background:rgba(255,255,255,.12);color:#fff;width:28px;height:28px;border-radius:999px;font:700 16px/1 system-ui,sans-serif;cursor:pointer;flex-shrink:0;">×</button>`+
+      `</div>`+
+      `<div style="padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;max-height:82vh;overflow:auto;">`+
+        (isVid
+          ?`<video src="${esc(src)}" ${meta.thumb?`poster="${esc(meta.thumb)}"`:''} controls autoplay playsinline style="width:100%;max-width:420px;max-height:68vh;border-radius:10px;background:#000;display:block;"></video>`
+          :`<img src="${esc(src)}" alt="" style="width:100%;max-width:420px;max-height:68vh;object-fit:contain;border-radius:10px;background:#000;display:block;"/>`)+
+        (meta.description?`<p style="margin:0;font:400 12px/1.45 system-ui,sans-serif;color:rgba(248,250,252,.78);max-width:420px;">${esc(meta.description)}</p>`:'')+
+      `</div>`;
+    dlg.querySelector('[data-hx-close]')?.addEventListener('click',closeMediaPreview);
+    if(!dlg.open)dlg.showModal();
+  }
   function paintAssetInfo(){
+    if(isTelegram(active)&&document.querySelector('.mc.scx')&&!tgVaultCacheAt&&!tgVaultCacheLoading)void warmTgVaultMeta();
     for(const cell of document.querySelectorAll('.scx-media-cell:not([data-hx-info])')){
-      const id=vaultIds.get(cell.querySelector('img')?.getAttribute('src'));if(!id)continue;
+      const src=cell.querySelector('img')?.getAttribute('src');
+      const meta=lookupMeta(src),id=meta?.id||vaultIds.get(src);if(!id)continue;
       cell.dataset.hxInfo='1';
       const info=document.createElement('span');info.className='hx-asset-info';info.setAttribute('role','button');info.tabIndex=0;info.textContent='i';
       info.title='What the AI knows about it: Auto describe or correct it';info.setAttribute('aria-label','What the AI knows about it');
-      // Stopped here, so the cell's own click (attach or remove) never runs.
-      const open=event=>{event.preventDefault();event.stopPropagation();notify('holeai:asset',{accountId:active,id});};
+      const preview=meta?{thumb:meta.thumb,url:meta.videoUrl||meta.full,video:meta.type==='video'}:undefined;
+      const open=event=>{event.preventDefault();event.stopPropagation();notify('holeai:asset',{accountId:active,id,preview});};
       info.addEventListener('click',open);info.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')open(event);});
       cell.append(info);
+      if(meta?.type==='video'&&(meta.videoUrl||meta.full)){
+        const play=document.createElement('span');play.className='hx-vid-play';play.setAttribute('role','button');play.tabIndex=0;play.textContent='▶';
+        play.title='Play video preview';play.setAttribute('aria-label','Play video preview');
+        play.style.cssText='position:absolute;left:5px;bottom:5px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.74);color:#fff;border:1px solid rgba(255,255,255,.4);font:700 10px/1 system-ui,sans-serif;padding-left:2px;cursor:pointer;z-index:4;';
+        const go=event=>{event.preventDefault();event.stopPropagation();openMediaPreview(meta);};
+        play.addEventListener('click',go);play.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')go(event);});
+        cell.append(play);
+      }
+    }
+    for(const img of document.querySelectorAll('.scx-thumbs img:not([data-hx-play])')){
+      const meta=lookupMeta(img.getAttribute('src'));
+      if(!meta)continue;
+      img.dataset.hxPlay='1';
+      if(meta.type==='video'&&(meta.videoUrl||meta.full)){
+        img.style.cursor='pointer';img.title='Click to play video preview';
+        img.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openMediaPreview(meta);});
+      }
     }
   }
   function paintWhale(){

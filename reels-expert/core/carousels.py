@@ -98,7 +98,7 @@ FULL_REF_PROMPT = (
     "Keep source 2's exact body pose, head angle, hand placement, framing, crop and camera height and distance. "
     "The woman is the person from source 1: same face, hair, skin tone and body proportions. "
     "She wears {look}. The setting is {world}, with its own light. Do not copy source 2's person, clothes or room. "
-    "Her expression is neutral: relaxed face, no smile, lips closed. She is the only person. "
+    "Copy the facial expression of the person in source 2. She is the only person. "   # [Coder 2026-11-05] Elle: Stories/carousels copy the source expression
     "No text, captions, logos or watermarks. Amateur casual smartphone snapshot, visible skin texture, real lighting."
 )
 CAROUSEL_MODES = ("direct", "full_ref")

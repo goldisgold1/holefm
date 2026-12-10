@@ -442,7 +442,8 @@ HF_TOOL_DEFS = [
           "failure (auth / low_credits / timeout / other) is the WaveSpeed fallback signal: step=first_frame -> the server "
           "makes the same edit once on WaveSpeed; step=story_image -> you make that image with generation_paid_run and "
           "record the fallback in manifest.json. nsfw never falls back. No Higgsfield job id: higgsfield_job_id = "
-          "nojob-<ec>-<try>.",
+          "nojob-<ec>-<try>. step=video: source_video = the Higgsfield media id of the source Reel video given as the video "
+          "reference (R-SOURCE-VIDEO); note source_video=<id> still works for one release.",
           {"ec_id": _HF_EC,
            "higgsfield_job_id": {"type": "string", "pattern": r"^[A-Za-z0-9_.:-]{4,120}$"},
            "output_url": {"type": "string", "pattern": r"^https://\S+$", "maxLength": 2000},
@@ -457,6 +458,7 @@ HF_TOOL_DEFS = [
            "failure_kind": {"enum": ["auth", "low_credits", "nsfw", "timeout", "other"]},
            "reason": {"type": "string", "maxLength": 1000},
            "note": {"type": "string", "maxLength": 400},
+           "source_video": {"type": "string", "pattern": r"^[A-Za-z0-9_.:-]{6,120}$"},
            "dry_run": {"type": "boolean"}},
           ["ec_id", "higgsfield_job_id"]),
 ]
@@ -535,7 +537,8 @@ def _img_brief(job_id, kind, model, srcs, a, cap):
              f"per image; this job's cap is US${cap:.2f} (retries included): stop paid work at the cap.",
              ]
     if kind == "direct_swap":
-        expr = ("Keep the facial expression of the last image." if a.get("expression") == "source" else
+        # [Coder 2026-11-05] Elle: Stories/carousels copy the source expression (default source; neutral only when asked)
+        expr = ("Copy the facial expression of the person in the last image." if (a.get("expression") or "source") == "source" else
                 "She has a neutral facial expression: relaxed face, no smile, lips closed.")
         lines += ["- direct_swap prompt (inputs: image 1 identity.jpg, image 2 face_close.jpg, last image = the source):",
                   "  Replace the person in the last image entirely with the person from image 1 (also shown in image 2). The "
@@ -551,8 +554,9 @@ def _img_brief(job_id, kind, model, srcs, a, cap):
                   "hair, skin tone and body proportions; do not change her identity. Image 3 is the pose and framing reference "
                   "only: copy its body pose, head angle, hand placement, framing, crop and camera height and distance - not "
                   f"the person's face, hair or clothes, and not its place. Dress Scarlett in: {a.get('outfit')}. Place her in: "
-                  f"{a.get('background')}, with its light. She has a neutral facial expression: relaxed face, no smile, lips "
-                  "closed. Scarlett is the only person in the photo. Clean photo with no text, captions, stickers, logos or "
+                  f"{a.get('background')}, with its light. " + ("She has a neutral facial expression: relaxed face, no smile, lips "
+                  "closed." if a.get("expression") == "neutral" else "Copy the facial expression of the person in image 3.")
+                  + " Scarlett is the only person in the photo. Clean photo with no text, captions, stickers, logos or "
                   "watermarks. Output one photorealistic photo at 2K resolution, 9:16, with exactly the framing and crop of "
                   "image 3.",
                   "  If it fuses badly, split it: a direct_swap on the source, then 'change only her outfit to ...', then "
@@ -570,18 +574,20 @@ def _img_brief(job_id, kind, model, srcs, a, cap):
                      + (f"; note: {s['note']}" if s.get("note") else ""))
     if a.get("note"):
         lines += ["", "NOTE FROM THE SENDER: " + str(a["note"])[:600]]
+    if a.get("_repeat_note"):   # [Coder 2026-11-10 storyrepeat]
+        lines += ["", "REPEAT CHECK: " + str(a["_repeat_note"])[:900]]
     lines += ["",
               "QA (look at every result before accepting it; view_image / bridge_grok_view_image)",
               "- Identity matches image 1 and image 2 (face, hair, skin tone, body); natural proportions; the source person is "
               "completely gone (no blended features, no second face); hands and fingers correct; no text, stickers or "
-              "watermarks; neutral relaxed face unless expression 'source' was asked; her face has the scene's light.",
+              "watermarks; expression copied from the source (neutral relaxed face only when the job asks expression 'neutral'); her face has the scene's light.",
               "- direct_swap: scene, background, pose, outfit and crop kept. custom_pic: pose and framing kept, the declared "
               "outfit and background used.",
               "- CTA images: the CTA box area is clear.",
               "- A failed check = redo from the same inputs (not from the failed image), at most 3 tries, then record qa fail.",
               "- Report each image on the live board: report_stage (Grok: bridge_grok_report_stage) stage first_frame, ec_id "
               "IMG-NN, status generating -> done (url) -> accepted / rejected, variables {model, prompt (short), cost_usd, "
-              "expression: neutral, face_lighting: matches_scene, purpose}.",
+              "expression (neutral, or source when the source expression is copied), face_lighting: matches_scene, purpose}.",
               "",
               "DELIVER into ./output",
               "- image_01.jpg ... image_NN.jpg: 1080x1920 JPEG (Grok: bridge_grok_fetch the result into work/, then "
@@ -593,6 +599,174 @@ def _img_brief(job_id, kind, model, srcs, a, cap):
               "- claude-notes.md (what you did, provider task ids, costs).",
               "Never publish, schedule or post anything; never edit tasks, accounts or Brand Core."]
     return "\n".join(lines)
+
+
+# ---- [Coder 2026-11-10 storyrepeat] "used before" check on Story image sources (Elle asked why Stories repeat) ----
+# Rule (COS 179ae505, Nov 10): an inspo_id used in a Story image job created in the last STORY_REPEAT_DAYS (TARGET 14) is dropped
+# from a new job, with the earlier job named. Exempt + flagged: a Review Fix remake of that very picture: the sender declares it (job_id has "-fix", or requested_via / note says "Review Fix")
+# AND state/content_ok.json holds an open Fix record whose fix.source is that inspo_id, not yet used up by an earlier exempt job. Fewer than
+# requested pictures: send what passes, say so; none pass: refuse. Never pads. Earlier jobs come from state/story_source_ledger.json
+# (rebuilt every 2 min from the bridge queue by core/story_image_feed.py refresh_ledger; this tool cannot read the queue itself: its
+# sandbox has no capabilities) plus a line this tool adds when it sends. Ledger unreadable = send, flagged "repeat check unavailable".
+STORY_REPEAT_DAYS = 14
+_SRG_DIRS = ("/opt/hole-mcp/marketing-native/state", "/home/admin/reels-expert/state")
+
+
+def _srg_dir():
+    import os
+    d = os.environ.get("HOLE_STORY_STATE_DIR")
+    if d:
+        return d
+    for d in _SRG_DIRS:
+        if os.path.isdir(d):
+            return d
+    return _SRG_DIRS[-1]
+
+
+def _srg_json(name):
+    try:
+        with open(_srg_dir() + "/" + name, encoding="utf-8") as fh:
+            return json.loads(fh.read())
+    except (OSError, ValueError):
+        return None
+
+
+def _srg_days():
+    cfg = _srg_json("story_repeat.json")
+    try:
+        return max(1, min(60, int((cfg or {}).get("days") or STORY_REPEAT_DAYS)))
+    except (TypeError, ValueError):
+        return STORY_REPEAT_DAYS
+
+
+def _srg_ts(iso):
+    import datetime as _dt
+    try:
+        return _dt.datetime.strptime(str(iso), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=_dt.timezone.utc).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def story_repeat_check(sources, now_ts, ledger_jobs, fix_recs, days, declared_fix=False):
+    """Pure. -> (kept, dropped, exempt). declared_fix = the sender says this is a Review Fix remake job. kept = [(request_position, source)], dropped = [{...}], exempt = [{...}]."""
+    horizon = now_ts - days * 86400
+    uses = {}      # inspo_id -> earlier counted uses inside the window
+    fix_uses = {}  # inspo_id -> [ts of earlier counted jobs that were Fix remakes of it]
+    for j in ledger_jobs or []:
+        for s in j.get("sources") or []:
+            if not s.get("counts", True) or not s.get("inspo_id"):
+                continue
+            if float(j.get("ts") or 0) >= horizon:
+                uses.setdefault(s["inspo_id"], []).append({"job_id": j.get("job_id"), "ts": float(j.get("ts") or 0),
+                                                           "at": j.get("at"), "state": j.get("state"), "purpose": s.get("purpose")})
+            if s.get("fix_exempt"):
+                fix_uses.setdefault(s["inspo_id"], []).append(float(j.get("ts") or 0))
+    fixes = {}
+    for r in fix_recs or []:
+        src = (r.get("fix") or {}).get("source")
+        if r.get("state") == "fix" and src:
+            fixes.setdefault(src, []).append(_srg_ts((r.get("fix") or {}).get("asked_at") or r.get("at")))
+    kept, dropped, exempt = [], [], []
+    for pos, s in enumerate(sources, 1):
+        iid = s.get("inspo_id")
+        earlier = sorted(uses.get(iid) or [], key=lambda u: u["ts"]) if iid else []
+        if not earlier:
+            kept.append((pos, s))
+            continue
+        asked = sorted(fixes.get(iid) or [])
+        open_fix = len(asked) - len([t for t in fix_uses.get(iid) or [] if asked and t >= asked[0]])
+        if declared_fix and open_fix > 0:
+            exempt.append({"image": f"image_{pos:02d}", "inspo_id": iid, "earlier": [u["job_id"] for u in earlier]})
+            kept.append((pos, s))
+            continue
+        dropped.append({"image": f"image_{pos:02d}", "inspo_id": iid, "handle": iid.split(":")[0],
+                        "earlier": [{"job_id": u["job_id"], "at": u["at"], "state": u["state"]} for u in earlier]})
+    return kept, dropped, exempt
+
+
+def _srg_apply(a):
+    """-> (args with only the sources that pass, report dict). Raises Fault when every source is a repeat."""
+    import time as _t
+    srcs = list(a.get("sources") or [])
+    days = _srg_days()
+    led = _srg_json("story_source_ledger.json")
+    rep = {"rule": f"no Story source repeats inside {days} days (COS/Elle 2026-11-10); a Review Fix remake of that picture is exempt",
+           "days": days, "requested": len(srcs), "sent": len(srcs), "dropped": [], "fix_exempt": []}
+    if not isinstance(led, dict) or not isinstance(led.get("jobs"), list):
+        rep["checked"] = False
+        rep["warning"] = ("repeat check unavailable (state/story_source_ledger.json unreadable): sent unchecked; "
+                          "run core/story_image_feed.py refresh_ledger")
+        return a, rep
+    ci = _srg_json("content_ok.json") or {}
+    declared = ("-fix" in str(a.get("job_id") or "") or "review fix" in (str(a.get("requested_via") or "") + " " + str(a.get("note") or "")).lower())
+    kept, dropped, exempt = story_repeat_check(srcs, _t.time(), led["jobs"], list((ci.get("items") or {}).values()), days, declared)
+    rep["declared_fix_remake"] = declared
+    rep["checked"] = True
+    rep["ledger_updated"] = led.get("updated")
+    rep["dropped"], rep["fix_exempt"], rep["sent"] = dropped, exempt, len(kept)
+
+    def _d(x):
+        return (f"{x['image']} {x['inspo_id']}: already used in "
+                + "; ".join(f"{e['job_id']} ({e['at']}, {e['state']})" for e in x["earlier"]))
+    if srcs and not kept:
+        raise Fault("story_source_repeat", f"Refused: all {len(srcs)} sources were used in a Story image job in the last {days} "
+                    "days. " + " | ".join(_d(x) for x in dropped) + ". Pick other inspo items (story_inspo_list); a Review Fix "
+                    "remake of the same picture is the only exemption. Nothing was sent.", 409)
+    msg = []
+    if dropped:
+        msg.append(f"Dropped {len(dropped)} of {len(srcs)} sources (used in the last {days} days): "
+                   + " | ".join(_d(x) for x in dropped) + f". This job has {len(kept)} picture(s), fewer than the {len(srcs)} requested"
+                   + (" and fewer than 10" if len(kept) < 10 else "") + "; not padded with repeats.")
+    if exempt:
+        msg.append("Fix remake exempt from the repeat check (flagged on the job): " + ", ".join(
+            f"{x['image']} {x['inspo_id']} (earlier {', '.join(x['earlier'])})" for x in exempt))
+    rep["message"] = " ".join(msg)
+    if not dropped and not exempt:
+        return a, rep
+    a2 = dict(a)
+    a2["sources"] = [s for _, s in kept]
+    # new numbering: image_NN follows the kept order; record which new image numbers are Fix remakes
+    fixpos = {x["image"] for x in exempt}
+    a2["_fix_exempt"] = [f"image_{i:02d}" for i, (pos, _) in enumerate(kept, 1) if f"image_{pos:02d}" in fixpos]
+    a2["_repeat_note"] = rep["message"]
+    return a2, rep
+
+
+def _srg_record(body, rep):
+    """After a send: add the job to the ledger and to story_jobs_feed.md (the 2-minute refresh rebuilds both from the queue)."""
+    import fcntl
+    import os
+    import tempfile
+    import time as _t
+    import datetime as _dt
+    try:
+        d = _srg_dir()
+        now = _t.time()
+        ij = body["plan"]["image_job"]
+        fx = set(ij.get("fix_remake_images") or [])
+        srcs = [{"n": i, "image": f"image_{i:02d}", "inspo_id": s.get("inspo_id"), "handle": (s.get("inspo_id") or "").split(":")[0],
+                 "purpose": s.get("purpose") or "regular", "counts": True, "fix_exempt": f"image_{i:02d}" in fx}
+                for i, s in enumerate(ij["sources"], 1)]
+        at = _dt.datetime.fromtimestamp(now, _dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        job = {"job_id": body["job_id"], "state": "queued", "ts": now, "at": at, "requested_via": body.get("requested_via"),
+               "fix_job": bool(fx), "sources": srcs}
+        with open(d + "/.story_source_ledger.lock", "a") as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            led = _srg_json("story_source_ledger.json")
+            if not isinstance(led, dict) or not isinstance(led.get("jobs"), list):
+                return
+            led["jobs"] = [j for j in led["jobs"] if j.get("job_id") != job["job_id"]] + [job]
+            fd, tmp = tempfile.mkstemp(dir=d, prefix=".story_source_ledger.", suffix=".tmp")
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(led, fh, indent=1)
+            os.chmod(tmp, 0o644)
+            os.replace(tmp, d + "/story_source_ledger.json")
+            with open(d + "/story_jobs_feed.md", "a", encoding="utf-8") as fh:
+                fh.write(f"\n## {job['job_id']} (queued, {at})\n" + "".join(
+                    f"- {s['image']}: {s['handle']} {s['inspo_id']} ({s['purpose']})" + (" [FIX remake, exempt]" if s["fix_exempt"] else "") + "\n"
+                    for s in srcs))
+    except Exception:  # never fail a send because the record could not be written; the 2-minute refresh rebuilds it
+        pass
 
 
 def _img_job_body(a):
@@ -620,8 +794,9 @@ def _img_job_body(a):
             "image_model": model, "budget": {"cap_usd": cap, "per_image_usd": IMG_COST_USD},
             "image_job": {"kind": kind, "model": model, "sources": srcs, "outfit": a.get("outfit"),
                           "background": a.get("background"), "outfit_ref": a.get("outfit_ref"),
-                          "background_ref": a.get("background_ref"), "expression": a.get("expression") or "neutral",
+                          "background_ref": a.get("background_ref"), "expression": a.get("expression") or "source",
                           "refs": IMG_REFS, "aspect": "9:16", "size": "1080x1920", "version": "v229",
+                          **({"fix_remake_images": list(a["_fix_exempt"])} if a.get("_fix_exempt") else {}),
                           "providers": {"order": ["higgsfield", "wavespeed"], "higgsfield_model": IMG_HF[model],
                                         "wavespeed_model": IMG_MODELS[model]}}}
     return {"job_id": job_id, "task_id": a.get("task_id") or IMG_TASK, "human_owner": "Elle", "workstream": "stories",
@@ -640,14 +815,54 @@ def _img_payload(job_id):
     return job, ij
 
 
+# v280 (storycar-1203, Vincent Dec 3 2026: the Image Producer writes its own prompt, like the Reel Worker). Same two steps as
+# reels-expert core/story_image_feed.producer_writes_prompt: drop the brief's '- <kind> prompt (inputs ...' block (its line and the
+# indented lines under it), put these lines there, mark plan.image_job.prompt_by = producer. Idempotent.
+_PRODUCER_LINES = [
+    "- PROMPT: you write it (storycar-1203, Vincent Dec 3 2026: the Image Producer writes its own prompt, like the Reel Worker).",
+    "  Per picture, look at the source and her pictures, then save image_prompt.IMG-NN.txt with bridge_grok_write_output",
+    "  (skill 'story-image-prompt'). bridge_higgsfield_jobs gives each row's legend lines to start with; the server checks only",
+    "  her identity legend, the face/body lock and the no-text line, and renders exactly the text it checked.",
+]
+
+
+def _producer_writes_prompt(body):
+    if ((body.get("plan") or {}).get("image_job") or {}).get("prompt_by") == "producer":
+        return body
+    lines = str(body.get("brief_text") or "").splitlines()
+    out, i, put = [], 0, False
+    while i < len(lines):
+        ln = lines[i]
+        if ln.startswith("- ") and " prompt (inputs" in ln:
+            i += 1
+            while i < len(lines) and lines[i].startswith("  "):
+                i += 1
+            if not put:
+                out += _PRODUCER_LINES
+                put = True
+            continue
+        out.append(ln)
+        i += 1
+    if not put:
+        out += _PRODUCER_LINES
+    body = dict(body, brief_text="\n".join(out))
+    plan = dict(body.get("plan") or {})
+    plan["image_job"] = dict(plan.get("image_job") or {}, prompt_by="producer")
+    body["plan"] = plan
+    return body
+
+
 def _img_dispatch(name, a):
     if name == "image_job_send":
-        body = _img_job_body(a)
+        a, _rep = _srg_apply(a)   # [Coder 2026-11-10 storyrepeat] drops sources used in the last 14 days; raises if none pass
+        body = _producer_writes_prompt(_img_job_body(a))   # v280: no server prompt
         if a.get("dry_run"):
-            return {"dry_run": True, "job": body, "next": "nothing was sent; call again without dry_run to send it"}
+            return {"dry_run": True, "repeat_check": _rep, "job": body, "next": "nothing was sent; call again without dry_run to send it"}
         out = _api("POST", "/bridge/api/jobs", body)
+        _srg_record(body, _rep)
         return {**(out if isinstance(out, dict) else {"result": out}), "job_id": body["job_id"], "executor": "grok",
                 "fallback": ["claude"], "cap_usd": body["plan"]["budget"]["cap_usd"], "images": len(a["sources"]),
+                "repeat_check": _rep,
                 "next": "the Image Producer claims it (card 'Image job ready' / bridge_grok_queue) within 10 min, else Claude "
                         "takes it over; follow it with image_job_status"}
     if name == "image_job_status":
@@ -708,8 +923,8 @@ IMAGE_TOOL_DEFS = [
          "outfit": {"type": "string", "maxLength": 400, "description": "custom_pic: what she wears (garment, colour, fabric)"},
          "background": {"type": "string", "maxLength": 400, "description": "custom_pic: where she is (place, light)"},
          "outfit_ref": _REF, "background_ref": _REF,
-         "expression": {"enum": ["neutral", "source"], "default": "neutral",
-                        "description": "direct_swap: neutral face (default) or keep the source's expression"},
+         "expression": {"enum": ["neutral", "source"], "default": "source",
+                        "description": "copy the source's facial expression (default, Elle 2026-11-05) or force a neutral face"},
          "note": {"type": "string", "maxLength": 600},
          "job_id": {"type": "string", "pattern": r"^job-[0-9]{8}-img-[a-z0-9-]{3,40}$"},
          "task_id": {"type": "string", "maxLength": 120, "description": "HoleOS task (default: the Stories task)"},

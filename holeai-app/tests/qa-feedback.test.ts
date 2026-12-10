@@ -64,7 +64,7 @@ test('her own QA line goes first only when he says something like what she answe
   assert.ok(pickPlay(bank,{step:'rapport',move:'dig',ceiling:3,seed:'a',fanText:'i work in construction, long day'})[0].chat!=='owner:x','a different message: not forced first');
 });
 
-test('his QA counts for every creator he runs, hers first; a line naming another creator\'s private details stays with her (owner 2026-10-12: "yes update that widely")',async()=>{
+test('each model sees only her own QA lines (PKG5 1130, Vincent approved Nov 30; replaces the Oct 12 "update that widely")',async()=>{
   const {ownerExamples}=await import('../server/qa-feedback.ts');
   const store=new Store(':memory:');
   store.put('creator','luna',{id:'luna',name:'Luna Rose',platform:'Local',revision:1,config:{vipPage:{handle:'@miavale'}}},'luna');
@@ -73,8 +73,7 @@ test('his QA counts for every creator he runs, hers first; a line naming another
   const put=(id:string,creatorId:string,kind:'flag'|'like',her:string,better?:string)=>store.put('qa_feedback',id,{id,conversationId:'c',creatorId,jobId:id,kind,tags:[],at:1,snapshot:snap(her),...(better?{better}:{})},creatorId);
   put('a','luna','flag','x','glad ur here hehe');put('b','luna','like','omg stop ur sweet');put('c','luna','like','come see me on @miavale babe');put('d','scar','like','heyy cutie');
   const forScarlett=ownerExamples(store,'scar'),forLuna=ownerExamples(store,'luna');store.close();
-  assert.deepEqual(forScarlett.map(e=>e.chat).sort(),['liked:b','liked:d','owner:a'],'Luna\'s QA counts for Scarlett, without the line with Luna\'s VIP handle');
-  assert.equal(forScarlett.find(e=>e.chat==='owner:a')!.worked,0.98,'her own come first: another creator\'s line ranks just below');
+  assert.deepEqual(forScarlett.map(e=>e.chat).sort(),['liked:d'],'only her own');
   assert.equal(forScarlett.find(e=>e.chat==='liked:d')!.worked,0.95);
-  assert.ok(forLuna.some(e=>e.chat==='liked:d'),'and the other way round');assert.ok(forLuna.some(e=>e.chat==='liked:c'),'her own private line stays hers');
+  assert.deepEqual(forLuna.map(e=>e.chat).sort(),['liked:b','liked:c','owner:a'],'and Luna only hers');
 });

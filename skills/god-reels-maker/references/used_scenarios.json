@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "retention_days": 14,
+  "updated_at": "2026-12-06T18:26:16Z",
+  "entries": [
+    {
+      "reel_id": "grok47_fa_01_DWugBMdErdH",
+      "source_id": "DWugBMdErdH",
+      "family": "A_talking_head",
+      "sub_archetype": "fast_rant",
+      "heat_level": "spicy_bedroom",
+      "us_setting": "Parked left-hand-drive American sedan at night, dome light on, garage lamps through the side window",
+      "wardrobe": "White ribbed tank, gold hoops, long dark hair, French-tip nails",
+      "hook_lead": "forty minutes in and he still hasn't finished",
+      "scenario_summary": "Parked left-hand-drive American sedan at night, dome light on, garage lamps through the side window | forty minutes in and he still hasn't finished",
+      "recorded_at": "2026-12-06T18:22:34Z"
+    },
+    {
+      "reel_id": "grok47_fa_02_DaQ_HiRt1E5",
+      "source_id": "DaQ_HiRt1E5",
+      "family": "A_talking_head",
+      "sub_archetype": "double_meaning_cutoff",
+      "heat_level": "toxic_baddie",
+      "us_setting": "Dim shadowed US bedroom at night, warm wood ceiling beams, rumpled charcoal sheets, one small lamp off-camera",
+      "wardrobe": "White ribbed off-shoulder top, hair half up, thin gold hoop in one ear",
+      "hook_lead": "red wine wrecks your head tonight bad texts",
+      "scenario_summary": "Dim shadowed US bedroom at night, warm wood ceiling beams, rumpled charcoal sheets, one small lamp off-camera | red wine wrecks your head tonight bad texts",
+      "recorded_at": "2026-12-06T18:23:01Z"
+    },
+    {
+      "reel_id": "grok47_fa_03_DW7JhjFkv5j",
+      "source_id": "DW7JhjFkv5j",
+      "family": "A_talking_head",
+      "sub_archetype": "binary_comment_trap",
+      "heat_level": "spicy_bedroom",
+      "us_setting": "US apartment living room at late night, one warm lamp, gray couch, rumpled throw, nationwide college-apartment look",
+      "wardrobe": "white ribbed off-shoulder top, gold hoops, dark wavy hair, glossy berry-red lips",
+      "hook_lead": "right before we crash you choose i climb",
+      "scenario_summary": "US apartment living room at late night, one warm lamp, gray couch, rumpled throw, nationwide college-apartment look | right before we crash you choose i climb",
+      "recorded_at": "2026-12-06T18:24:33Z"
+    },
+    {
+      "reel_id": "grok47_fa_04_DbObZUypbB_",
+      "source_id": "DbObZUypbB_",
+      "family": "A_talking_head",
+      "sub_archetype": "gf_warmth_asmr",
+      "heat_level": "gf_warmth_asmr",
+      "us_setting": "Dim lived-in US bedroom at 3am, rumpled navy sheets, wood-plank ceiling and slow ceiling fan above a low propped phone",
+      "wardrobe": "Cropped olive hoodie with a flash of midriff and soft gray sweatpants, long wavy brown hair over one shoulder",
+      "hook_lead": "stay still for me tonight eyes can close",
+      "scenario_summary": "Dim lived-in US bedroom at 3am, rumpled navy sheets, wood-plank ceiling and slow ceiling fan above a low propped phone | stay still for me tonight eyes can close",
+      "recorded_at": "2026-12-06T18:24:56Z"
+    },
+    {
+      "reel_id": "grok47_fa_05_DcByC9ZhNc3",
+      "source_id": "DcByC9ZhNc3",
+      "family": "A_talking_head",
+      "sub_archetype": "gf_warmth_asmr",
+      "heat_level": "gf_warmth_asmr",
+      "us_setting": "Quiet upstairs US apartment bedroom at night, cream duvet, low wood headboard, one amber bedside lamp, nationwide lived-in look",
+      "wardrobe": "Cropped faded gray hoodie and soft black sleep shorts, long chestnut hair loose, no readable logos",
+      "hook_lead": "shh eyes closed for me now soften your",
+      "scenario_summary": "Quiet upstairs US apartment bedroom at night, cream duvet, low wood headboard, one amber bedside lamp, nationwide lived-in look | shh eyes closed for me now soften your",
+      "recorded_at": "2026-12-06T18:25:35Z"
+    },
+    {
+      "reel_id": "grok47_fa_06_DWiJGj0DFlO",
+      "source_id": "DWiJGj0DFlO",
+      "family": "A_talking_head",
+      "sub_archetype": "innocent_confession",
+      "heat_level": "playful_tease",
+      "us_setting": "Late-night lived-in US college kitchen, phone propped on the counter, warm under-cabinet lights only, dark apartment behind her",
+      "wardrobe": "Cropped heather gray hoodie, thin gold necklace, hair half up",
+      "hook_lead": "some girls treat it like a chore and",
+      "scenario_summary": "Late-night lived-in US college kitchen, phone propped on the counter, warm under-cabinet lights only, dark apartment behind her | some girls treat it like a chore and",
+      "recorded_at": "2026-12-06T18:26:16Z"
+    }
+  ]
+}

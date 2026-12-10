@@ -56,11 +56,38 @@ def is_blocker(p: dict) -> bool:
     return str(p.get("kind") or "") in BLOCKER_KINDS and not (p.get("asks_for") and len(p.get("asks_for")) >= 2)
 
 
+ASK_HIGH_FROM = "2026-11-13T09:00:00Z"   # ask-quality-1113: asks logged from now on
+_IDS = re.compile(r"\b(job-\d|camp_\d|PB-[0-9A-F]{6}|C\d+-PROD-\d|EC\d+-RV\d|wi_[0-9a-f]{6}|[0-9a-f]{8}-[0-9a-f]{4}-)", re.I)
+_MOVES = re.compile(r"(?:^|\n)\s*moves\s*:\s*\S", re.I)
+
+
 def missing(p: dict) -> list:
     """What a Decision lacks among (a)-(d); [] = complete. Blockers only need a title + what happened."""
     out = []
     if len(str(p.get("details") or "").strip()) < 12:
         out.append("what happened")
+    # Vincent 2026-11-07: "when the bot ask it need to cite what bottlekneck is it causing from the flowcharts, cause i dont
+    # want really no context question coming in": a stage of the system map (S1-S11), cited ("Bottleneck: S5 ...") or clear
+    # from the question's own words (core/bottleneck.py); none = rewrite.
+    try:
+        import bottleneck as _BN
+        if _BN.for_item(p) is None:
+            out.append("bottleneck (the flowchart stage it holds up, e.g. 'Bottleneck: S5 Reel factory')")
+    except Exception:  # noqa: BLE001  never block the inbox on this check
+        pass
+    # Vincent 2026-11-08 ~12:30 ICT (R-DECISION-CONTEXT): "it have to bring the whole context and what is working on into the
+    # decision card so i understand what i am deciding on instead of leaving me in the dark". A question a BOT logs from now on
+    # also says what it is working on and why (core/decision_context.missing_context); older questions are never sent back.
+    try:
+        import decision_context as _DC
+        out += _DC.missing_context(p)
+    except Exception:  # noqa: BLE001  never block the inbox on this check
+        pass
+    if str(p.get("created_at") or "") >= ASK_HIGH_FROM:   # ask-quality-1113 R-ASK-HIGH: new asks only
+        if _IDS.search(str(p.get("title") or "")):
+            out.append("a plain title (no internal IDs like job-, camp_, PB-, C2-PROD-...: say what it is in words)")
+        if not _MOVES.search(" ".join(str(p.get(k) or "") for k in ("details", "recommendation", "what_changes"))):
+            out.append("a Moves: line (the number this decision changes, now -> expected, e.g. 'Moves: Reels posted/week 5 -> 12')")
     if is_blocker(p):
         return out
     opts = [o for o in (p.get("asks_for") or []) if str(o).strip()]
@@ -72,6 +99,91 @@ def missing(p: dict) -> list:
     if not wc and not _CHANGE.search(" ".join([str(p.get("title") or "")] + [str(o) for o in opts] + [str(p.get("recommendation") or "")])):
         out.append("what changes")
     return out
+
+
+
+# ap1129 OWNER1 Fix A (audit HISWORK Nov 29: the WaveSpeed top-up, Google Drive sign-in, Google reconnect, Higgsfield login and
+# Gemini top-up cards were hidden as "needs rewrite: missing a Moves: line"). A card that blocks the machine is shown to its owner
+# even when missing() is not empty, and it still goes back to its raiser for the rewrite. The check itself is unchanged for every
+# other card. Class: the record's own fields first (BLOCKER_KEYS: the key its writer gave it), then the ONE step pattern table
+# (core/autopilot_scope.STEP_WORDS, step "money_alarm": top-up, sign-in / login, reconnect, credits under the floor).
+BLOCKER_KEYS = (("wslow:", "top-up (record key wslow: = the daily funds check, core/grok_recovery.py)"),)
+
+
+def machine_blocker(p: dict) -> str | None:
+    """Why this record blocks the machine (a short label), or None."""
+    key = str((p or {}).get("key") or "")
+    for pre, label in BLOCKER_KEYS:
+        if key.startswith(pre):
+            return label
+    try:
+        import autopilot_scope as _AS
+        if _AS.step_of((p or {}).get("title")) == "money_alarm":
+            return "top-up or sign-in (pattern: autopilot_scope.STEP_WORDS money_alarm)"
+    except Exception:  # noqa: BLE001  no class = today's behaviour
+        pass
+    return None
+
+
+
+# ap1129 CARHOOKS (Nov 29): a blocker card whose condition the live records disprove is not shown; it is counted "stale" with the
+# evidence. Read side only: the record, its status and its buttons are never touched (the owner still closes it). ONE table: the card
+# words -> the provider reading (core/provider_health). Unknown / no check / any error = "unknown" = shown (today's behaviour).
+# A card's date = the latest of created_at / source_at / updated_at (the strictest: proof must come after its last change).
+_LIVE = (
+    ("higgsfield", re.compile(r"higgsfield", re.I), re.compile(r"credit|floor|log ?in|login|sign.?in|account", re.I)),
+    ("wavespeed", re.compile(r"wavespeed", re.I), re.compile(r"top.?up|balance|credit|floor|\$", re.I)),
+    ("gemini", re.compile(r"gemini", re.I), re.compile(r"top.?up|credit|402|billing|prepa", re.I)),
+    ("drive", re.compile(r"google drive", re.I), re.compile(r"sign.?in|connect", re.I)),
+)
+
+
+def _card_at(p: dict) -> str | None:
+    ds = [str(p.get(k)) for k in ("created_at", "source_at", "updated_at") if p.get(k)]
+    return max(ds) if ds else None
+
+
+def blocker_live(p: dict, now=None) -> dict:
+    """{"state": "stale" | "true" | "unknown", "check", "why"}: is this blocker's condition still true in the live records?"""
+    title, key = str((p or {}).get("title") or ""), str((p or {}).get("key") or "")
+    check = next((n for n, a, b in _LIVE if a.search(title) and b.search(title)), None)
+    if not check and key.startswith("wslow:"):
+        check = "wavespeed"
+    if not check:
+        return {"state": "unknown", "check": None, "why": "no live record answers this card"}
+    try:
+        import provider_health as PH
+        since = _card_at(p)
+        if check == "higgsfield":
+            r = PH.higgsfield(now, since=since)
+            ev = r["evidence"]
+            st = ("stale" if r["state"] == "usable" and (ev.get("paid_renders_since") or 0) > 0 else
+                  "true" if r["state"] == "not_usable" else "unknown")
+            why = (f"{ev.get('paid_renders_since')} paid Higgsfield renders since the card ({since}), "
+                   f"{ev.get('paid_renders_48h')} in 48 h, last {ev.get('last_paid_render')} ({ev.get('last_paid_model')}); "
+                   f"credit reading: {ev.get('credit_reading')}") if st == "stale" else r["why"]
+        elif check == "wavespeed":
+            r = PH.wavespeed(now)
+            ok_after = (r["evidence"].get("checked_at") or "") > (since or "")
+            st = ("stale" if r["state"] == "above_floor" and ok_after else "true" if r["state"] == "under_floor" else "unknown")
+            why = r["why"]
+        elif check == "gemini":
+            r = PH.gemini(now, since=since)
+            st = ("stale" if r["state"] == "working" and (r["evidence"].get("ok_since") or 0) > 0 else
+                  "true" if r["state"] == "failing" else "unknown")
+            why = (f"{r['evidence'].get('ok_since')} Gemini labels succeeded since the card ({since}), last "
+                   f"{r['evidence'].get('last_ok')}; last 402 {r['evidence'].get('last_402')}") if st == "stale" else r["why"]
+        else:
+            r = PH.drive(now, since=since)
+            st = "stale" if r["state"] == "uploaded" else "true" if r["state"] == "none" else "unknown"
+            why = r["why"]
+    except Exception as exc:  # noqa: BLE001  a broken reading can only show more
+        return {"state": "unknown", "check": check, "why": f"reading failed ({type(exc).__name__})"}
+    return {"state": st, "check": check, "why": why}
+
+
+def stale_row(p: dict, live: dict, names: dict | None = None) -> dict:
+    return {"key": p.get("id"), "title": plain(p.get("title"), names)[:200], "check": live.get("check"), "evidence": live.get("why")}
 
 
 _W = re.compile(r"[a-z0-9$]+")
@@ -116,15 +228,24 @@ def card(p: dict, names: dict | None = None) -> dict:
 def build(problems: list, owner: str, names: dict | None = None) -> dict:
     """The merged box for one owner: blockers first, then complete decisions; vague decisions go to needs_rewrite."""
     mine = [p for p in problems if p.get("owner") == owner and p.get("status") == "open"]
-    blockers, decisions, rewrite = [], [], []
+    blockers, decisions, rewrite, stale = [], [], [], []
     for p in sorted(mine, key=_due_key):
         miss = missing(p)
+        mb = machine_blocker(p)
+        lv = blocker_live(p) if (mb or is_blocker(p)) else None   # CARHOOKS: disproved by live records = not shown, counted stale
+        if lv and lv["state"] == "stale":
+            stale.append(stale_row(p, lv, names))
         if miss:
             rewrite.append({"id": p["id"], "title": plain(p.get("title"), names)[:200], "raiser": p.get("raised_by") or "unknown",
                             "missing": miss, "reason": f"Needs rewrite: missing {', '.join(miss)}", "owner": owner})
+            if mb and not (lv and lv["state"] == "stale"):   # ap1129 OWNER1 Fix A: shown anyway; the rewrite goes on in the background
+                blockers.append(dict(card(p, names), kind="blocker", rewrite=miss))
+            continue
+        if lv and lv["state"] == "stale":
             continue
         (blockers if is_blocker(p) else decisions).append(card(p, names))
     return {"owner": owner, "blockers": blockers, "decisions": decisions, "needs_rewrite": rewrite,
+            "stale": stale, "stale_n": len(stale),
             "count": len(blockers) + len(decisions), "rewrite_n": len(rewrite),
             "empty_text": "Nothing needs you" if not (blockers or decisions) else None}
 

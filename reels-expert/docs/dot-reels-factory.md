@@ -254,8 +254,8 @@ The methodology PDFs (IOFM, 20K) still describe the old sizes; this decision sup
   Qualification.
 - Missing geography stays **UNSCORED**, never 0. Valid only with **>= 3,000 combined reach** across the 6 Reels.
 - Insufficient evidence stays **inconclusive**: never ask for more sources or retire an account automatically.
-- V1 below 30%: one matched V2 retest of the same 3 x 2 design (6 Normal Reels, one US package: Outfit / Background /
-  Presentation) with its own clock (decided 48 h after its last Reel); after that Vincent decides.
+- V1 below 30%: no V2 (retired Dec 1, R-QUAL-NO-V2): a fail swaps the account; the machine records it and gives Elle one
+  card (R-REPLACE-PROPOSAL). A US package never changes the background: no background changes: new rated outfits and obvious US cues added to the background (Vincent Nov 25).
 - Never award a pass automatically; record a decision only when the owner gave one.
 
 **Stage A:** 3 distinct direct-copy source ECs in one Cluster x Format, 2 RVs each; no remixes or originals.

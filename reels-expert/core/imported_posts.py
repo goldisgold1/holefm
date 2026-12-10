@@ -234,6 +234,7 @@ def usr_reading(row: dict, *, geo_basis: str = "unknown", read_age_hours=None) -
             "post_ref": row["id"], "account": ("@" + row["handle"]) if row.get("handle") else None,
             "reading": {"captured_at": usr.get("measured_at") or usr["at"], "us_pct": usr["value"], "reach": reach,
                         "views": ((row.get("manual") or {}).get("views") or {}).get("value"), "read_age_hours": read_age_hours,
+                        "profile_visits": ((row.get("manual") or {}).get("profile_visits") or {}).get("value"),   # READFIX ap1130
                         "geo_basis": geo_basis, "source": f"imported post {row['id']}: {usr.get('source')}"}}
 
 

@@ -11,7 +11,7 @@ const HER=111,FAN=222,CONN='bc_1',TOKEN='123:telegram_fixture_not_real',SKEY='st
 const owner:Creator={id:'tg-creator',name:'Luna',platform:'Local',revision:1,config:{...INITIAL_CONFIG,humanChatters:false,vaultAutoSelect:true,replySpeed:'instant',nudgeEnabled:false,pacing:{rapportTurns:1,firstPpvFloor:2,hotTurns:2,coldThreshold:5}}};
 
 async function fixture(){
-  const tg:{method:string;body:any}[]=[],st:{method:string;path:string;body:any}[]=[],txs:any[]=[];let nextMsg=500;const updates:any[]=[];
+  const tg:{method:string;body:any}[]=[],st:{method:string;path:string;body:any}[]=[],txs:any[]=[];let nextMsg=500;const updates:any[]=[];const down={album:false,upload:false};
   const thumb=await sharp({create:{width:64,height:64,channels:3,background:'#e07'}}).png().toBuffer();
   const json=(data:any,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
   const telegramFetch=async(url:string,init:RequestInit)=>{
@@ -19,6 +19,8 @@ async function fixture(){
     if(body instanceof FormData){const o:any={};for(const [k,v] of body.entries())o[k]=typeof v==='string'?v:'<file>';body=o;}else if(typeof body==='string')body=JSON.parse(body);
     tg.push({method,body});
     if(method==='getUpdates')return json({ok:true,result:updates.filter(u=>body.offset===undefined||u.update_id>=body.offset)});
+    if(down.upload&&(method==='sendMediaGroup'||body.photo==='<file>'))return json({ok:false,description:'Bad Gateway'},502);
+    if(method==='sendMediaGroup'&&down.album)return json({ok:false,description:'Bad Gateway'},502);
     if(method==='sendMediaGroup')return json({ok:true,result:JSON.parse(body.media).map(()=>({message_id:nextMsg++,date:1,chat:{id:FAN,type:'private'}}))});
     if(method==='getMe')return json({ok:true,result:{id:999,is_bot:true,first_name:'helper',username:'helper_bot'}});
     return json({ok:true,result:method==='sendChatAction'?true:{message_id:nextMsg++,date:1,chat:{id:FAN,type:'private'}}});
@@ -42,7 +44,7 @@ async function fixture(){
   updates.push({update_id:1,business_connection:{id:CONN,user:{id:HER,first_name:'Luna'},user_chat_id:HER,date:1,is_enabled:true,rights:{can_reply:true}}});
   updates.push({update_id:7,business_message:{message_id:7,date:1_700_000_000,business_connection_id:CONN,chat:{id:FAN,type:'private',first_name:'Ryan'},from:{id:FAN,first_name:'Ryan'},text:'hey'}});
   const conv=()=>store.all<Conversation>('conversation',owner.id).find(c=>c.platform?.kind==='telegram')!;
-  return {tg,st,txs,store,engine,telegram,request,conv,close:async()=>{await app.close();store.close();}};
+  return {down,tg,st,txs,store,engine,telegram,request,conv,close:async()=>{await app.close();store.close();}};
 }
 async function sendAndFlush(f:Awaited<ReturnType<typeof fixture>>,payload:any){
   const r=await f.request('POST',`/api/telegram/chats/${f.conv().id}/send`,payload);
@@ -98,6 +100,40 @@ test('several items: one blurred album plus the Unlock line; his purchase turns 
     assert.equal(f.tg.filter(x=>['sendPhoto','sendVideo'].includes(x.method)).length,0,'nothing sent loose');
     const done=f.tg.find(x=>x.method==='editMessageText')!;assert.equal(done.body.text,'Unlocked 💋 enjoy');assert.deepEqual(done.body.reply_markup,{inline_keyboard:[]});
   }finally{await f.close();}
+});
+
+// tg-album-fallback-1121 (Vincent Nov 21 "still failed"): Telegram answered Bad Gateway to every album, so a 2-item offer never left.
+test('Telegram refuses the album (Bad Gateway): one more try, then the blurred pictures go one by one with the Unlock line',async()=>{
+  const f=await fixture();try{
+    await f.request('PUT','/api/stacked/config',{links:{[owner.id]:UID},dashboardWrites:true});
+    await f.request('PUT','/api/telegram/config',{creatorId:owner.id,pilotChats:[{chatId:String(FAN),adultConfirmed:true}],liveSend:true});
+    await f.request('PUT','/api/telegram/seller',{seller:'stacked'});
+    await f.telegram.poll();f.down.album=true;
+    const r=await sendAndFlush(f,{text:'both for u',vaultItemIds:['sp1','sv1'],priceUsd:30});assert.equal(r.statusCode,200,r.body);
+    const item=f.store.all<any>('telegram_outbox').find((x:any)=>x.manual);assert.equal(item.status,'sent',item.error);
+    assert.equal(f.tg.filter(x=>x.method==='sendMediaGroup').length,1,'the album is tried once');
+    const photos=f.tg.filter(x=>x.method==='sendPhoto');assert.deepEqual(photos.map(p=>p.body.caption),['both for u',undefined],'each blurred picture, caption on the first');
+    assert.ok(photos.every(p=>!p.body.reply_markup),'the button is not on a picture');
+    const line=f.tg.filter(x=>x.method==='sendMessage').at(-1)!;assert.equal(line.body.reply_markup.inline_keyboard[0][0].text,'Unlock $30.00');
+    assert.equal(f.st.filter(x=>x.method==='PATCH'||x.method==='PUT').filter(x=>/paid/.test(x.path)&&x.body?.isActive===false).length,0,'the paid link stays on');
+  }finally{await f.close();}
+});
+
+// tg-preview-url-1121: Nov 21 every picture UPLOAD to the chat got Bad Gateway while a picture sent by link went through.
+test('Telegram refuses every picture upload: the blurred pictures go by link from this server, with the Unlock button',async()=>{
+  process.env.HOLEAI_PUBLIC_HOST='ai.example.test';
+  const f=await fixture();try{
+    await f.request('PUT','/api/stacked/config',{links:{[owner.id]:UID},dashboardWrites:true});
+    await f.request('PUT','/api/telegram/config',{creatorId:owner.id,pilotChats:[{chatId:String(FAN),adultConfirmed:true}],liveSend:true});
+    await f.request('PUT','/api/telegram/seller',{seller:'stacked'});
+    await f.telegram.poll();f.down.upload=true;
+    const r=await sendAndFlush(f,{text:'for u',vaultItemIds:['sp1'],priceUsd:30});assert.equal(r.statusCode,200,r.body);
+    const item=f.store.all<any>('telegram_outbox').find((x:any)=>x.manual);assert.equal(item.status,'sent',item.error);
+    const byLink=f.tg.filter(x=>x.method==='sendPhoto'&&/^https:\/\/ai\.example\.test\/tgp\/[\w-]+\.jpg$/.test(x.body.photo));assert.equal(byLink.length,1,'one picture by link');
+    assert.equal(byLink[0].body.caption,'for u');assert.equal(JSON.parse(byLink[0].body.reply_markup).inline_keyboard[0][0].text,'Unlock $30.00');
+    const pic=await f.request('GET',new URL(byLink[0].body.photo).pathname);assert.equal(pic.statusCode,200);assert.match(String(pic.headers['content-type']),/image\/jpeg/);
+    assert.equal((await f.request('GET','/tgp/not-a-real-one.jpg')).statusCode,404);
+  }finally{delete process.env.HOLEAI_PUBLIC_HOST;await f.close();}
 });
 
 test('a Stacked paid link needs Dashboard actions on; nothing is created while they are off',async()=>{

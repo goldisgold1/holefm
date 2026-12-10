@@ -29,7 +29,9 @@ function holeai(page) {
     key = key || (process.env.STACKED_API_KEY || '').trim();
     const links = cfg.links || {};
     const uid = links[page] || (Object.values(links).length === 1 ? Object.values(links)[0] : undefined);
-    return {key, uid, writes: cfg.dashboardWrites === true};
+    const tg = get('meta', 'telegram') || {};   // model-sync-1111
+    return {key, uid, writes: cfg.dashboardWrites === true, linked: Object.values(links), telegramPage: tg.creatorId || '',
+            telegramPages: [tg.creatorId, ...Object.values(tg.accounts || {}).map(a => a.creatorId)].filter(Boolean)};   // model-sync-1111b
   } finally {db.close();}
 }
 
@@ -44,8 +46,20 @@ async function call(method, path, key, body, idem) {
 }
 
 const req = JSON.parse(readFileSync(0, 'utf8') || '{}');
-const {key, uid, writes} = holeai(req.page || '');
+const h = holeai(req.page || ''), {key, writes} = h;
+// model-sync-1111: a caller that names the Stacked user id gets THAT page or nothing, never the one-link fallback
+// (a second model must not get her links made on the first model's page).
+const uid = Object.hasOwn(req, 'uid') ? String(req.uid || '') : h.uid;
 if (!key) out({ok: false, status: 0, error: 'The Stacked API key is not set in HoleAI (Settings → Connections)'});
+if (req.op === 'creators') {   // read-only: every page this key can see
+  try {
+    const r = await call('GET', '/creators', key), list = r.data.creators || (r.data.data || {}).creators || [];
+    out(r.ok ? {ok: true, creators: list.map(c => ({userId: c.userId, username: c.username, displayName: c.displayName})), linked: h.linked, telegram_page: h.telegramPage, telegram_pages: h.telegramPages}
+             : {ok: false, status: r.status, error: JSON.stringify(r.data).slice(0, 300)});
+  } catch (e) {
+    out({ok: false, status: -1, error: 'transport: ' + String(e && e.message || e).slice(0, 200)});
+  }
+}
 if (!uid) out({ok: false, status: 0, error: 'HoleAI has no Stacked creator linked to this page'});
 const q = `creatorUserId=${encodeURIComponent(uid)}`;
 try {

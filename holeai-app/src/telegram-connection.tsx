@@ -13,6 +13,22 @@ interface TelegramStatus {
 }
 const ago=(at:number)=>{const m=Math.max(1,Math.round((Date.now()-at)/60000));return m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} d ago`;};
 
+/** tg-accounts-1111: a Telegram account that connected the bot and has no model yet. Nothing of it is read until it gets one. */
+function TgWaiting({creators,busy,onDone}:{creators:Creator[];busy:boolean;onDone:()=>void}){
+  const [d,setD]=useState<{pages:{creatorId:string}[];waiting:{userId:string;name:string}[]}>(),[err,setErr]=useState('');
+  const load=()=>api<any>('/api/telegram/pages').then(setD).catch(()=>setD(undefined));
+  useEffect(()=>{void load();},[]);
+  if(!d?.waiting?.length)return null;
+  const taken=new Set(d.pages.map(p=>p.creatorId));
+  return <div role="group" aria-label="New Telegram account">
+    <h3>New Telegram account</h3>
+    {d.waiting.map(w=><label key={w.userId}>{w.name} connected the bot. Whose account is it?
+      <select aria-label={`Model for ${w.name}`} value="" disabled={busy} onChange={e=>{setErr('');void api(`/api/telegram/accounts/${w.userId}`,'PUT',{creatorId:e.target.value}).then(()=>{void load();onDone();}).catch(x=>setErr((x as Error).message));}}>
+        <option value="" disabled>Pick her model</option>{creators.filter(c=>!taken.has(c.id)).map(c=><option key={c.id} value={c.id}>{c.config.creatorName||c.name}</option>)}</select></label>)}
+    <p className="muted">Nothing from that account is read or answered until it has a model. Her page then starts with Live sending off.</p>
+    {err&&<p className="muted" role="alert">{err}</p>}
+  </div>;
+}
 export function TelegramConnection(){
   const [status,setStatus]=useState<TelegramStatus>(),[creators,setCreators]=useState<Creator[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [add,setAdd]=useState<{chatId:string;note:string;adult:boolean}>({chatId:'',note:'',adult:false}),[pollSeconds,setPollSeconds]=useState(''),[vault,setVault]=useState<{approved:boolean}[]>([]),[stVault,setStVault]=useState<{approved:boolean}[]>([]);
@@ -50,6 +66,7 @@ export function TelegramConnection(){
         <div><dt>Her account</dt><dd>{conn?`${conn.name}${conn.enabled?'':' (switched off in Telegram)'}${conn.canReply?'':' · cannot reply: allow "Reply to messages" for the bot'}`:'Not connected yet: connect the bot in Telegram Business, then Poll now'}</dd></div>
         <div><dt>Chats linked</dt><dd>{status.chats}</dd></div>
       </dl>
+      <TgWaiting creators={creators} busy={disabled} onDone={()=>void refresh()}/>
       <label>Which creator this account is<select aria-label="Creator for Telegram" value={status.creatorId??''} disabled={disabled} onChange={e=>void save({creatorId:e.target.value},'Creator saved')}>
         <option value="" disabled>Pick a creator</option>{creators.map(c=><option key={c.id} value={c.id}>{c.config.creatorName||c.name}</option>)}</select></label>
       <div className="v3-actions"><button disabled={disabled||!status.vault||!status.creatorId} onClick={()=>void run('vault',async()=>{const r=await api<{items:number}>('/api/telegram/vault-sync','POST',{});return `Synced ${r.items} vault item${r.items===1?'':'s'} from DropFans. New items wait for approval in her catalog.`;})}>{busy==='vault'?'Syncing…':'Sync DropFans vault'}</button></div>

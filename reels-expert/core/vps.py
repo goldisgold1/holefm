@@ -6,7 +6,7 @@ in machine config or an assistant's memory — so copying this folder to ANY PC 
 girlfriend's, a fresh box) means it instantly knows the VPS with zero re-setup.
 
 Key portability tricks:
-  - The key path in config is RELATIVE (`secrets/openclaw_nerve_vps`); we resolve it against the project
+  - The key path in config is RELATIVE (`secrets/<YOUR_SSH_KEY>`); we resolve it against the project
     root, so absolute Windows paths never travel. Falls back to `~/.ssh/<name>` if secrets/ is absent.
   - We fix the key's permissions per-OS before every use (Windows `icacls`, POSIX `chmod 600`) — OpenSSH
     refuses a world-readable key, and a copied file inherits loose ACLs.

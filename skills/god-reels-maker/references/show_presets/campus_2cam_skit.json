@@ -1,0 +1,31 @@
+{
+  "preset_id": "campus_2cam_skit",
+  "name": "Outdoor US Campus / Telephoto 2-Cam Pickup & Street Prank",
+  "workflow": "workflow_c_multicam",
+  "default_engine": "wan3_0",
+  "example_sources": ["DglEJaHPltT", "b1092552", "c6b7471b"],
+  "camera_plan": [
+    {"id": "cam1", "role": "scarlett_single", "framing": "medium-wide outdoor telephoto", "eye_line": "strict 180-degree look screen-left or right"},
+    {"id": "cam2", "role": "guy_single", "framing": "matching outdoor telephoto", "eye_line": "opposing 180-degree look toward Scarlett"},
+    {"id": "cam3", "role": "wide_2shot", "framing": "establisher / walk-off 2-shot", "eye_line": "natural outdoor spacing"}
+  ],
+  "editing_rhythm": {
+    "l_cut_sec": 0.2,
+    "split_screen_supported": false,
+    "avg_shot_sec": 2.0,
+    "listener_reaction_cut": true
+  },
+  "audio_wrapper": {
+    "mic_type": "wireless_lav_outdoor",
+    "music_bed": "soft_indie_or_patio_pop_minus20db",
+    "sfx": [],
+    "room_tone": "daylight_campus_or_patio_air"
+  },
+  "subtitle_style": {
+    "font": "arialbd.ttf",
+    "y_frac": 0.74,
+    "fontsize": 42,
+    "fontcolor": "white",
+    "borderw": 4
+  }
+}

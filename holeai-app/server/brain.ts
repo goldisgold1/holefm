@@ -68,7 +68,9 @@ export function validateBrain(value:unknown, included:Message[]):BrainOutput {
   const loose=(t:string)=>t.toLowerCase().replace(/\p{Extended_Pictographic}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const matches=(e:{messageId:string;quote:string})=>{const m=sources.get(e.messageId);return !!m&&(m.content.includes(e.quote)||loose(m.content).includes(loose(e.quote)));};
   if(output.evidence.some(e=>!matches(e))){output.evidence=output.evidence.filter(matches);output.certainty='uncertain';if(output.offerInterest==='ready')output.offerInterest='unknown';}
-  output.memorySuggestions=output.memorySuggestions.filter(f=>f.sourceMessageIds.every(id=>sources.has(id)));
+  // A fact is his when at least one source is his message; her lines in the sources are dropped, not the whole fact (ROUND2 1129:
+  // 1 suggestion survived in 119 Stacked readings). A fact citing only her lines is never his.
+  output.memorySuggestions=output.memorySuggestions.map(f=>({...f,sourceMessageIds:f.sourceMessageIds.filter(id=>sources.has(id))})).filter(f=>f.sourceMessageIds.length>0);
   output.points=output.points.filter(p=>sources.has(p.messageId));output.lifeEvents=output.lifeEvents.filter(e=>sources.has(e.messageId));
   // Missing or thin evidence from the latest message: the reading is uncertain (never sells), but the fan still gets a reply.
   if(output.certainty==='clear'&&!output.evidence.some(e=>e.messageId===latest.id)){output.certainty='uncertain';if(output.offerInterest==='ready')output.offerInterest='unknown';if(output.offerInterest==='declined'&&output.intent!=='decline')output.offerInterest='unknown';}

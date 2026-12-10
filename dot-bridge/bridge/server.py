@@ -66,6 +66,102 @@ def _held_test(job):
             "no Reel job is made for it until the hold is lifted")
 
 
+# SIM-9 (stagea-room-1202, Dec 2): the test credit room. hole.fm's hourly autopilot mirrors next_test.test_room_block() into
+# AUTOPILOT_EFFECTIVE_FILE "test_room": {day, read_at, fresh_h, n, why, daily_limit, tests, ec_ids}. Before this only the Producer's
+# wake line said "Today at most N"; the caps here (dollars, jobs a day) cannot tell a test job from a Production job. A Reel job of
+# one of those Tests (its Test id, one of their EC cards, or workstream stage_a: the Producer labels some Stage A Reels
+# "production", so the Test and the cards decide, not the label) is refused on draft and on approval once the test Reel jobs
+# created since read_at reach n. A block of another UTC day, older than fresh_h hours, missing or unreadable = test Reel jobs are
+# refused (fail closed; they wait for the next hourly copy). n None with no daily_limit = no credit cap on hole.fm: not refused.
+TEST_ROOM_REEL_WS = ("stage_a", "stage_b", "production", "qualification")   # Reel workstreams (carousels / stories are not Reels)
+TEST_ROOM_FRESH_H = 2
+TEST_ROOM_QUEUE_URI = "file:/var/lib/dot-bridge/queue.sqlite?mode=ro"
+
+
+def _read_effective():
+    try:
+        with open(AUTOPILOT_EFFECTIVE_FILE, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return d if isinstance(d, dict) else None
+
+
+def is_test_reel_job(job, room):
+    """SIM-9: a Reel job of one of the room's Tests (Test id, one of their EC cards) or any stage_a Reel job."""
+    if not isinstance(job, dict) or job.get("workstream") not in TEST_ROOM_REEL_WS or (job.get("plan") or {}).get("image_job"):
+        return False
+    if job.get("workstream") == "stage_a":
+        return True
+    room = room if isinstance(room, dict) else {}
+    test = str(job.get("marketing_test") or job.get("test_id") or "").strip()
+    if test and test in set(room.get("tests") or []):
+        return True
+    ecs = set(room.get("ec_ids") or [])
+    return any(isinstance(c, dict) and str(c.get("ec_id") or "") in ecs for c in job.get("reel_cards") or [])
+
+
+def _test_jobs_since(ts, room):
+    """SIM-9: test Reel jobs created at or after ts (not cancelled), read only."""
+    db = sqlite3.connect(TEST_ROOM_QUEUE_URI, uri=True, timeout=5)
+    try:
+        rows = db.execute("select payload, state from jobs where created_at >= ?", (ts,)).fetchall()
+    finally:
+        db.close()
+    n = 0
+    for payload, state in rows:
+        if state == "cancelled":
+            continue
+        try:
+            j = json.loads(payload or "{}")
+        except ValueError:
+            continue
+        if is_test_reel_job(j, room):
+            n += 1
+    return n
+
+
+def test_room_refusal(job, eff=None, now=None, count_since=None):
+    """SIM-9: the refusal text when this job is a test Reel job past today's test credit room (or that room is unknown), else
+    None. eff / now / count_since are for tests; the service reads its own copy and its own queue."""
+    import calendar
+    eff = _read_effective() if eff is None else eff
+    room = eff.get("test_room") if isinstance(eff, dict) else None
+    room = room if isinstance(room, dict) else None
+    if not is_test_reel_job(job, room or {}):
+        return None
+    now = time.time() if now is None else float(now)
+    wait = " The test Reel waits; nothing was created (R-CREDIT-FLOOR)."
+    if room is None:
+        return "Test credit room (SIM-9): hole.fm's test room is missing from the autopilot copy, so this cannot be checked." + wait
+    if room.get("n") is None and room.get("daily_limit") is None:
+        return None                                          # no credit cap file on hole.fm: the caps above still hold
+    try:
+        read_ts = calendar.timegm(time.strptime(str(room.get("read_at")), "%Y-%m-%dT%H:%M:%SZ"))
+    except (TypeError, ValueError):
+        read_ts = None
+    try:
+        fresh_h = float(room.get("fresh_h") or TEST_ROOM_FRESH_H)
+    except (TypeError, ValueError):
+        fresh_h = TEST_ROOM_FRESH_H
+    day = time.strftime("%Y-%m-%d", time.gmtime(now))
+    if read_ts is None or room.get("day") != day or now - read_ts > fresh_h * 3600 or read_ts - now > 300:
+        return (f"Test credit room (SIM-9): hole.fm's test room is stale (read {room.get('read_at')}, day {room.get('day')}); "
+                "the hourly autopilot refreshes it." + wait)
+    n = room.get("n")
+    if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+        return f"Test credit room (SIM-9): the room number is unreadable ({n!r})." + wait
+    try:
+        used = int((count_since or _test_jobs_since)(read_ts, room))
+    except Exception as error:  # noqa: BLE001  fail closed
+        return f"Test credit room (SIM-9): the job queue could not be counted ({type(error).__name__})." + wait
+    if used >= n:
+        return (f"Test credit room (SIM-9): {used} test Reel job(s) started since {room.get('read_at')} reached today's room of "
+                f"{n}" + (f" ({room['why']})" if room.get("why") else "") + "; Production keeps its floor of the daily credit cap."
+                + wait)
+    return None
+
+
 def excluded_cluster(job):
     """The refusal text when this job is for a cluster excluded from job creation, else None."""
     try:
@@ -311,8 +407,7 @@ class BridgeService:
                 "paid_media": True, "max_spend_usd": self._plan_cap(body.get("plan")), "generation_route": "app_mcp",
                 "app_mcp_tools": body["app_mcp_tools"] if body.get("app_mcp_tools") is not None
                                  else list(contract.DEFAULT_GENERATION_TOOLS),
-                "kling_mcp_tools": body["kling_mcp_tools"] if body.get("kling_mcp_tools") is not None
-                                   else list(contract.DEFAULT_KLING_TOOLS)},
+                "kling_mcp_tools": []},   # Kling MCP retired (Vincent 2026-11-07 "Yes, fix all"): Reel video = Higgsfield step
             "requested_via": body.get("requested_via"),
             "executor": executor,
             "fallback": fallback,
@@ -325,6 +420,19 @@ class BridgeService:
         }
         if excluded_cluster(job):                            # v182: excluded cluster (state/job_exclusions.json)
             raise contract.ContractError("cluster", excluded_cluster(job))
+        _room = test_room_refusal(job)                       # SIM-9: a test Reel job past today's test credit room
+        if _room:
+            raise contract.ContractError("budget", _room)
+        try:   # model-iso-1117: stamp the job's model once (bridge/model_iso.py; mode from model_map.json)
+            from . import model_iso as _MI
+            _mid, _prob = _MI.stamp(job)
+            if _mid:
+                job["model_id"] = _mid
+            _go = _MI.flag("draft", _prob, job_id=job.get("job_id"), account=job.get("account"), test=job.get("marketing_test"))
+        except Exception:  # noqa: BLE001  a broken check never blocks a job
+            _go, _prob = True, None
+        if not _go:
+            raise contract.ContractError("model", _prob)
         contract.validate(job, self.broker.pcs)              # fail fast before asking a human
         if self.broker.job(job["job_id"]):
             raise DuplicateJob(f"job id {job['job_id']} already exists")
@@ -464,6 +572,9 @@ class BridgeService:
         try:
             if excluded_cluster(job):                        # v182: excluded cluster
                 raise contract.ContractError("cluster", excluded_cluster(job))
+            _room = test_room_refusal(job)                   # SIM-9: the test credit room on approvals too
+            if _room:
+                raise contract.ContractError("budget", _room)
             if (job.get("permissions") or {}).get("paid_media"):
                 self._spend_caps(float((job.get("permissions") or {}).get("max_spend_usd") or contract.MAX_SPEND_USD))  # v176/v179: projected cost
             self._autopilot_day_limits(float((job.get("permissions") or {}).get("max_spend_usd") or 0))  # v182b: R11 on approvals too
@@ -1471,14 +1582,16 @@ class BridgeService:
         order, _ = self.job_gates((self.broker.job(job_id) or {}).get("payload"), self.gate_overrides(job_id))
         if not all(decided.get(g, {}).get("decision") == "approved" for g in order):
             return False
-        card, rv, url = reel.split("·")[0], "", ""
-        for e in self.broker.events_for(job_id):
+        card, rv = reel.split("·")[0], ""
+        events = self.broker.events_for(job_id)
+        for e in events:
             d = e["data"]
             if e["kind"] in ("ec", "stage") and d.get("ec_id") == reel:
                 card, rv = d.get("ec_card") or card, d.get("rv_id") or rv
-                if e["kind"] == "stage" and d.get("url") and d.get("stage") in ("rv_edit", "export", "video_master"):
-                    url = d["url"]
-        return self.broker.add_handoff(job_id, reel, card, rv, url or self.watch_links(job_id)["watch_url"])
+        url = final_video(events, reel)
+        if not url:   # ap1128 B1: no finished video FILE yet -> no hand-off (never the job page); auto-approve / the rescue retry
+            return False
+        return self.broker.add_handoff(job_id, reel, card, rv, url)
 
     def handoff_context(self, job_id):
         payload = (self.broker.job(job_id) or {}).get("payload") or {}
@@ -2493,7 +2606,8 @@ def make_handler(svc):
                 b.heartbeat(pc_id)
                 return self._send(200, {"ok": True})
             if method == "POST" and parts == ["claim"]:
-                return self._send(200, {"job": b.claim(pc_id, self._json()["worker_id"])})
+                body = self._json()
+                return self._send(200, {"job": b.claim(pc_id, body["worker_id"], workstreams=body.get("workstreams"))})
             if method == "POST" and parts == ["renew"]:
                 body = self._json()
                 own(body["job_id"])
@@ -2538,7 +2652,8 @@ def make_handler(svc):
                 own(body["job_id"])
                 return self._send(200, {"ok": b.finish_waiting(body["job_id"], body["state"], body["result"])})
             if method == "POST" and parts == ["messages", "claim"]:
-                return self._send(200, {"claimed": b.claim_message(pc_id, self._json()["worker_id"])})
+                body = self._json()
+                return self._send(200, {"claimed": b.claim_message(pc_id, body["worker_id"], workstreams=body.get("workstreams"))})
             if method == "POST" and parts == ["messages", "finish"]:
                 body = self._json()
                 b.finish_message(body["message_id"], body["worker_id"], body["state"], body.get("note", ""))
@@ -2571,6 +2686,39 @@ def make_handler(svc):
 
 
 AUTO_WINDOW_S = 600   # owner 2026-10-22: 10 minutes for Vincent or dot to send a finished Reel back
+FINAL_STAGES = ("rv_edit", "export", "video_master")
+_VIDEO_FILE = re.compile(r"^https?://[^/\s]+/\S*[^/\s]\.(mp4|mov|webm|m4v)$", re.I)
+
+
+def is_video_file(url):
+    """ap1128 B1: True for a link to a video file (same rule as hole.fm core/video_link): never a job page or other link."""
+    return bool(_VIDEO_FILE.match(re.split(r"[?#]", str(url or ""), 1)[0]))
+
+
+def _final_videos(events):
+    """{reel: (url, ts)}: each Reel's last finished video FILE (rv_edit / export / video_master stage, not rejected)."""
+    out = {}
+    for e in events:
+        d = e["data"] if isinstance(e["data"], dict) else {}
+        if (e["kind"] == "stage" and d.get("stage") in FINAL_STAGES and d.get("status") != "rejected" and d.get("ec_id")
+                and is_video_file(d.get("url"))):
+            out[d["ec_id"]] = (d["url"], e["ts"])
+    return out
+
+
+def final_video(events, reel):
+    """ap1128 B1: the Reel's finished video file link for its hand-off, or None while there is none."""
+    return (_final_videos(events).get(reel) or (None,))[0]
+
+
+def video_master_finishes(svc):
+    """ap1128 B1 switch (OFF unless <state_dir>/auto_approve.json says {"video_master_finishes": true}; read every pass, so
+    switching needs no restart): a COMPLETED job whose last video_master stage is "accepted" with a video file is a finished Reel
+    for auto-approve, like an accepted rv_edit / export. Routes that end at video_master / final_qa never post those."""
+    try:
+        return json.loads((Path(svc.cfg["state_dir"]) / "auto_approve.json").read_text()).get("video_master_finishes") is True
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
 
 
 def auto_approve_pass(svc, now=None):
@@ -2585,11 +2733,24 @@ def auto_approve_pass(svc, now=None):
         decisions = svc.broker.gates(job_id)
         handed = {h["reel"] for h in svc.broker.handoffs(job_id=job_id)}
         accepted = {}                      # (ec_key, stage) -> last accepted time
+        vm_last = {}                       # ap1128 B1: ec_key -> (last video_master status, its url)
         for e in events:
             d = e["data"] if isinstance(e["data"], dict) else {}
             if e["kind"] == "stage" and d.get("status") in ("accepted", "done") and d.get("stage"):
                 accepted[(d.get("ec_id"), d["stage"])] = e["ts"]
-        reels = {k[0] for k, t in accepted.items() if k[1] in ("rv_edit", "export") and "\u00b7" in str(k[0]) and now - t >= AUTO_WINDOW_S}
+            if e["kind"] == "stage" and d.get("stage") == "video_master" and d.get("ec_id"):
+                vm_last[d["ec_id"]] = (d.get("status"), d.get("url"))
+        trig = {}                          # ec_key -> when the job called the Reel finished
+        for (k, st), t in accepted.items():
+            if st in ("rv_edit", "export"):
+                trig[k] = max(trig.get(k, 0), t)
+        if job.get("state") == "completed" and video_master_finishes(svc):
+            for k, (st, url) in vm_last.items():
+                if st == "accepted" and is_video_file(url):
+                    trig[k] = max(trig.get(k, 0), accepted.get((k, "video_master"), 0))
+        # ap1128 B1: only a Reel that has its finished video FILE; the 10 min count from the later of "finished" and the video
+        videos = _final_videos(events)
+        reels = {k for k, t in trig.items() if "\u00b7" in str(k) and k in videos and now - max(t, videos[k][1]) >= AUTO_WINDOW_S}
         for reel in sorted(reels - handed):
             ec = reel.split("\u00b7")[0]
             # a send-back blocks the Reel until the job re-delivers that step after the decision
@@ -2603,16 +2764,19 @@ def auto_approve_pass(svc, now=None):
             if blocked:
                 continue
             order, _ = svc.job_gates(job.get("payload") or (svc.broker.job(job_id) or {}).get("payload"), svc.gate_overrides(job_id))
-            ok = True
+            ok, newly = True, 0
             for gate in order:
                 if any(g["ec_id"] == reel and g["gate"] == gate and g["decision"] == "approved" for g in decisions):
                     continue
                 code, _ = svc.gate_decision(job_id, reel, gate, "approved", "auto (job QA, not sent back in 10 min)", "")
                 if code != 200:
                     ok = False; break
-            if ok:
+                newly += 1
+            if ok and newly:
                 svc.broker.event(job_id, "progress", {"message": f"{reel}: approved automatically (job QA passed, nobody sent it back in 10 min)"})
                 done += 1
+            elif ok:   # ap1128 B1: gates ticked before the video existed (old early approval): hand it off now, no repeat line
+                svc._maybe_handoff(job_id, reel)
     return done
 
 

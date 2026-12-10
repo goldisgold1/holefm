@@ -32,6 +32,16 @@ Run: python -m core.reel_factory run | status | init | seed | labels | selftest
 """
 from __future__ import annotations
 
+try:   # [models-1111 part 9] the first model's name comes from the model record, not from this file
+    try:   # [coder-1112] as core.X (python -m core.X) the bare name is not on sys.path yet
+        from . import models as _M0
+    except ImportError:
+        import models as _M0
+    _N1 = str(_M0.SEED["M1"]["name"])
+except Exception:  # noqa: BLE001
+    _N1 = "the model"
+_N1U = _N1.upper()
+
 import copy
 import fcntl
 import hashlib
@@ -71,7 +81,7 @@ OWNER_V220 = ('Vincent 2026-10-28 ICT: 19:44 "when the analyst scroe 75+ score t
               ' might relies on specifc objects and setting , background details ... make it proper reel factory without slowing'
               ' down" / 19:56 "identity + oufit + background + specific objects if the video does incluede the objects" / 20:06'
               ' "yes build it"')
-SWAP_MIN = 70                 # the Analyst gate (usr_frame US_FIT_MIN / KEEP_ORIGINAL_MIN); v246 Vincent 2026-10-29 18:54 ICT: 'Nah score above 70 is cool' (was 75)
+SWAP_MIN = 75                 # the Analyst gate (usr_frame US_FIT_MIN / KEEP_ORIGINAL_MIN); R-FRAME-BAR 75, Vincent 2026-11-07 "Yes, fix all" (v246 had 70)
 TRIES_PER_PICK = 2            # task_v220 speed rule: one retry per frame scoring < 70, then the next library pick
 WINNER_US_PCT = 50.0          # usr_frame WINNER_US_PCT (De2nBsFDReD 61%)
 DEFAULTS = {
@@ -84,7 +94,8 @@ DEFAULTS = {
     "brief_wait_min": 30,                    # a swap waits this long for the Reel brief, then goes on flagged no_reel_brief
     "link_ttl_h": 6,
 }
-FAMILIES = ("outfit", "background")
+FAMILIES = ("outfit", "background")          # what a Reel swap changes
+STORE_FAMILIES = FAMILIES + ("presentation", "us_item", "hair")   # personalooks-1123: hair = her hairstyle per persona version   # what the Brand Core store holds (core/brand_store.py)
 _IMG = (".jpg", ".jpeg", ".png", ".webp")
 _VID = (".mp4", ".mov", ".webm", ".m4v")
 ROOTS = ("/home/reels/Documents/Reel-Production-Claude/jobs", "/home/reels/Documents/dot-claude-bridge", "/var/lib/reel-sources",
@@ -384,7 +395,7 @@ def _usr_view(e: dict) -> dict:
 
 
 def entry_view(e: dict, link: bool = False) -> dict:
-    out = {k: e.get(k) for k in ("id", "family", "tag", "description", "status", "image_status", "origin", "created_at")}
+    out = {k: e.get(k) for k in ("id", "family", "tag", "description", "status", "model", "image_status", "origin", "created_at")}
     out["image"] = (e.get("image") or {}).get("path")
     out["usr"] = _usr_view(e)
     out["tested"] = bool(out["usr"]["uses"])
@@ -407,18 +418,18 @@ def library_save(action: str, *, by: str, request_id: str, family: str = "", tag
     with (_flock(L_LOCK) if not dry_run else _nolock()):
         d = _lib()
         if action == "add":
-            if family not in FAMILIES:
-                raise Refused("family is outfit or background")
+            if family not in STORE_FAMILIES:
+                raise Refused("family is outfit, background, presentation, us_item or hair")
             tag = str(tag or "").strip()[:80]
             if len(tag) < 3:
                 raise Refused("tag is the plain name, e.g. 'Miami balcony night' or 'red mini dress'")
             if any(x["family"] == family and x["tag"].lower() == tag.lower() and x.get("status") != "retired" for x in d["entries"].values()):
                 raise Refused(f"the {family} library already has an active entry tagged {tag!r}")
-            if not image_path and not image_url:
+            if not image_path and not image_url and family != "us_item":   # Vincent 2026-11-09: a US cue is words enough
                 raise Refused("an entry needs its image: image_path (server file) or image_url (https)")
             eid = "LK-" + secrets.token_hex(5)
             e = {"id": eid, "family": family, "tag": tag, "description": str(description or "")[:600], "status": "active",
-                 "image": None, "image_src": image_path or image_url, "image_status": "pending", "origin": str(origin or by)[:200],
+                 "image": None, "image_src": image_path or image_url, "image_status": "pending" if (image_path or image_url) else "none", "origin": str(origin or by)[:200],
                  "usr": {"uses": [], "reads": [], "tests": [], "wins": 0, "avg_usr": None}, "created_at": _now(), "by": by,
                  "request_id": request_id}
         else:
@@ -461,6 +472,11 @@ def library_list(family: str = "", include_retired: bool = False, link: bool = F
 def _pick_key(e: dict):
     u = _usr_view(e)
     return (u["uses"] > 0, -(u["avg_usr"] if u["avg_usr"] is not None else -1), -u["wins"], e.get("created_at") or "")
+
+
+def us_cues() -> list[dict]:
+    """The one US cue list (Brand Core, family us_item; Vincent 2026-11-09 "Make the US cues be in the brandcore"). Picture optional: the prompt uses the words."""
+    return [e for e in _lib()["entries"].values() if e.get("family") == "us_item" and e.get("status") == "active" and e.get("image_status") in ("ready", "none")]
 
 
 def pick(family: str, exclude=()) -> dict | None:
@@ -641,10 +657,35 @@ def _hf():
     return HF
 
 
+_CARDS_MEMO: dict = {}   # [load1202] the parsed EC cards, keyed on the file's (mtime_ns, size, inode); see _ec_cards()
+
+
+def _ec_cards():
+    """[load1202, 2026-12-02] The EC cards, parsed once per change of episode_cards.json and at most 30 s old.
+    Why: _card() parsed the whole 11 MB file on every call and callers ask once per audit or card (higgsfield-step spent
+    81% of its CPU here, about 1,000 CPU-s an hour, on a 6-core server at load 20+). The key is taken before the read, so
+    a file replaced during the read is read again next time; a missing file is never kept. Callers get copies (_card)."""
+    p = STATE / "episode_cards.json"
+    try:
+        st = os.stat(p)
+        key = (str(p), st.st_mtime_ns, st.st_size, st.st_ino)
+    except OSError:
+        key = None
+    m = _CARDS_MEMO.get("cards")
+    if key is not None and m is not None and m[0] == key and time.monotonic() - m[2] < 30:
+        return m[1]
+    cards = (_read(p, {}).get("cards") or {})
+    if key is not None:
+        _CARDS_MEMO["cards"] = (key, cards, time.monotonic())
+    else:
+        _CARDS_MEMO.pop("cards", None)
+    return cards
+
+
 def _card(ec_id: str) -> dict:
-    cards = (_read(STATE / "episode_cards.json", {}).get("cards") or {})
+    cards = _ec_cards()   # [load1202] was: a full parse of episode_cards.json on every call
     c = cards.get(ec_id) if isinstance(cards, dict) else next((x for x in cards if isinstance(x, dict) and x.get("id") == ec_id), None)
-    return c if isinstance(c, dict) else {}
+    return copy.deepcopy(c) if isinstance(c, dict) else {}
 
 
 def swap_plan(card: dict, *, pick_no: int = 1, exclude: dict | None = None, source_score=None) -> dict:
@@ -676,6 +717,26 @@ def swap_plan(card: dict, *, pick_no: int = 1, exclude: dict | None = None, sour
                                 "prompt": want, "library_id": None, "reason": "no library entry: the brief's CAN CHANGE note", "refs": []})
             else:
                 keep.append({"family": fam, "label": "the source's own " + fam, "reason": f"no library {fam} and no brief note", "refs": []})
+    try:   # Vincent 2026-11-09: the full package = outfit, background, cues. Under the score rules a swap is only a full repair, so no presentation and the Brand Core cue list
+        import usr_frame as _UF
+        _bands = bool(_UF.config().get("bands_live"))
+    except Exception:  # noqa: BLE001
+        _bands = False
+    look = None if _bands else pick("presentation", exclude=exclude.get("presentation") or ())   # Brand Core store: none stored = the swap is exactly as before
+    if look:
+        picks["presentation"] = look["id"]
+        changes.append({"family": "presentation", "action": "replace", "from": "the source's presentation", "label": look["tag"], "prompt": (look.get("description") or look["tag"]),
+                        "library_id": look["id"], "reason": f"presentation from the Brand Core store, pick {pick_no}", "refs": [look["id"]]})
+    item = None if _bands else pick("us_item", exclude=exclude.get("us_item") or ())   # Brand Core store: none stored = the swap is exactly as before
+    if _bands:
+        try:
+            changes += [c for c in _UF.build_audit(card, _UF.load(), mode="keep", source_score=source_score).get("changes") or [] if c.get("family") == "us_cue"]
+        except Exception as exc:  # noqa: BLE001  a repair never stops for its cues
+            notes.append(f"no US cues added ({type(exc).__name__})")
+    if item:
+        picks["us_item"] = item["id"]
+        changes.append({"family": "us_item", "action": "add", "from": "nothing", "label": item["tag"], "prompt": (item.get("description") or item["tag"]),
+                        "library_id": item["id"], "reason": f"US item from the Brand Core store, pick {pick_no}", "refs": [item["id"]]})
     if not b:
         notes.append("no Reel brief yet (the Analyst watches the source once: marketing_reel_brief_save)")
     return {"mode": "swap", "policy": "swap_first_frame_v220", "pick_no": pick_no, "picks": picks, "brief_code": code,
@@ -689,11 +750,51 @@ def must_keep_names(code: str | None) -> list:
     return [o["name"] for o in ((b or {}).get("must_keep") or {}).get("objects") or []]
 
 
-def swap_refs(audit: dict) -> list:
+def _ref(kind: str, default):
+    import models as _MD   # [models-1111] her own picture; the first model keeps today's file
+    return _MD.ref_path(kind, default)
+
+
+def _name_now() -> str:
+    try:
+        import models as _MD
+        return _MD.name_now()
+    except Exception:  # noqa: BLE001
+        return f"{_N1}"
+
+
+def _card_safe(au: dict):
+    try:
+        return _card(au["ec_id"])
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _each_model(aus):
+    """[models-1111] Each audit is worked inside its own model: her pictures, her name. An audit whose model cannot be told
+    (only possible with two or more models) is left out: no row, nothing made."""
+    import models as _MD
+    for au in aus:
+        try:
+            cm = _MD.working_for(_MD.for_audit(au, _card_safe(au)))
+            cm.__enter__()
+        except _MD.NoModel:
+            continue
+        try:
+            yield au
+        finally:
+            cm.__exit__(None, None, None)
+
+
+def swap_refs(*a, **k):
+    return _swap_refs_m1(*a, **k)
+
+
+def _swap_refs_m1(audit: dict) -> list:
     """Ordered image refs for the multimodal model: identity, outfit, background, key-object crops."""
-    refs = [{"role": "identity", "path": IDENTITY, "what": "the woman (Scarlett): her face, hair, skin and body"}]
+    refs = [{"role": "identity", "path": _ref("identity", IDENTITY), "what": "the woman (" + _name_now() + "): her face, hair, skin and body"}]
     lib = _lib()["entries"]
-    for fam in FAMILIES:
+    for fam in FAMILIES + ("presentation", "us_item"):
         eid = (audit.get("picks") or {}).get(fam)
         e = lib.get(eid) if eid else None
         if e and (e.get("image") or {}).get("path"):
@@ -705,7 +806,12 @@ def swap_refs(audit: dict) -> list:
     return refs[:10]
 
 
-def swap_prompt(audit: dict, refs: list, feedback: list | None = None) -> str:
+def swap_prompt(*a, **k):
+    import models as _MD   # [models-1111] the fixed lines carry the name and hair of the model being worked for
+    return _MD.renamed(_swap_prompt_m1(*a, **k))
+
+
+def _swap_prompt_m1(audit: dict, refs: list, feedback: list | None = None) -> str:
     b = brief(audit.get("brief_code")) if audit.get("brief_code") else None
     mk, cc = (b or {}).get("must_keep") or {}, (b or {}).get("can_change") or {}
     ch = {c["family"]: c for c in audit.get("changes") or []}
@@ -722,6 +828,15 @@ def swap_prompt(audit: dict, refs: list, feedback: list | None = None) -> str:
                  " use it as the background reference for layout, light and details.")
     elif ch.get("background"):
         L.append(f"Setting: {ch['background']['prompt'].rstrip(' .')}.")
+    if "presentation" in idx:   # Vincent 2026-11-08 "build all three": how the shot looks and feels; the source's pose and framing stay, the video step needs them
+        pr = ch.get("presentation", {})
+        L.append(f"Image {idx['presentation']} shows the presentation ({pr.get('label', 'presentation')}: {str(pr.get('prompt') or '').rstrip(' .')}): match how the shot looks and feels (camera feel, light, finish)."
+                 " Any pose and framing listed below stay as they are.")
+    if "us_item" in idx:
+        L.append(f"Image {idx['us_item']} is a clearly visible, sharp American detail ({ch.get('us_item', {}).get('label', 'US item')}): place it naturally in frame where its US logo/signage/style is unmistakable and readable (never blurred out or hidden).")
+    for c in audit.get("changes") or []:
+        if c.get("family") == "us_cue":
+            L.append(f"Include this clearly visible, unmistakable US detail naturally in frame (sharp and readable, never blurred or hidden): {str(c.get('prompt')).rstrip(' .')}.")
     objs = [r for r in refs if r["role"] == "object"]
     for r in objs:
         L.append(f"Image {idx[r['what']]} is a {r['what']}: it must be in the scene, same object, same look.")
@@ -737,9 +852,9 @@ def swap_prompt(audit: dict, refs: list, feedback: list | None = None) -> str:
     pose = (b or {}).get("pose") or "standing, facing the camera, ready for the Reel's first move"
     L.append(f"Pose: {pose.rstrip(' .')}. She is standing in the scene (a proper first frame of her standing there).")
     if cc:
-        L.append("Only the outfit and the background style may differ from the original Reel; everything listed above stays.")
+        L.append(("Only the outfit, the background style and the presentation may differ" if "presentation" in idx else "Only the outfit and the background style may differ") + " from the original Reel; everything listed above stays.")
     L.append("Neutral facial expression: relaxed face, no smile, lips closed. Her face has the scene's light, brightness and color.")
-    L.append("iPhone snapshot look, natural light, realistic skin. No text, no watermark, no extra people.")
+    L.append(("iPhone snapshot look, realistic skin." if "presentation" in idx else "iPhone snapshot look, natural light, realistic skin.") + " No text, no watermark, no extra people.")
     if feedback:
         L.append("Fix from the last try: " + " | ".join(str(f)[:300] for f in feedback[-2:]))
     return "\n".join(L)
@@ -751,9 +866,21 @@ def image_records(audits: dict, cfg_hf: dict, log=print) -> dict:
     cfg = config()
     out = {}
     ttl = int(float(cfg["link_ttl_h"]) * 3600)
-    for au in audits.values():
+    for au in _each_model(audits.values()):
         if au.get("status") == "awaiting_body_generation":    # [Coder 2026-11-03] skill step 3: Seedream 5.0 Pro body match
             out[f"{au.get('job_id')}|{au['ec_id']}|ff"] = _body_record(au, cfg, ttl)
+            continue
+        if au.get("status") == "awaiting_source_score" and au.get("skill_flow"):   # R-SWAP: the Producer scores the frame it picked; the row says so
+            import usr_frame as UF
+            rec = {"key": f"{au.get('job_id')}|{au['ec_id']}|ff", "step": "first_frame", "stage": "source_score", "job_id": au.get("job_id"), "ec_id": au["ec_id"], "audit_id": au["audit_id"],
+                   "status": "awaiting_source_score", "message": UF.SKILL_SCORE_NEXT.format(aid=au["audit_id"]), "test_id": au.get("test_id"),
+                   "prepared_at": _now(), "created_at": au.get("awaiting_since") or au.get("created_at")}
+            try:
+                if Path(str(au.get("source_frame") or "")).is_file():
+                    rec["frame_link"] = HF.media_link(au["source_frame"], ttl)["url"]
+            except Exception:  # noqa: BLE001
+                pass
+            out[rec["key"]] = rec
             continue
         if au.get("status") != "awaiting_image_generation":
             continue
@@ -772,8 +899,8 @@ def image_records(audits: dict, cfg_hf: dict, log=print) -> dict:
         if not a.get("brief_code") or not brief(a["brief_code"]):
             waited = (time.time() - _ts(au.get("awaiting_since") or au.get("created_at"))) / 60
             if waited < float(cfg["brief_wait_min"]):
-                rec.update(status="awaiting_brief", message=f"waiting for the Analyst's Reel brief of the source ({int(waited)} of"
-                           f" {cfg['brief_wait_min']} min): marketing_reel_brief(content_id) / marketing_reel_brief_save")
+                rec.update(status="awaiting_brief", message=f"waiting for the Reel brief of the source ({int(waited)} of"
+                           f" {cfg['brief_wait_min']} min): watch it once and save it yourself, marketing_reel_brief(content_id) / marketing_reel_brief_save (request_id grok-analyst-brief-<shortcode>)")
                 out[key] = rec
                 continue
             rec["flags"] = ["no_reel_brief"]
@@ -786,7 +913,23 @@ def image_records(audits: dict, cfg_hf: dict, log=print) -> dict:
         model = (au.get("swap_image_model") or cfg["image_model"])
         prompt = swap_prompt(a, refs, au.get("feedback"))
         links = {f"{i + 1}_{r['role']}": HF.media_link(r["path"], ttl) for i, r in enumerate(refs)}
+        # acctpersona-1210: smart-split Persona policy (talking -> 3-5 repeatable locations; skits -> keep competitor setting + US cues)
+        _persona_policy = None
+        try:
+            import real_personas as _RP
+            import verticals as _VT
+            _tid = str(au.get("test_id") or "")
+            _camp = next((c for c in _camps() if str(c.get("id") or "") == _tid), {}) if _tid else {}
+            _acct = str(_camp.get("profile_id") or au.get("account") or "")
+            _mid = str(au.get("model") or _camp.get("model") or "M1").upper()
+            _cid = _VT.canonical_id(str(_camp.get("cluster_id") or au.get("cluster") or ""))
+            _vinfo = (_VT.verticals() or {}).get(_cid) or {}
+            _vfmt = str(_vinfo.get("format") or ("skit" if _cid in ("V-2", "V-3", "V-4", "V-7", "C2") else "talking")).lower()
+            _persona_policy = _RP.persona_generation_policy(_mid, format_kind=_vfmt, account=_acct or None)
+        except Exception:
+            _persona_policy = None
         rec.update({
+            **({"persona_policy": _persona_policy} if _persona_policy else {}),
             "status": "awaiting_higgsfield_generation", "media": "image",
             "message": f"ready: first frame {n} (library pick {a.get('pick_no')}): import the refs in order, get_cost, generate, attach",
             "model": model, "backup_model": cfg["image_backup_model"] if model != cfg["image_backup_model"] else None,
@@ -802,20 +945,33 @@ def image_records(audits: dict, cfg_hf: dict, log=print) -> dict:
             "how": ("1) media_import_url each link in order (image) -> media ids; 2) generate_image (several Reels:"
                     " generate_image_batch) with params + get_cost=true, then false; 3) job_status until done; 4)"
                     " bridge_higgsfield_attach(job_id, claim_token, ec_id, step=first_frame, higgsfield_job_id, output_url, model,"
-                    " credits_used). The Analyst then scores it (70 + must-keep objects)."),
+                    " credits_used). Then score it (75 + must-keep objects, marketing_usr_frame_score_save)."),
             "fallback": FALLBACK_V229,
         })
         out[key] = rec
     return out
 
 
-BODY_PROMPT = ("Body-positive edit, non-sexual: give the woman a natural fuller bust, about 300% fuller than in this photo. Keep her face, her neutral"
-               " expression, her long hair falling in front of her shoulders, her pose, the <outfit>, the <scene>, lighting and camera framing"
-               " exactly the same.")
+# [seedream-200-1208] Vincent verified Seedream 200% pass: target = Scarlett's locked body reference (body_front.png), NEVER shrink down to a smaller-chested source woman.
+_BODY = ("increase breast size by {pct}%. Keep her exact face, wispy bangs, long honey-blonde hair, neutral expression,"
+         " silver cross necklace, <outfit>, <scene>, natural skin texture, lighting, and camera framing 100% identical.")
+BODY_300 = _BODY.format(pct=300)
+BODY_200 = _BODY.format(pct=200)
+BODY_100 = _BODY.format(pct=100)
+BODY_PROMPT = BODY_200
+BODY_SMALL = BODY_100
+BODY_MEDIUM = BODY_200
+
+
+def _body_link(path, ttl: int) -> str | None:
+    try:
+        return HF.media_link(str(path), ttl)["url"] if path and Path(str(path)).is_file() else None
+    except Exception:  # noqa: BLE001  a link never costs the row
+        return None
 
 
 def _body_record(au: dict, cfg: dict, ttl: int) -> dict:
-    """[Coder 2026-11-03] Skill step 3: Seedream 5.0 Pro edit (2k, 9:16, is_inpaint true). The ONLY image_reference is the swap's Higgsfield job id."""
+    """[seedream-200-1208] Skill step 3: Seedream 200% body-match pass (seedream_v5_pro on Higgsfield, 2k, 9:16, is_inpaint true; or bytedance/seedream-v5.5/edit when WaveSpeed fallback is active)."""
     att = next((x for x in au.get("attempts") or [] if x.get("n") == au.get("swap_pick")), None) or {}
     hid = att.get("higgsfield_job_id")
     rec = {"key": f"{au.get('job_id')}|{au['ec_id']}|ff", "step": "first_frame", "stage": "body_match", "job_id": au.get("job_id"), "ec_id": au["ec_id"],
@@ -826,26 +982,38 @@ def _body_record(au: dict, cfg: dict, ttl: int) -> dict:
         return rec
     params = {"model": "seedream_v5_pro", "prompt": BODY_PROMPT, "aspect_ratio": "9:16", "resolution": "2k", "is_inpaint": True,
               "medias": [{"value": hid, "role": "image_references"}], "get_cost": True}
+    def _ren(s: str) -> str:
+        try:
+            import models as _MD
+            return _MD.renamed(s)
+        except Exception:
+            return s
+
     rec.update({
         "status": "awaiting_higgsfield_generation", "media": "image", "edit": "body_match",
-        "message": "ready: BODY MATCH of the accepted swap frame (Seedream 5.0 Pro); then QA side by side with her body reference",
-        "model": "seedream_v5_pro", "resolution": "2k", "aspect_ratio": "9:16", "swap_higgsfield_job_id": hid,
-        "prompt": BODY_PROMPT, "prompt_note": "fill <outfit> and <scene> from what you see in the swap frame; change nothing else",
+        "message": _ren("BODY STEP (Seedream ~200%-300% natural-gravity parity): compare frame_link against Scarlett's locked body reference (body_front.png). Default 200% (up to 300% only on fitted tops if still visibly smaller than body_front.png; NEVER 400%); BODY NONE if she already matches body_front.png OR on oversized hoodies/baggy crewneck sweatshirts or strapped/structured plot_costume outfits."),
+        "model": "seedream_v5_pro", "wavespeed_fallback_model": "bytedance/seedream-v5.5/edit",
+        "resolution": "2k", "aspect_ratio": "9:16", "swap_higgsfield_job_id": hid,
+        "prompt": BODY_200, "prompt_300": BODY_300, "prompt_200": BODY_200, "prompt_100": BODY_100, "prompt_medium": BODY_100,
+        "prompt_note": "fill <outfit> and <scene> from what you see in the swap frame; change nothing else; default params.prompt is BODY_200 (calibrated ~200%-300% natural-gravity parity matching body_front.png; use prompt_300 only on fitted tops still visibly smaller than body_front.png; use prompt_100 if slightly smaller; skip via BODY NONE on oversized hoodies/crewnecks or strapped plot_costume outfits)",
+        "frame_link": _body_link(att.get("image"), ttl), "source_frame_link": _body_link(au.get("source_frame"), ttl), "attempt_to_keep": au.get("swap_pick"),
         "params": params,
-        "how": ("1) generate_image {params} (image_references = the swap job id, no import needed), get_cost=true then false; 2) job_status until done;"
-                " 3) QA side by side with her full-body front reference: the size should match and nothing else change; redo if not;"
-                " 4) bridge_higgsfield_attach(job_id, claim_token, ec_id, step=first_frame, higgsfield_job_id, output_url, model, credits_used)."
-                " That image becomes the ref pic. Then show the owner the single first-frame image and wait for the OK before the video row opens."),
-        "fallback": "none: Higgsfield only. A failed attach (failed=true) is flagged usr_frame_body_failed; retry the row.",
+        "how": _ren("0) Compare frame_link explicitly against Scarlett's locked body reference (body_front.png) — NEVER shrink down to match a smaller-chested source woman! "
+                "BODY NONE is allowed when (a) her chest in the swap frame ALREADY matches Scarlett's full locked ref pic (body_front.png) proportions, OR (b) the outfit is an oversized hoodie/baggy crewneck sweatshirt/loose outerwear or a strapped/structured plot_costume (e.g. suspenders, harnesses, structured uniform) where loose fabric hides contour or inpainting would warp straps/costume details: "
+                "marketing_usr_frame_score_save(audit_id, attempt=attempt_to_keep, score=<that frame's score>, feedback='BODY NONE: <why>', request_id grok-analyst-body-<audit_id>), then stop. "
+                "If smaller than Scarlett's locked ref pic (body_front.png) on a fitted/regular top: run the calibrated ~200%-300% Seedream 5.0 Pro pass (default params.prompt = BODY_200; use prompt_300 only if a fitted top is still visibly smaller than body_front.png; use prompt_100 only if slightly smaller; NEVER 400%) via seedream_v5_pro on Higgsfield (or bytedance/seedream-v5.5/edit on WaveSpeed when WaveSpeed fallback is active). "
+                "1) generate_image {params} (image_references = the swap job id, no import needed), get_cost=true then false; 2) job_status until done; "
+                "3) check that nothing else changed and her bust matches body_front.png; the Analyst then clears this final frame before any video; "
+                "4) bridge_higgsfield_attach(job_id, claim_token, ec_id, step=first_frame, higgsfield_job_id, output_url, model, credits_used). "
+                "That image becomes the ref pic. A person's pick needs no tick; any other frame waits for the first_frame OK before the video row opens."),
+        "fallback": "Higgsfield seedream_v5_pro primary; bytedance/seedream-v5.5/edit on WaveSpeed when WaveSpeed fallback is active. A failed attach (failed=true) is flagged usr_frame_body_failed; retry the row.",
     })
     return rec
 
 
-FALLBACK_V229 = ("v229 (Vincent 2026-10-29 06:52 ICT: Higgsfield first, WaveSpeed fallback): Higgsfield fails (auth, low credits,"
-                 " error, timeout) -> bridge_higgsfield_attach(step=first_frame, failed=true, failure_kind, reason; higgsfield_job_id"
-                 " = the Higgsfield job id or nojob-<ec>-<try>) right away: the server makes the SAME edit once on WaveSpeed (its"
-                 " key) and records it on the audit (higgsfield_failures, flag usr_frame_higgsfield_fallback). No image within"
-                 " higgsfield_wait_min also falls back. Never call WaveSpeed / generation_paid_* yourself for this frame.")
+FALLBACK_V229 = ("Higgsfield only (WaveSpeed is not in provider_order): Higgsfield fails -> bridge_higgsfield_attach(step=first_frame, failed=true,"
+                 " failure_kind, reason; higgsfield_job_id = the Higgsfield job id or nojob-<ec>-<try>), then make it again."
+                 " Never call WaveSpeed / generation_paid_* yourself for this frame.")
 
 
 def _edit_record(au: dict, a: dict, rec: dict, cfg: dict, ttl: int, HF) -> dict:
@@ -865,10 +1033,12 @@ def _edit_record(au: dict, a: dict, rec: dict, cfg: dict, ttl: int, HF) -> dict:
         ucfg = UF.config()
         refs = [{"role": "frame", "path": str(au.get("source_frame") or ""), "what": "the Producer-picked source frame (she stands straight, faces the camera)"}]
         if ucfg.get("send_face_ref") and ucfg.get("face_ref"):
-            refs.append({"role": "face_close", "path": str(ucfg["face_ref"]), "what": "her face close-up"})
-        refs.append({"role": "identity", "path": str(ucfg.get("identity_ref") or IDENTITY), "what": "her identity photo"})
+            refs.append({"role": "face_close", "path": _ref("face_close", str(ucfg["face_ref"])), "what": "her face close-up"})
+        refs.append({"role": "identity", "path": _ref("identity", str(ucfg.get("identity_ref") or IDENTITY)), "what": "her identity photo"})
+        for fam, eid, e in UF.pick_images(a):   # personalooks-1123: image 4, 5, ... in ONE order shared with the prompt
+            refs.append({"role": fam, "path": e["image"]["path"], "what": f"the {fam}: {e['tag']}", "library_id": eid})
     else:
-        refs = [{"role": "identity", "path": str(UF.config().get("identity_ref") or IDENTITY), "what": "the woman (Scarlett): her face, hair, skin and body"},
+        refs = [{"role": "identity", "path": _ref("identity", str(UF.config().get("identity_ref") or IDENTITY)), "what": "the woman (" + _name_now() + "): her face, hair, skin and body"},
                 {"role": "source_frame", "path": str(au.get("source_frame") or ""), "what": "the source Reel's own first frame"}]
     missing = [r["path"] or r["role"] for r in refs if not r["path"] or not Path(r["path"]).is_file()]
     if missing:
@@ -893,13 +1063,70 @@ def _edit_record(au: dict, a: dict, rec: dict, cfg: dict, ttl: int, HF) -> dict:
         "how": ("1) media_import_url each link in order (image) -> media ids; 2) generate_image (several Reels:"
                 " generate_image_batch) with params + get_cost=true, then false; 3) job_status until done; 4)"
                 " bridge_higgsfield_attach(job_id, claim_token, ec_id, step=first_frame, higgsfield_job_id, output_url, model,"
-                " credits_used). The Analyst then scores it (70)."),
+                " credits_used). Then score it (75, marketing_usr_frame_score_save)."),
         "fallback": FALLBACK_V229,
     })
+    try:   # how the worker watches the source (core/source_pack); no pack = none, never a stop
+        import source_pack as SP
+        _pack = SP.row(UF._code(UF._card(au["ec_id"]).get("source_url") or ""))
+        if _pack:
+            rec["source_pack"] = _pack
+    except Exception:  # noqa: BLE001
+        pass
     if au.get("skill_flow"):
         rec["params"]["thinking_level"] = "high"
         rec["fallback"] = "none: Higgsfield only (WaveSpeed is retired for generation). A failed attach (failed=true) counts as a failed try."
-        rec["message"] = f"ready: swap first frame {rec['attempt']} of the Producer-picked frame (skill step 2): refs frame, face close-up, identity; source outfit + scene kept, 2 US cues"
+        rec["message"] = f"ready: swap first frame {rec['attempt']} of the Producer-picked frame (skill step 2): refs frame, face close-up, identity; source outfit + scene kept, 2-3 US cues"
+        rec["cue_options"] = [{"name": e["tag"], "words": e.get("description") or e["tag"]} for e in us_cues()][:40]
+        rec["cue_note"] = "Look at the frame. If a US cue in the prompt cannot fit this scene, replace its line with one from cue_options that does. Keep 2-3."
+        if a.get("policy") == "usr_repair_one_part":
+            rec["message"] = f"ready: USR repair first frame {rec['attempt']}, one part: refs frame, face close-up, identity, the new {a['changes'][0]['family']}; everything else kept (R-FIX-SIZE)"
+    return _worker_frame(rec, au)
+
+
+def _params(fn) -> tuple:
+    try:
+        import inspect
+        return tuple(inspect.signature(fn).parameters)
+    except (TypeError, ValueError):
+        return ()
+
+
+def _worker_frame(rec: dict, au: dict) -> dict:
+    """workerprompt-1202. Every ready first-frame prompt is kept by sha (prompt_check.sha) so the attempt can show its words later.
+    Switch on + the Producer-picked frame (skill flow): the Reel Worker writes the prompt itself (Vincent Dec 2: "so are the first frame
+    prompt"); the server only checks her identity legend, the face/body lock and the no-captions line. No checked worker prompt = the row
+    waits with nothing to render (0 credits), never the server prompt instead."""
+    try:
+        import worker_prompt as WP
+    except Exception:  # noqa: BLE001
+        return rec
+    try:
+        if rec.get("prompt"):
+            rec["prompt_check"] = {"ok": True, "sha": WP.remember(rec["prompt"], "frame", str(rec.get("key") or ""), "server"), "by": "server"}
+    except Exception:  # noqa: BLE001
+        pass
+    if not (au.get("skill_flow") and WP.on()):
+        return rec
+    HF = _hf()
+    try:
+        import models as _MD
+        bc = HF.brand_core(_MD.for_audit(au))
+    except Exception:  # noqa: BLE001
+        bc = HF.brand_core()
+    refs = rec.get("refs") or []
+    st = WP.state(str(au.get("job_id") or ""), au["ec_id"], "frame", bc=bc, refs=refs)
+    if st.get("status") != "ok":
+        first = next(iter((rec.get("links") or {}).values()), None)
+        for k in ("links", "links_expire_at", "params", "prompt", "prompt_check", "how", "cue_options", "cue_note"):
+            rec.pop(k, None)
+        rec.update(WP.row_fields(st, "frame", au["ec_id"], legend=WP.frame_legend(refs, bc), watch={"source_frame": first} if first else {}))
+        return rec
+    rec["prompt"] = st["prompt"]
+    rec["params"]["prompt"] = st["prompt"]
+    rec["prompt_check"] = {"ok": True, "sha": st["sha"], "by": "worker", "sha_required": True, "plan_sha": st.get("plan_sha")}
+    rec["message"] = f"ready: first frame {rec.get('attempt')} with YOUR checked prompt (sha {st['sha']}): render exactly the row's params"
+    rec["how"] = str(rec.get("how") or "") + f" Put prompt_sha={st['sha']} in the attach note (the bridge refuses another sha)."
     return rec
 
 
@@ -919,9 +1146,10 @@ def ingest(log=print) -> dict:
                 if e.get("step") == "first_frame":
                     import usr_frame as UF
                     if e.get("kind") == "attached":
+                        _ps = {"prompt_sha": str(e.get("prompt_sha") or "")} if "prompt_sha" in _params(UF.attach_image) else {}   # workerprompt-1202 (an older usr_frame in this process: without it)
                         UF.attach_image(e.get("audit_id"), (e.get("output") or {}).get("path"), model=e.get("model"),
                                         higgsfield_job_id=e.get("higgsfield_job_id"), credits=e.get("credits_used"),
-                                        picks=e.get("picks"), log=log)
+                                        picks=e.get("picks"), log=log, **_ps)
                         out["images"] += 1
                     else:
                         UF.image_failed(e.get("audit_id"), kind=e.get("failure_kind"), reason=e.get("reason"),
@@ -1145,11 +1373,19 @@ def account_short(pid, accts=None) -> str:
 
 
 def _cluster_labels() -> dict:
+    out = {}
     try:
         import cluster_intelligence as CI
-        return {c.get("id"): c.get("label") for c in CI.dataset().get("clusters") or []}
+        out.update({c.get("id"): c.get("label") for c in CI.dataset().get("clusters") or []})
     except Exception:
-        return {}
+        pass
+    try:
+        import vertical_id as _VID
+        for vid, v in _VID.approved_verticals().items():
+            out.setdefault(vid, v.get("name") or vid)
+    except Exception:
+        pass
+    return out
 
 
 def _short(s: str, n: int = 40) -> str:
@@ -1163,12 +1399,11 @@ def _short(s: str, n: int = 40) -> str:
 def test_name(c: dict, accts=None, clabels=None) -> str:
     """'IG8 · C5 Direct Everyday Address (Qualification) · Oct 20' = account · idea · date."""
     sc = c.get("strategy_cluster") or {}
+    import vertical_id as _VID
     cid = sc.get("id") if isinstance(sc, dict) else sc
-    m = re.match(r"^\s*((?:N)?C\d+)\b", str(cid or ""), re.I)
-    cid = m.group(1).upper() if m else None
-    if not cid:   # e.g. 'IG8 · C5 · Qualification · EC1–3'
-        m = re.search(r"\b(N?C\d+)\b", str(c.get("name") or ""))
-        cid = m.group(1).upper() if m else None
+    cid = _VID.norm_id(cid)
+    if not cid:   # e.g. 'IG8 · C5 · Qualification · EC1–3' or 'IG8 · V-1 · ...'
+        cid = _VID.search_id(str(c.get("name") or ""))
     lab = (clabels if clabels is not None else _cluster_labels()).get(cid) or (sc.get("label") if isinstance(sc, dict) else None)
     if cid:
         idea = (cid + " " + _short(lab)).strip() if lab else cid
@@ -1204,6 +1439,8 @@ def test_status(c: dict, verdict: dict | None = None, superseded=()) -> str:
         return "Replaced by a newer version"
     if c.get("failed") or c.get("parked") or c.get("next_test_status") == "parked" or qd in ("FAIL", "PARK"):
         return "Parked"
+    if qd == "NO_RESULT":   # fix1201: closed with no numbers: never a miss (the evaluator still says below target, reel_schedule is pinned)
+        return "Closed: no result"
     if qd == "QUALIFY":
         return "Qualified"
     if c.get("ofm_stage") == "production":

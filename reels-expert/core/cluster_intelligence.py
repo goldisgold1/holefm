@@ -111,7 +111,7 @@ def _clean_example_content_ids(values) -> list[str]:
         if content_id not in cleaned:
             cleaned.append(content_id)
     if len(cleaned) > 3:
-        raise ValueError("a cluster can have at most 3 example Reels")
+        raise ValueError("a vertical can have at most 3 example Reels")
     return cleaned
 
 
@@ -265,16 +265,16 @@ def create_cluster(payload: dict) -> dict:
         existing.update(state["custom_clusters"])
         requested = str(payload.get("id") or "").strip()
         if requested:
-            cluster_id = _clean_id(requested, "cluster id")
+            cluster_id = _clean_id(requested, "vertical id")
         else:
             numbers = [int(value[1:]) for value in existing if re.fullmatch(r"C\d+", value)]
             cluster_id = f"C{max(numbers, default=0) + 1}"
         if cluster_id in existing:
-            raise ValueError("cluster id already exists")
-        label = str(payload.get("label") or "New Strategy Cluster").strip()[:220]
+            raise ValueError("vertical id already exists")
+        label = str(payload.get("label") or "New vertical").strip()[:220]
         cluster = {
             "id": cluster_id,
-            "label": label or "New Strategy Cluster",
+            "label": label or "New vertical",
             "fit_grade": str(payload.get("fit_grade") or "PROPOSED CREATIVE CHOICE"),
             "evidence_level": str(payload.get("evidence_level") or "UNSCORED"),
             "original_pattern": str(payload.get("original_pattern") or ""),
@@ -296,9 +296,9 @@ def create_cluster(payload: dict) -> dict:
 
 
 def update_cluster(cluster_id: str, patch: dict) -> dict:
-    cluster_id = _clean_id(cluster_id, "cluster id")
+    cluster_id = _clean_id(cluster_id, "vertical id")
     if not isinstance(patch, dict):
-        raise ValueError("cluster patch must be an object")
+        raise ValueError("vertical patch must be an object")
     patch = deepcopy(patch)
     patch.pop("source_reels", None)
     patch.pop("playable_count", None)
@@ -314,7 +314,7 @@ def update_cluster(cluster_id: str, patch: dict) -> dict:
         known = {str(x.get("id")) for x in _base_report().get("clusters") or [] if isinstance(x, dict)}
         known.update(state["custom_clusters"])
         if cluster_id not in known:
-            raise ValueError("cluster not found")
+            raise ValueError("vertical not found")
         current = state["cluster_overrides"].get(cluster_id, {})
         state["cluster_overrides"][cluster_id] = _deep_merge(current, patch)
         _write_state(state, {"action": "update_cluster", "cluster_id": cluster_id})
@@ -330,7 +330,7 @@ def update_reel(content_id: str, patch: dict) -> dict:
         patch.pop(key, None)
     patch["content_id"] = content_id
     if patch.get("normalized_cluster_id"):
-        _clean_id(patch["normalized_cluster_id"], "cluster id")
+        patch["normalized_cluster_id"] = _vertical_target(_clean_id(patch["normalized_cluster_id"], "vertical id"))
     with _lock:
         state = _load_state()
         known = {str(x.get("content_id")) for x in _base_report().get("reels") or [] if isinstance(x, dict)}
@@ -344,9 +344,34 @@ def update_reel(content_id: str, patch: dict) -> dict:
     return {"ok": True, "reel": reel}
 
 
+def _vertical_target(cluster_id: str) -> str:
+    """vert_finish fold (Nov 30, setting vert_ci_resolve in state/upstream.json, verticals mode only; off = the id as given, as before).
+    A Reel attached to a cluster id lands on the id it resolves to through the merge alias (a folded variation NC8 -> its vertical C5).
+    In verticals mode only a vertical or a cluster in a running test (or in Production) takes new Reels: any other id (archived,
+    watching, open ground) is refused with a plain reason. Rule: R-CLUSTER-BIRTH / R-VERTICAL (watching is never supplied)."""
+    try:
+        import verticals as _VT
+        on = _VT.finish_on("vert_ci_resolve")
+    except Exception:  # noqa: BLE001 - unreadable setting = as before
+        on = False
+    if not on:
+        return cluster_id
+    import cluster_bank as _CB
+    st = _CB.load()
+    res = _CB._resolver(st)
+    target = res(cluster_id)
+    if _VT.is_vertical(target, st):
+        return target
+    camps = (_CB._read(ROOT / "state" / "campaigns.json", {}) or {}).get("campaigns") or []
+    camps = list(camps.values()) if isinstance(camps, dict) else camps
+    if any(isinstance(t, dict) and res(_CB._cid(t)) == target and _CB.test_result(t) in ("running", "main") for t in camps):
+        return target
+    raise ValueError(f"{cluster_id} is not a vertical and not in a running test: add the Reel to its vertical")
+
+
 def add_reel(cluster_id: str, imported: dict) -> dict:
-    """Attach a freshly cached Reel to a cluster without mutating the source evidence snapshot."""
-    cluster_id = _clean_id(cluster_id, "cluster id")
+    """Attach a freshly cached Reel to a vertical without mutating the source evidence snapshot."""
+    cluster_id = _vertical_target(_clean_id(cluster_id, "vertical id"))
     if not isinstance(imported, dict):
         raise ValueError("imported Reel must be an object")
     code = _code(imported)
@@ -358,7 +383,7 @@ def add_reel(cluster_id: str, imported: dict) -> dict:
         clusters = {str(x.get("id")) for x in _base_report().get("clusters") or [] if isinstance(x, dict)}
         clusters.update(state["custom_clusters"])
         if cluster_id not in clusters:
-            raise ValueError("cluster not found")
+            raise ValueError("vertical not found")
         base_ids = {str(x.get("content_id")) for x in _base_report().get("reels") or [] if isinstance(x, dict)}
         if content_id in base_ids or content_id in state["custom_reels"]:
             current = state["reel_overrides"].get(content_id, {})

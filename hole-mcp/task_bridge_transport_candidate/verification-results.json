@@ -29,7 +29,7 @@
   "ssh_attempts": 0,
   "grants_or_permissions_changed": 0,
   "existing_files_edited": 0,
-  "source_manifest_sha256": "70ced932a88084d0d33ffa5e709d583bd13ada3403af456953a7af3c60793dda",
+  "source_manifest_sha256": "d2cefbd4f2bd6d57ae1f264f9688be4fd1323ee68c8342938922d8a579f03709",
   "python_output_sha256": "3093ff4062783550c4c02cf601a117e0efbd060e32af699e1f308d2bfb05be7a",
   "native_output_sha256": "aebb65c9cea98adda3f3395ee39c9c05e45117a30217a5272015e63d4459d4cc"
 }

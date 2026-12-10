@@ -95,6 +95,11 @@ def classify(handle: str, error, record: dict | None = None) -> tuple[str, str]:
 
 def after_failure(handle: str, error: str, *, prior_mode: str, cooldown_days, update_creator) -> dict:
     """Next retry for a failed scrape; keeps a scheduled creator scheduled. Returns the retry row."""
+    try:   # a scan that says the session is gone or to slow down counts against the burner that ran it (core/burner_pool.py)
+        import burner_pool as BP
+        BP.note_error(None, error)
+    except Exception:  # noqa: BLE001
+        pass
     now = _now()
     with _LOCK:
         data = _load()

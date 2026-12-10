@@ -199,14 +199,14 @@ def update_plan(profile_id: str, patch: dict, *, allowed_cluster_ids: set[str] |
     seen: set[str] = set()
     for raw in allocations:
         if not isinstance(raw, dict):
-            raise ValueError("every cluster allocation must be an object")
+            raise ValueError("every vertical allocation must be an object")
         cluster_id = str(raw.get("cluster_id") or "").strip()
         if not cluster_id:
-            raise ValueError("every cluster allocation needs cluster_id")
+            raise ValueError("every vertical allocation needs cluster_id")
         if cluster_id in seen:
-            raise ValueError(f"duplicate cluster allocation: {cluster_id}")
+            raise ValueError(f"duplicate vertical allocation: {cluster_id}")
         if allowed_cluster_ids is not None and cluster_id not in allowed_cluster_ids:
-            raise ValueError(f"cluster is not confirmed for Production: {cluster_id}")
+            raise ValueError(f"vertical is not confirmed for Production: {cluster_id}")
         requested_state = str(raw.get("requested_state") or "active").strip().lower()
         if requested_state not in REQUESTED_STATES:
             raise ValueError(f"unsupported requested_state for {cluster_id}")
@@ -219,11 +219,11 @@ def update_plan(profile_id: str, patch: dict, *, allowed_cluster_ids: set[str] |
         })
         seen.add(cluster_id)
     if len(normalized) > 3:
-        raise ValueError("an account can have at most three Production cluster allocations")
+        raise ValueError("an account can have at most three Production vertical allocations")
     active_allocated = sum(row["weekly_reels"] for row in normalized
                            if row["requested_state"] == "active")
     if active_allocated > reels:
-        raise ValueError("active cluster allocations cannot exceed the weekly Reel target")
+        raise ValueError("active vertical allocations cannot exceed the weekly Reel target")
 
     updated = {
         **current,
